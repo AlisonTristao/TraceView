@@ -82,11 +82,8 @@ public:
     // disables handleAt() so a multi/group drag can only move, not resize.
     // Default true (a lone selected cell is always resizable).
     void setResizable(bool resizable);
-    // Drives the header's connection-status dot (only drawn when m_content
-    // offers HeaderControl::ConnectionDot, see DashboardWidget::headerControls()) --
-    // set from whichever device this cell's own widget is currently
-    // configured for (config()["deviceId"]), propagated through
-    // DashboardGrid::setDeviceConnected(deviceId, connected).
+    // The header's connection dot, for the widget's config()["deviceId"]
+    // (DashboardGrid::setDeviceConnected()).
     void setConnected(bool connected);
     // Swaps the selection border to the palette's danger color instead of
     // accent — live feedback while a drag/resize candidate would be

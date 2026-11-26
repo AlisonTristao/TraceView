@@ -92,10 +92,7 @@ DashboardItem dashboardItemFromJson(const QJsonObject& object, bool* ok) {
                                  isPreviewBreakpoint(breakpoint) ? kMaxCanvasPages : 1.0);
         }
     } else {
-        // Projects saved before per-screen-size layouts existed store a
-        // single flat x/y/width/height -- seed all three breakpoints with it
-        // so an old dashboard looks exactly as before until a developer
-        // customizes one breakpoint's arrangement on its own.
+        // A flat x/y/width/height (older files) seeds all three breakpoints.
         const DashboardItem::Geometry legacy = geometryFromJson(object);
         item.geometries.fill(legacy);
     }

@@ -16,21 +16,9 @@ namespace traceview {
 class RobotLogModel;
 class TerminalTabBar;
 
-// A read-only, live "serial monitor" for one or more robots' LOG channels:
-// a tab strip (TerminalTabBar, reused as-is from SerialMonitorWidget -- see
-// widgets/terminaltabbar.h) over one QTableView/RobotLogModel pair per tab,
-// each bound to its own device. Same shape as SerialMonitorWidget (thin
-// header row, tab strip hidden when there's only one tab, clear button in
-// the cell header) but no input line -- LOG has no reply half to type into,
-// only firmware output.
-//
-// Port/baud/connect config lives per-device in the Devices tab; which
-// devices *this* instance's tabs read from is its own config
-// (RobotLogConfigEditor, a "tabs" array of {deviceId}) -- this widget stays
-// unaware of Backend/DeviceConnection itself, same as SerialMonitorWidget.
-// core/serialwidgetbridge.h resolves each tab's device and wires every bound
-// device's Backend::logReceived() to feedDevice(), re-deriving all of it
-// whenever the tab list changes.
+// Live LOG of one or more robots, one tab per device (TerminalTabBar over a
+// RobotLogModel table each), read-only. Laid out like SerialMonitorWidget.
+// SerialWidgetBridge feeds each tab's Backend::logReceived() to feedDevice().
 class RobotLogWidget : public DashboardWidget {
     Q_OBJECT
 

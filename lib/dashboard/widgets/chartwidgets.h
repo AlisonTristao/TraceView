@@ -17,15 +17,10 @@ class QPainter;
 
 namespace traceview {
 
-// DummyLineChartWidget/DummyBarChartWidget/DummyGaugeWidget render live
-// telemetry per their ConfigEditor config (widgets/chartconfigeditor.h,
-// widgets/gaugeconfigeditor.h): setConfig() stores the parsed config, and
-// appendFieldSample()/setValue() below feed each decoded (timestamp, value)
-// pair in as it arrives, coalescing repaints independently of ingestion rate
-// (topico 14 PASSO 12) so a fast telemetry stream doesn't force a full
-// repaint per sample. Retain the "Dummy" class/type-id names (see
-// widgetregistry.cpp) even though rendering is now real -- renaming is a
-// save-format/UI-label concern independent of this.
+// The line, bar and gauge charts render live telemetry per their config:
+// appendFieldSample()/setValue() feed samples and repaints are coalesced,
+// apart from the sample rate. The "Dummy" names are kept because the type
+// ids are saved in project files.
 //
 // How each chart looks -- axes, grid, frame, legend -- comes from the
 // ChartStyle picked in its header gear menu (widgets/chartstyle.h) and is
@@ -78,12 +73,8 @@ public:
     }
     void setEditModeHint(bool editMode) override;
 
-    // Caps how often scheduleRepaint() triggers an actual repaint,
-    // independent of how fast samples arrive (topico 14 PASSO 12: ingestion
-    // rate stays separate from repaint rate). 33ms (~30Hz) by default, from
-    // AppSettings; 0 removes the cap entirely. Exposed only for
-    // DebugChartsWindow's stress-mode toggle -- nothing in production code
-    // calls this.
+    // Repaint cap (AppSettings, ~30 Hz by default; 0 = none). Only
+    // DebugChartsWindow's stress mode calls this.
     void setRepaintIntervalMs(int ms) {
         m_repaintIntervalMs = ms;
     }
@@ -158,11 +149,8 @@ public:
     // resumed.
     void appendFieldSample(quint16 fieldId, quint64 timestampUs, double value);
 
-    // Connects directly to TelemetryFieldRouter::fieldSample() (topico 15):
-    // a no-op unless `binding` matches this widget's own configured
-    // sourceId/topicId, in which case it forwards to appendFieldSample()
-    // above. Not a Q_SLOT (ChartWidgetBase has no Q_OBJECT of its own) but
-    // still connectable via the functor-based QObject::connect overload.
+    // For TelemetryFieldRouter::fieldSample(): forwards samples of this
+    // widget's topic to appendFieldSample(). Connect with the functor form.
     void onFieldSample(const traceview::TelemetryFieldBinding& binding, quint64 timestampUs,
                        double value);
 
@@ -173,10 +161,7 @@ public:
     // wireChartWidgetToTelemetry().
     void seedFromHistory(const FieldHistoryLookup& lookup);
 
-    // The parsed config this widget is currently rendering. Read by
-    // MainWindow to derive the wire-level SUBSCRIBE this widget implies
-    // (topico 17): which (sourceId, topicId) it consumes and how fast it
-    // wants samples.
+    // The parsed config; MainWindow derives this widget's SUBSCRIBE from it.
     const ChartConfig& config() const {
         return m_config;
     }
@@ -222,12 +207,8 @@ protected:
     // these instead of recomputing the legend layout itself, so the click
     // target can never drift from what's actually drawn.
     QVector<QRect> m_legendHitRects;
-    // Current mouse position in this widget's own coordinates, updated by
-    // mouseMoveEvent()/leaveEvent() below and read by DummyLineChartWidget::
-    // paintEvent() to place the hover crosshair. m_hasHoverPos is false
-    // whenever the mouse isn't over this widget at all (leaveEvent(), or
-    // simply never having entered it yet) -- distinct from m_hoverPos sitting
-    // outside plotRect, which paintHoverCrosshair() itself handles.
+    // The mouse position for the hover crosshair; m_hasHoverPos is false
+    // while the mouse is not over the widget.
     QPoint m_hoverPos;
     bool m_hasHoverPos = false;
 };
@@ -292,12 +273,8 @@ public:
     // to clear, so this is what the header's clear button does here instead.
     void clearChartData() override;
 
-    // Updates the current value of every ring bound to `fieldId`
-    // (GaugeSeriesConfig::fieldId -- usually zero or one ring, but nothing
-    // stops two rings from tracking the same field) and schedules a repaint.
-    // A no-op while paused (samples are dropped, not buffered -- a gauge
-    // keeps no history to catch up on once resumed) or if no ring binds to
-    // `fieldId`.
+    // Updates every ring bound to `fieldId`. Dropped while paused (a gauge
+    // keeps no history).
     void appendFieldSample(quint16 fieldId, quint64 timestampUs, double value);
 
     // See ChartWidgetBase::onFieldSample() above -- same role, filtered by

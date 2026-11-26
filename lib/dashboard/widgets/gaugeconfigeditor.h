@@ -12,14 +12,8 @@ class QTableWidget;
 
 namespace traceview {
 
-// Settings for DummyGaugeWidget (see widgets/chartwidgets.h): which BTP
-// source/topic (TELEMETRY.md section 8) this gauge reads from, the fixed
-// min/max range and unit/decimals shared by every ring, and a table of
-// rings -- one per concentric arc the gauge draws, each binding its own
-// field and color (mirrors ChartConfigEditor's series table minus the
-// per-series Style column, which a ring has no equivalent of). No history/
-// axis settings (there's nothing to scroll), and no threshold-triggered
-// actions -- this only ever reflects each ring's current value.
+// Settings for DummyGaugeWidget: the topic, a range/unit/decimals shared by
+// every ring, and a table of rings (field and colour each).
 class GaugeConfigEditor : public WidgetConfigEditor {
     Q_OBJECT
 
@@ -49,13 +43,7 @@ private:
     // is programmatically repopulating the UI (m_updating), otherwise
     // re-derives config() and emits configChanged().
     void emitChanged();
-    // Re-derives what the Source/Topic fields should display from
-    // m_sourceId/m_topicId (the actual bound identity) against m_devices --
-    // a resolved catalog name/owning device name where one is known, the raw
-    // hex otherwise. Called on every change to Device/Source/Topic and from
-    // setAvailableDevices(), since a catalog can arrive after the binding was
-    // already set. Display-only: never touches m_sourceId/m_topicId
-    // themselves.
+    // As in ChartConfigEditor. Display only.
     void updateIdentityDisplay();
     // Repopulates every ring row's Field ID combo from the currently bound
     // topic's catalog fields (see resolveCatalogTopicFields()) -- called
@@ -82,13 +70,7 @@ private:
 
     QFormLayout* m_formLayout = nullptr;
     QComboBox* m_deviceCombo = nullptr;
-    // Read-only: shows the name of the device that owns m_sourceId (see
-    // resolveSourceLabel(), widgetconfigeditor.h), or its raw hex if no
-    // configured device claims that identity. Never user-typed -- Source is
-    // now always derived from the Topic field/Device picker, not entered
-    // directly (see docs/DEVICES.md's Hub section: each robot is its own
-    // Device now, so Source rarely needs to differ from "whichever device
-    // owns the bound topic").
+    // Read-only, as in ChartConfigEditor.
     QLineEdit* m_sourceIdEdit = nullptr;
     // Editable: offers the selected device's reported catalog topics as
     // pickable entries (see populateTopicCombo()), showing each one's

@@ -45,13 +45,8 @@ private:
     DashboardItem m_item;
 };
 
-// Removes several items (a multi-selection) as one undo step. Deliberately
-// not built out of N RemoveWidgetCommand pushes wrapped in a QUndoStack
-// macro: RemoveWidgetCommand::undo() unconditionally re-selects just the one
-// item it restores, so undoing a macro of several would leave only the
-// last-undone (first-pushed) item selected instead of the whole original
-// multi-selection. This command instead reinserts every item in one redo/
-// undo call and selects the whole restored set exactly once.
+// Removes a multi-selection as one undo step. Not a macro of
+// RemoveWidgetCommands: each of those re-selects only its own item on undo.
 class RemoveWidgetsCommand : public QUndoCommand {
 public:
     RemoveWidgetsCommand(DashboardGrid* grid, const QVector<DashboardItem>& items);
@@ -64,16 +59,11 @@ private:
     QVector<DashboardItem> m_items;
 };
 
-// Moves one or more items together as one undo step -- a normal single-item
-// drag just produces a 1-entry map, so this also replaces what used to be a
-// dedicated single-item MoveWidgetCommand.
+// Moves one or more items as one undo step.
 class MoveWidgetsCommand : public QUndoCommand {
 public:
-    // `breakpoint` is the screen-size layout this move was made in -- always
-    // whichever one DashboardGrid was showing at the time (see
-    // DashboardGrid::currentBreakpoint()) -- and stays fixed for this
-    // command's whole life, so undo/redo write back to the same layout even
-    // if the grid has since been switched to preview a different one.
+    // The layout the move was made in, so undo/redo write back to it even
+    // after the grid switched to another.
     MoveWidgetsCommand(DashboardGrid* grid, const QMap<QString, QPointF>& fromPositions,
                        const QMap<QString, QPointF>& toPositions, DashboardBreakpoint breakpoint);
 

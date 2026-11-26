@@ -43,12 +43,8 @@ constexpr int kSwitchAnimMs = 150;
 constexpr qreal kMaxLedRadius = 28.0;
 constexpr qreal kMinLedRadius = 4.0;
 
-// Toggles the QSS-driven "dashboardControlPanel" surface fill (see
-// stylesheet.cpp) the headerless controls opt into. Shown only in
-// edit/Layout mode, so the cell corner reads as a panel while arranging;
-// removed in Run so only the control itself sits on the canvas.
-// unpolish()+polish() forces Qt to re-evaluate the QSS `[property=...]`
-// selector against the changed dynamic property.
+// The "dashboardControlPanel" fill, in Layout mode only. unpolish()+polish()
+// makes Qt re-evaluate the property selector.
 void setControlPanelFill(QWidget* widget, bool editMode) {
     widget->setProperty("dashboardControlPanel", editMode);
     widget->style()->unpolish(widget);

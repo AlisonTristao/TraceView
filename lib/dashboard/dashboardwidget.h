@@ -27,14 +27,8 @@ namespace traceview {
 class DashboardWidget : public QWidget {
 public:
     explicit DashboardWidget(QWidget* parent = nullptr) : QWidget(parent) {
-        // Qt only auto-paints the QSS `background-color` for plain QWidget
-        // instances; subclasses (every widget kind here) stay transparent
-        // without this, leaking whatever's behind the cell (e.g. the grid
-        // lines DashboardGrid draws in edit mode) through any gap not
-        // covered edge-to-edge by a child widget. Kinds that want a
-        // transparent cell (see widgets/controlwidgets.cpp) turn this back
-        // off themselves and take on the responsibility of covering their
-        // own area edge-to-edge so nothing leaks through instead.
+        // Subclasses only paint the QSS background with this. Kinds that
+        // turn it off (controls) must cover their own area.
         setAttribute(Qt::WA_StyledBackground, true);
     }
 
@@ -51,14 +45,7 @@ public:
         return true;
     }
 
-    // Called by DashboardCell::setEditMode() on every edit/run transition, so
-    // widgets whose look depends on which mode is active can react. Default
-    // no-op -- only the headerless controls (widgets/controlwidgets.cpp)
-    // override this today: they show a contrasting surface panel while
-    // arranging (Layout), so the rounded cell corner reads as a panel and
-    // not a stray disconnected curve, but drop that fill in Run so only the
-    // control itself (button/switch/slider) is visible, with no background
-    // box behind it.
+    // On every Layout/Run switch (the controls show a panel only in Layout).
     virtual void setEditModeHint(bool editMode) {
         Q_UNUSED(editMode);
     }
@@ -100,12 +87,8 @@ public:
         Q_UNUSED(title);
     }
 
-    // Called by DashboardGrid with this item's DashboardItem::config: once
-    // right after construction (fresh insert, load from disk, or a type
-    // change), and again every time the user edits it in the
-    // PropertiesPanel's WidgetConfigEditor (including undo/redo of that
-    // edit) -- see DashboardGrid::createCell/applySetConfig. Default no-op
-    // for kinds with no ConfigEditor registered (see WidgetRegistry).
+    // The item's config: after construction and on every edit, undo/redo
+    // included.
     virtual void setConfig(const QJsonObject& config) {
         Q_UNUSED(config);
     }
@@ -127,11 +110,7 @@ public:
         return {};
     }
 
-    // Draws this kind's glyph into `rect` of the cell header, in `color`.
-    // DashboardCell draws the glyphs of the kinds built into the app itself
-    // and only falls back to this for the rest -- how a kind a module
-    // registers (docs/MODULES.md) gets one without the dashboard knowing its
-    // type id. Draws nothing by default.
+    // This kind's header glyph, for kinds DashboardCell does not draw itself.
     virtual void paintHeaderIcon(QPainter& painter, const QRectF& rect,
                                  const QColor& color) const {
         Q_UNUSED(painter);
@@ -181,19 +160,10 @@ public:
         Q_UNUSED(view);
     }
 
-    // Which of this widget's own corners take the frame style's corner shape
-    // (rounded, chamfered...; see traceview/framestyle.h), kept in
-    // sync by DashboardCell::updateContentMask() every time header
-    // presence/geometry changes -- bottom corners are rounded whenever they
-    // sit on the cell's outer edge, top corners only when there's no header
-    // strip above stealing that edge (see the comment there). Content-
-    // painting code (e.g. paintBackground() in chartwidgets.cpp) reads this
-    // back via contentFillPath()/roundedPath() so whatever a widget paints
-    // inside its own paintEvent lands on the exact same curve as the
-    // QWidget::setMask() DashboardCell applies around it -- see "Corner radius" in
-    // docs/VISUAL_IDENTITY.md ("the corners must line up"). Defaults to
-    // fully rounded, matching the common case (no header) before the first
-    // updateContentMask() call.
+    // Which corners take the frame style's shape (traceview/framestyle.h),
+    // set by DashboardCell::updateContentMask(): bottom ones on the cell
+    // edge, top ones only without a header. Painting code uses
+    // contentFillPath()/roundedPath() to land on the same curve as the mask.
     void setRoundedCorners(bool topLeft, bool topRight, bool bottomLeft, bool bottomRight) {
         m_roundTopLeft = topLeft;
         m_roundTopRight = topRight;

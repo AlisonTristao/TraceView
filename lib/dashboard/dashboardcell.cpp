@@ -32,12 +32,9 @@ constexpr int kSelectionAnimMs = 150;
 
 constexpr int kIconSize = 14;
 constexpr int kIconMargin = 6;
-// Header-controls cluster (see DashboardWidget::headerControls()): the
-// connection dot before the title, and the pause/resume + clear + gear
-// buttons at the header's right edge -- all sized/spaced off the same
-// kIconSize/kIconMargin as the type glyph above, per the "respect the
-// widgets' header bar size" ask, not the ribbon's separate 16px/26px scale
-// (see core/ribbonicons.h).
+// Header controls (DashboardWidget::headerControls()): the connection dot
+// before the title and pause/clear/gear at the right, sized like the type
+// glyph, not the ribbon's scale.
 constexpr int kStatusDotSize = 8;
 
 // Small hand-drawn glyphs identifying the widget kind in the cell header —
@@ -112,11 +109,8 @@ bool drawTypeIcon(QPainter& painter, const QRect& r, const QString& typeId, cons
     return true;
 }
 
-// Header-controls glyphs (see kStatusDotSize above) -- same "draw it, don't
-// fake it" live-QPainter approach as drawTypeIcon(), deliberately not routed
-// through the ribbon's QIcon/QPixmap factories (core/ribbonicons.cpp): those
-// are fixed to the ribbon's own 16px/26px bordered-button scale, whereas
-// these sit borderless inside the 24px cell header at kIconSize (14px).
+// Header control glyphs, painted live at kIconSize (not the ribbon's icons,
+// which have their own scale).
 
 // Play glyph (triangle) while paused -- click resumes; pause glyph (two
 // bars) while running -- click pauses. Loaded from resources/icons/dashboard/
@@ -196,17 +190,9 @@ protected:
         const QRectF borderRect = QRectF(rect()).adjusted(kInset, kInset, -kInset, -kInset);
         const QPainterPath outline = frameShapePath(borderRect, frame);
 
-        // Same palette.border convention as DeviceCard's outline (see
-        // devicecard.cpp): always visible, so a cell's extent reads clearly
-        // whether or not it's selected. Selection layers a distinct accent
-        // outline on top instead of this stroke appearing/disappearing.
-        // Skipped for headerless controls (push button/toggle/slider,
-        // widgets/controlwidgets.cpp) -- those already read as bare controls
-        // rather than cards (see "Control panel fill" in
-        // docs/VISUAL_IDENTITY.md), and an idle outline would fight that.
-        // The frame style may drop the idle outline entirely (Borderless).
-        // A widget printed on the canvas (see DashboardCell::syncPrinted())
-        // has no card to outline either.
+        // Idle outline, always on (selection adds an accent one on top).
+        // None for headerless controls, the Borderless frame style or a
+        // widget printed on the canvas.
         if (m_content->wantsCellHeader() && frame.idleOutline && frame.borderWidth > 0.0 &&
             !property("printed").toBool()) {
             painter.setPen(QPen(palette.border, frame.borderWidth));
@@ -817,9 +803,7 @@ void DashboardCell::paintEvent(QPaintEvent*) {
         return;
     }
 
-    // Grip drawn as a small staircase of dots, echoing the DashboardGrid
-    // background dots (see kGridDotRadius in dashboardgrid.cpp) instead of
-    // the plain diagonal lines this used to be.
+    // Grip: a staircase of dots, like the grid's background dots.
     painter.setPen(Qt::NoPen);
     painter.setBrush(palette.textSecondary);
     const QRect grip = gripRect();
@@ -835,9 +819,8 @@ void DashboardCell::paintEvent(QPaintEvent*) {
 }
 
 void DashboardCell::mousePressEvent(QMouseEvent* event) {
-    // Header controls (pause/resume, clear, gear) are Run-mode-only -- in
-    // Layout/edit mode the header stays a pure drag handle, unchanged from
-    // before this feature.
+    // Header controls work in Run mode only; in Layout the header is a drag
+    // handle.
     if (!m_editMode && event->button() == Qt::LeftButton && headerHeight() > 0 &&
         headerRect().contains(event->position().toPoint()) &&
         handleHeaderPress(event->position().toPoint())) {

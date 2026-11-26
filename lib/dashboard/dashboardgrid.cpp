@@ -49,17 +49,10 @@ constexpr const char* kClipboardMimeType = "application/x-traceview-dashboardite
 // item geometry directly. That's what keeps relayout() resize-safe: there is
 // no per-window column/row count to go stale and clamp items against.
 //
-// A phone/tablet gets fewer, roughly square columns than a notebook's 60 --
-// a 24-column phone grid is ~15px per cell, fine enough to line widgets up
-// without the 6px slivers 60 columns would give. Small/Medium are exactly
-// double their first (12x20 / 24x30) grids, so every position snapped on
-// those is still on a grid line here. rowsPerPage is how many
-// rows one viewport height holds; growing a Small/Medium canvas (see
-// growCanvasHeight()) adds more rows of that same size below.
-// "Header-less" kinds (DashboardWidget::wantsCellHeader() == false -- the
-// control types: push button/toggle/slider, see widgets/controlwidgets.h)
-// have no 24px header eating into the cell, so they get a smaller minimum
-// and a smaller starting footprint than a chart/gauge/serial monitor.
+// Phones and tablets get fewer, roughly square columns than a notebook's 60.
+// rowsPerPage is the rows one viewport height holds; growing a Small/Medium
+// canvas adds rows of the same size. Headerless kinds (controls) get a
+// smaller minimum and default footprint.
 struct GridSpec {
     int columns;
     int rowsPerPage;
@@ -145,9 +138,7 @@ void DashboardGrid::setEditMode(bool enabled) {
     for (DashboardCell* cell : cells) {
         cell->setEditMode(enabled);
     }
-    // gutter() no longer depends on m_editMode, so cell rects are unchanged
-    // by the toggle itself; update() alone repaints the edit-only chrome
-    // (grid dots, slot-guide outlines) and each cell's own header/grip.
+    // Cell rects do not change; repaint the edit-only chrome.
     update();
 }
 
@@ -356,12 +347,8 @@ void DashboardGrid::addItem(const QString& typeId) {
 }
 
 QString DashboardGrid::insertItem(DashboardItem item, QString* error) {
-    // wantsCellHeader() is only known once an instance exists, so a
-    // throwaway probe (same WidgetRegistry::create() createCell() below
-    // will use for real) decides which default footprint applies -- keeps
-    // "which kinds are compact" defined in exactly one place (DashboardWidget::
-    // wantsCellHeader()) instead of a second typeId list here that could
-    // drift out of sync with widgets/controlwidgets.h.
+    // A throwaway instance tells wantsCellHeader(), so "which kinds are
+    // compact" is defined only there.
     DashboardWidget* probe = WidgetRegistry::instance().create(item.typeId, nullptr);
     if (!probe) {
         if (error) {
@@ -597,14 +584,8 @@ void DashboardGrid::pasteItem() {
     item.key.clear();
     item.groupId.clear();
 
-    // Prefer landing one cell down-right of the copied spot (reads as "a
-    // copy placed next to the original"); fall back to the first free cell
-    // like addItem() does if that spot is occupied or off-canvas. Only
-    // currentBreakpoint()'s geometry is considered/adjusted here -- the
-    // pasted copy's other two breakpoints keep whatever the original item
-    // had there (unchanged by this placement search), same as any other
-    // per-breakpoint customization being left for a developer to sort out
-    // on that screen size separately.
+    // One cell down-right of the original, else the first free cell. Only
+    // the current breakpoint is placed; the others copy the original.
     const GridSpec& spec = gridSpec(m_breakpoint);
     DashboardItem offsetCandidate = item;
     DashboardItem::Geometry& offsetGeometry = offsetCandidate.geometry(m_breakpoint);
@@ -769,12 +750,8 @@ void DashboardGrid::applyInsertItem(const DashboardItem& inserted) {
 }
 
 void DashboardGrid::applyRemoveItemById(const QString& itemId) {
-    // Whenever this fires for a currently-selected id, it's either the sole
-    // selected item (single-item remove) or one of several being removed
-    // together in the same RemoveWidgetsCommand (which iterates the whole
-    // selected set) -- either way, clearing the whole selection here is
-    // correct, not just premature, since every other selected id is about
-    // to be removed too.
+    // A selected item is only removed with the rest of the selection, so
+    // clearing it all is right.
     if (m_selectedItemIds.contains(itemId)) {
         selectItem(QString());
     }
@@ -942,18 +919,9 @@ QJsonObject DashboardGrid::toJson() const {
         items.append(dashboardItemToJson(item));
     }
     object["items"] = items;
-    // The last breakpoint a developer had selected while editing this
-    // workspace. fromJson() still applies it, but MainWindow::
-    // loadDashboardJson() always overrides it right after (the device's own
-    // breakpoint on project open, the current one on a workspace switch),
-    // so it's informational only.
+    // Informational: MainWindow::loadDashboardJson() overrides it on load.
     object["breakpoint"] = breakpointToString(m_breakpoint);
-    // How much growCanvasHeight() has grown Small/Medium's canvas past the
-    // viewport, if at all -- part of how that breakpoint's arrangement was
-    // built (see growCanvasHeight()'s own comment), so it round-trips with
-    // everything else instead of resetting to "off" on every reload. Large
-    // has no adjustable canvas height (see isPreviewBreakpoint()) and is
-    // deliberately omitted from the JSON, same as before.
+    // Small/Medium only: part of the arrangement, so it is saved.
     QJsonObject canvasHeightMultiplier;
     for (int i = 0; i < kDashboardBreakpointCount; ++i) {
         const DashboardBreakpoint breakpoint = DashboardBreakpoint(i);
@@ -999,11 +967,8 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
             qBound(0.0, canvasHeightMultiplier.value(breakpointToString(breakpoint)).toDouble(0.0),
                    kMaxCanvasPages);
     }
-    // Before "verticalUnit", a grown Small/Medium canvas stored y/height as
-    // fractions of the WHOLE canvas (so growing it stretched every item);
-    // now they're in pages (see DashboardItem::Geometry). Scaling by the page
-    // count converts one to the other and keeps every item exactly where it
-    // was on screen.
+    // Files without "verticalUnit" store y/height as fractions of the whole
+    // canvas: scale by the page count to get pages.
     if (object.value("verticalUnit").toString() != QLatin1String(kVerticalUnitPage)) {
         for (int i = 0; i < kDashboardBreakpointCount; ++i) {
             const DashboardBreakpoint breakpoint = DashboardBreakpoint(i);
@@ -1017,12 +982,8 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
             }
         }
     }
-    // Lines every item up with its breakpoint's grid. Layouts saved against
-    // an older, coarser mobile grid (or rescaled by the conversion above)
-    // otherwise sit between grid lines for good -- moves by at most half a
-    // cell, and is a no-op for anything already on the grid. Always against
-    // the finest precision, never the workspace's own: an item placed at 4x
-    // and then saved at 1x must not jump to a 1x line on the next load.
+    // Snap every item to its grid (at most half a cell), always at the finest
+    // precision so an item placed at 4x never jumps.
     for (int i = 0; i < kDashboardBreakpointCount; ++i) {
         const DashboardBreakpoint breakpoint = DashboardBreakpoint(i);
         const GridSpec& spec = gridSpec(breakpoint);
@@ -1056,14 +1017,8 @@ QSize DashboardGrid::minimumSizeHint() const {
 }
 
 QSize DashboardGrid::contentSize() const {
-    // A sane floor so the grid never collapses to zero. This used to grow
-    // past the floor for a Small/Medium breakpoint whose canvas height had
-    // been grown (see growCanvasHeight()) -- that responsibility moved to
-    // DevicePreviewFrame (lib/core/devicepreviewframe.h), which now hosts
-    // the grid inside a device-shaped viewport and reports its own
-    // minimumSizeHint() from the device height plus this multiplier (see
-    // MainWindow::applyBreakpointViewport()). The grid itself just always
-    // fills whatever it's given, same as Large always has.
+    // A floor so the grid never collapses. A grown canvas is sized by
+    // DevicePreviewFrame (core/devicepreviewframe.h).
     constexpr QSize kFloor(320, 240);
     return kFloor;
 }
@@ -1102,11 +1057,7 @@ void DashboardGrid::shrinkCanvasHeight() {
     if (shrunk >= multiplier - kEpsilon) {
         return;
     }
-    // Back down to (or past) the starting point growCanvasHeight() grows
-    // from -- reset to fully off instead of leaving a barely-taller-than-
-    // nothing canvas around, so this mirrors growCanvasHeight() exactly in
-    // reverse and the scrollbar actually disappears once shrunk all the
-    // way back.
+    // Shrunk back to the start: fully off, so the scrollbar goes away.
     multiplier = shrunk <= 1.0 + kEpsilon ? 0.0 : shrunk;
     updateGeometry();
     relayout();
@@ -1165,13 +1116,7 @@ void DashboardGrid::paintEvent(QPaintEvent*) {
     painter.setPen(QPen(palette.border, 1));
     painter.setBrush(Qt::NoBrush);
     for (const DashboardItem& item : m_items) {
-        // Track the live candidate rect while this item is being dragged or
-        // resized, same as the cell itself (see handleDragMoved()/
-        // handleResizeMoved()) -- otherwise the guide lags behind at the
-        // item's pre-drag position instead of following the cell around.
-        // Every dragged/resized item has its own candidates entry (not just
-        // the primary one the mouse is tracking), so a multi/group drag's
-        // guide outlines all follow their cells instead of only the primary.
+        // During a drag every moving item's guide follows its candidate rect.
         const bool isDragCandidate = m_drag && m_drag->candidates.contains(item.id);
         painter.drawRect(slotRect(isDragCandidate ? m_drag->candidates.value(item.id) : item));
     }
@@ -1304,8 +1249,7 @@ void DashboardGrid::mouseReleaseEvent(QMouseEvent* event) {
             }
             selectItems(hits, m_rubberBandAdditive);
         } else {
-            // Never exceeded the drag threshold -- a plain click on empty
-            // space, same as before this feature existed: clear selection.
+            // A plain click on empty space: clear the selection.
             selectItem(QString());
         }
         event->accept();
