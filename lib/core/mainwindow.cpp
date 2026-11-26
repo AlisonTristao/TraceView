@@ -89,7 +89,6 @@
 #include "donatedialog.h"
 #include "appearancecatalog.h"
 #include "fontmenuaction.h"
-#include "inputdiagnostics.h"
 #include "startuploadingoverlay.h"
 #include "layerspanel.h"
 #include "logindialog.h"
@@ -1597,22 +1596,6 @@ void MainWindow::buildMenus() {
     m_debugAction = m_developerToolsMenu->addAction(tr("&Debug Window"));
     connect(m_debugAction, &QAction::triggered, this, &MainWindow::onDebug);
 
-    // Temporary: on-screen soft-keyboard event trace (see inputdiagnostics.h).
-    m_keyboardDiagnosticsAction = m_developerToolsMenu->addAction(tr("Keyboard Diagnostics"));
-    m_keyboardDiagnosticsAction->setCheckable(true);
-    connect(m_keyboardDiagnosticsAction, &QAction::toggled, this,
-            [this](bool on) {
-                setInputDiagnosticsEnabled(this, on);
-                m_copyKeyboardLogAction->setVisible(on);
-            });
-    // Shown only while the trace is on: puts its whole history on the
-    // clipboard so it can be pasted into a message.
-    m_copyKeyboardLogAction = m_developerToolsMenu->addAction(tr("Copy Keyboard Log"));
-    connect(m_copyKeyboardLogAction, &QAction::triggered, this, [] {
-        QGuiApplication::clipboard()->setText(inputDiagnosticsLog());
-    });
-    m_copyKeyboardLogAction->setVisible(false);
-
     // Crashes on purpose so the crash handler and the "closed unexpectedly"
     // dialog on the next launch can be tested.
     m_developerToolsMenu->addSeparator();
@@ -1784,9 +1767,6 @@ void MainWindow::applyUserMode(UserModeManager::UserMode mode) {
     m_developerToolsMenu->menuAction()->setVisible(isDeveloper);
     for (QAction* action : m_developerToolsMenu->actions()) {
         action->setEnabled(isDeveloper);
-    }
-    if (!isDeveloper) {
-        m_keyboardDiagnosticsAction->setChecked(false);
     }
     for (QAction* action : m_fileMenu->actions()) {
         action->setEnabled(isDeveloper);

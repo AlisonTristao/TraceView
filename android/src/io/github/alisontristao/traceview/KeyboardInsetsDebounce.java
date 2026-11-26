@@ -5,17 +5,12 @@ import android.app.Activity;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowInsets;
-import android.view.WindowInsetsAnimation;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayDeque;
-import java.util.List;
 
 // Works around Qt 6.9's soft-keyboard visibility tracking on Android 11+.
 //
@@ -23,20 +18,20 @@ import java.util.List;
 // and, the moment an insets pass reports the IME as not visible, marks the
 // keyboard hidden and clears focus from its QtEditText -- which really does
 // close the keyboard. Some IMEs (seen on a Xiaomi phone) report the IME as
-// not visible for a single pass while they resize themselves, e.g. when the
-// suggestion strip changes after a Backspace; Qt then closes the keyboard
-// and reopens it, so it visibly drops and comes back on every delete.
+// not visible for a single pass while they resize themselves; Qt then closes
+// the keyboard and reopens it.
 //
 // This replaces Qt's listener with one that forwards "visible" right away
-// but only forwards "hidden" if the IME is still hidden a moment later.
+// but only forwards "hidden" if the IME is still hidden a moment later. It
+// also clears Qt's stale "hiding" flag (see below), which the Backspace fix
+// in Application::notify (src/main.cpp) depends on -- so this class is
+// load-bearing, not just a debounce.
+//
 // Qt's own state is reached by reflection into its (pinned-version) classes;
 // if any of that is missing, nothing is installed and Qt's behavior stays.
 public final class KeyboardInsetsDebounce {
     private static final String TAG = "TraceView";
     private static final long HIDE_DELAY_MS = 250;
-
-    private static final int MAX_TRACE_LINES = 64;
-    private static final ArrayDeque<String> s_trace = new ArrayDeque<>();
 
     private KeyboardInsetsDebounce() {}
 
@@ -46,149 +41,11 @@ public final class KeyboardInsetsDebounce {
         }
         activity.runOnUiThread(() -> {
             try {
-                installTracing(activity);
-            } catch (Throwable e) {
-                Log.w(TAG, "keyboard tracing not installed", e);
-            }
-            try {
-                installKeyBypass(activity);
-            } catch (Throwable e) {
-                trace("key bypass NOT installed: " + e);
-                Log.w(TAG, "keyboard key bypass not installed", e);
-            }
-            try {
                 installOnUiThread(activity);
-                trace("debounce installed");
             } catch (Throwable e) {
-                trace("debounce NOT installed: " + e);
                 Log.w(TAG, "keyboard insets debounce not installed", e);
             }
         });
-    }
-
-    // Lines recorded since the last call, oldest first, newline-separated, each
-    // prefixed with SystemClock.uptimeMillis() % 100000 -- the same clock
-    // (CLOCK_MONOTONIC) the C++ input diagnostics overlay stamps its own
-    // lines with, so the two can be read side by side. Polled by that
-    // overlay (lib/core/inputdiagnostics.cpp); nothing else reads it.
-    public static synchronized String drainTrace() {
-        if (s_trace.isEmpty()) {
-            return "";
-        }
-        StringBuilder out = new StringBuilder();
-        while (!s_trace.isEmpty()) {
-            if (out.length() > 0) {
-                out.append('\n');
-            }
-            out.append(s_trace.pollFirst());
-        }
-        return out.toString();
-    }
-
-    private static synchronized void trace(String line) {
-        s_trace.addLast(String.format("%5d J %s", SystemClock.uptimeMillis() % 100000, line));
-        while (s_trace.size() > MAX_TRACE_LINES) {
-            s_trace.pollFirst();
-        }
-    }
-
-    private static String viewName(View view) {
-        return view == null ? "null" : view.getClass().getSimpleName();
-    }
-
-    // Records what the platform does with the IME around a Backspace --
-    // insets passes, IME show/hide animations, Android-side focus moves --
-    // for the overlay, so a keyboard that still drops can be traced to its
-    // source on a phone without adb.
-    @TargetApi(Build.VERSION_CODES.R)
-    private static void installTracing(Activity activity) {
-        final View decor = activity.getWindow().getDecorView();
-        decor.getViewTreeObserver().addOnGlobalFocusChangeListener(
-                (oldFocus, newFocus) -> trace("focus " + viewName(oldFocus) + " -> "
-                                              + viewName(newFocus)));
-        decor.setWindowInsetsAnimationCallback(
-                new WindowInsetsAnimation.Callback(
-                        WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
-                    @Override
-                    public void onPrepare(WindowInsetsAnimation animation) {
-                        if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) {
-                            WindowInsets now = decor.getRootWindowInsets();
-                            trace("ime anim prepare (visible="
-                                  + (now != null && now.isVisible(WindowInsets.Type.ime()))
-                                  + ")");
-                        }
-                    }
-
-                    @Override
-                    public WindowInsets onProgress(WindowInsets insets,
-                                                   List<WindowInsetsAnimation> running) {
-                        return insets;
-                    }
-
-                    @Override
-                    public void onEnd(WindowInsetsAnimation animation) {
-                        if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) {
-                            WindowInsets now = decor.getRootWindowInsets();
-                            trace("ime anim end (visible="
-                                  + (now != null && now.isVisible(WindowInsets.Type.ime()))
-                                  + ")");
-                        }
-                    }
-                });
-    }
-
-    // Qt's QtEditText.onKeyDown() calls QtInputConnection.restartImmInput()
-    // on every raw key the IME sends, which runs InputMethodManager
-    // .restartInput() whenever the IME has reported fullscreen mode. Letters
-    // arrive as commitText() and never get there, but Backspace arrives as a
-    // KEYCODE_DEL key event; the Xiaomi keyboard answers each restart by
-    // hiding and re-showing itself, so it drops on every delete.
-    //
-    // An OnKeyListener on each QtEditText runs before its onKeyDown(). When
-    // that restart would happen, key-downs are handed straight to the
-    // activity's onKeyDown() -- where Qt takes keys from anyway once the edit
-    // text declines them -- and the edit text never sees them.
-    private static void installKeyBypass(final Activity activity) throws Exception {
-        Class<?> nativeIc = Class.forName("org.qtproject.qt.android.QtNativeInputConnection");
-        final Method fullscreenMode = nativeIc.getDeclaredMethod("fullscreenMode");
-        fullscreenMode.setAccessible(true);
-
-        final View.OnKeyListener bypass = (view, keyCode, event) -> {
-            if (event.getAction() != KeyEvent.ACTION_DOWN
-                    || keyCode == KeyEvent.KEYCODE_BACK) {
-                return false;
-            }
-            boolean fullscreen;
-            try {
-                fullscreen = (Boolean) fullscreenMode.invoke(null);
-            } catch (Throwable e) {
-                return false;
-            }
-            trace("key down " + KeyEvent.keyCodeToString(keyCode) + " fullscreen="
-                  + fullscreen + (fullscreen ? " -> bypass restartInput" : ""));
-            if (!fullscreen) {
-                return false;
-            }
-            activity.onKeyDown(keyCode, event);
-            return true;
-        };
-
-        final View decor = activity.getWindow().getDecorView();
-        decor.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
-            if (isQtEditText(newFocus)) {
-                newFocus.setOnKeyListener(bypass);
-            }
-        });
-        View current = activity.getCurrentFocus();
-        if (isQtEditText(current)) {
-            current.setOnKeyListener(bypass);
-        }
-        trace("key bypass installed");
-    }
-
-    private static boolean isQtEditText(View view) {
-        return view != null && view.getClass().getName().equals(
-                "org.qtproject.qt.android.QtEditText");
     }
 
     @TargetApi(Build.VERSION_CODES.R)
@@ -215,29 +72,23 @@ public final class KeyboardInsetsDebounce {
         final Runnable confirmHidden = () -> {
             WindowInsets now = decor.getRootWindowInsets();
             if (now != null && now.isVisible(WindowInsets.Type.ime())) {
-                trace("hide not confirmed, kept open");
                 return;
             }
-            trace("hide confirmed -> Qt");
             apply(delegate, visibleField, setVisibility, false);
         };
 
         decor.setOnApplyWindowInsetsListener((view, insets) -> {
-            trace("insets ime=" + insets.isVisible(WindowInsets.Type.ime()) + " bottom="
-                  + insets.getInsets(WindowInsets.Type.ime()).bottom);
+            handler.removeCallbacks(confirmHidden);
             if (insets.isVisible(WindowInsets.Type.ime())) {
-                handler.removeCallbacks(confirmHidden);
                 apply(delegate, visibleField, setVisibility, true);
                 try {
                     if (visibleField.getBoolean(delegate) && hidingField.getBoolean(delegate)) {
-                        trace("stale hiding flag cleared");
                         hidingField.setBoolean(delegate, false);
                     }
                 } catch (Throwable e) {
                     Log.w(TAG, "keyboard hiding flag not cleared", e);
                 }
             } else {
-                handler.removeCallbacks(confirmHidden);
                 handler.postDelayed(confirmHidden, HIDE_DELAY_MS);
             }
             return insets;

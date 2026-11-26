@@ -929,13 +929,11 @@ private:
     // whenever developerUiActive() is false, "View as user" included.
     QMenu* m_fileMenu = nullptr;
     QAction* m_debugAction = nullptr;
-    QAction* m_keyboardDiagnosticsAction = nullptr;
     QAction* m_forceCrashAction = nullptr;
     // Help (everyone) and its Developer Tools submenu (Developer mode only):
-    // Debug window, keyboard diagnostics, Force Crash.
+    // Debug window, Force Crash.
     QMenu* m_helpMenu = nullptr;
     QMenu* m_developerToolsMenu = nullptr;
-    QAction* m_copyKeyboardLogAction = nullptr;
     // View's Developer-only entries (Keyboard Shortcuts, Open Log Folder,
     // Reset Panel Positions and the separator after them) -- User mode keeps
     // only Theme/Font/Language there.
