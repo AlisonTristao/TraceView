@@ -59,10 +59,7 @@ QString HubBinder::formatSourceId(quint32 sourceId) {
 }
 
 void HubBinder::bindChild(quint32 childSourceId, quint32 peerSourceId) {
-    // Zero is not a legal BTP source_id, and here it is also how "not
-    // configured yet" spells itself (an unsaved device, or a hub child whose
-    // robot has not been picked). Holding it would mean issuing a bind the
-    // dongle can only reject.
+    // Zero is not a legal source_id; here it means "not configured yet".
     if (childSourceId == 0 || peerSourceId == 0) {
         return;
     }
@@ -93,9 +90,7 @@ void HubBinder::onSessionEstablished(quint32 peerSourceId, quint32 peerBootId) {
 }
 
 void HubBinder::onSessionLost() {
-    // The intent survives; only the dongle's copy of it is gone. Clearing
-    // m_bindings here would lose exactly the state that has to outlive a
-    // dropped cable, which is the whole reason this class holds it.
+    // Keep m_bindings: they must outlive a dropped cable and be re-sent.
     m_targetSourceId = 0;
     m_targetBootId = 0;
     m_inFlight.clear();
@@ -181,10 +176,8 @@ void HubBinder::onCommandFrameReceived(const BtpFrame& frame) {
         return;  // the common case, and deliberately quiet
     }
 
-    // A rejected bind is the one thing that must never pass unnoticed: the
-    // device it names will look connected and route nowhere, which is exactly
-    // the failure this whole class exists to remove. The dongle's own reason
-    // is carried in the result message ("tabela de vinculo cheia", ...).
+    // A rejected bind must be reported: its device would look connected and
+    // route nowhere. The dongle's reason is in the result message.
     const quint16 messageSize = readLe16(frame.payload, 20);
     QString reason;
     if (static_cast<std::size_t>(frame.payload.size()) >= kResultPrefixSize + messageSize) {

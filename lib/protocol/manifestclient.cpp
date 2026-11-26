@@ -25,9 +25,8 @@ QString toQString(const btp::ByteView& view) {
     return QString::fromUtf8(reinterpret_cast<const char*>(view.data), static_cast<int>(view.size));
 }
 
-// The source_info block (commands.md 3.12) of `payload`; format 2+ only,
-// present on a full response and a NOT_MODIFIED one alike. Empty on any
-// parse failure -- source_info is informational, never worth failing over.
+// The source_info block (commands.md 3.12), format 2+. Empty on any parse
+// failure: it is informational only.
 QVector<DeviceInfoRecord> parseSourceInfo(const btp::ByteView& payload) {
     QVector<DeviceInfoRecord> out;
     btp::ManifestReader reader(payload.data, payload.size);
@@ -50,11 +49,8 @@ QVector<DeviceInfoRecord> parseSourceInfo(const btp::ByteView& payload) {
     return out;
 }
 
-// The topic records of a COMPLETE manifest (a full response, or the cached
-// copy of one). The whole payload must parse -- a record running past its
-// size, an unknown field type, trailing garbage -- or nothing is returned, so
-// a malformed manifest is never half-applied. A NOT_MODIFIED payload (no
-// topics to give) sets *complete false and returns nothing.
+// The topic records of a complete manifest. All or nothing: a malformed
+// manifest is never half-applied. NOT_MODIFIED sets *complete false.
 bool parseTopics(const btp::ByteView& payload, QVector<TelemetryTopicSchema>* out,
                  bool* complete) {
     *complete = false;
@@ -156,9 +152,7 @@ void ManifestClient::onUnknownSchema(quint32 sourceId, quint16 /*topicId*/,
         return;  // already asked recently; wait for a reply before asking again
     }
     m_lastRequestMsBySource.insert(sourceId, now);
-    // With the cached revision: the far end either confirms NOT_MODIFIED
-    // (the sample really does use a schema_version nobody published -- not
-    // just a stale cache) or sends the real update.
+    // With the cached revision, so a stale cache gets the real update.
     requestCatalogFor(sourceId);
 }
 
@@ -175,9 +169,7 @@ void ManifestClient::requestFullCatalog() {
 
 void ManifestClient::requestCatalogFor(quint32 sourceId) {
     if (sourceId == 0) {
-        // Zero is the enumeration wildcard on the wire, so accepting it here
-        // would silently turn "ask this robot" into "ask about everything" --
-        // which a robot cannot answer.
+        // Zero is the enumeration wildcard, which a robot cannot answer.
         return;
     }
     m_node.set_manifest_skip_on_hello(ManifestStore::instance().skipOnHello());
@@ -258,9 +250,8 @@ void ManifestClient::applyManifest(const btp::NodeManifest& manifest) {
     }
 
     const quint32 source = header.described_source_id;
-    // The boot this source is currently on, whether or not its catalog
-    // changed -- SUBSCRIBE addresses a (source, boot) pair, and this answer is
-    // the only carrier of that fact for a source reached through a hub.
+    // Recorded even when the catalog is unchanged: SUBSCRIBE needs the boot,
+    // and for a hub child only this answer carries it.
     m_catalog->registerSourceBootId(source, header.described_boot_id);
 
     const QVector<DeviceInfoRecord> info = parseSourceInfo(manifest.payload);

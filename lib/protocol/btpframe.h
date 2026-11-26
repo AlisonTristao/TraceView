@@ -13,14 +13,9 @@ namespace traceview {
 // depending on the UI layer.
 enum class FrameDirection { Inbound, Outbound };
 
-// Qt-friendly, self-contained copy of a decoded BTP frame. btp::DecodedFrame
-// (BTP/include/btp/codec.hpp) holds a ByteView pointing into a
-// caller-owned buffer that btp::SerialDecoder reuses for the next candidate
-// frame (or that a Reassembler slot reuses once released), so it is only
-// valid for the instant it's produced. BtpSession copies it into this struct
-// -- payload becomes an owned QByteArray -- before emitting frameReceived(),
-// so subscribers can hold onto it across the event loop without racing the
-// decoder.
+// Owning copy of a decoded BTP frame. btp::DecodedFrame points into a buffer
+// the decoder reuses for the next frame, so BtpSession copies it into this
+// (payload as a QByteArray) before emitting it across the event loop.
 struct BtpFrame {
     btp::MessageType type = btp::MessageType::Invalid;
     quint16 flags = 0;

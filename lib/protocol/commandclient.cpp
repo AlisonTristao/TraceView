@@ -10,22 +10,13 @@
 namespace traceview {
 
 namespace {
-// commands.md section 2.1/2.2: the one action_id/action_version every
-// executor in the ecosystem defines for "run this one shell line and capture
-// its output" (mirrors ClockSync's own copy of these constants, and
-// bally_dongle's/bally_OS's BtpTransport::btp_command).
+// commands.md 2.1/2.2: the shell action every executor defines.
 constexpr quint16 kShellActionId = 0x0001;
 constexpr quint16 kShellActionVersion = 0x0001;
 constexpr quint8 kResultStatusSuccess = 0x00;
 
-// A robot's shell colours its output with ANSI sequences (TinyShell), and a
-// COMMAND_RESULT carries that output as is: made plain (backend/plaintext.h)
-// before it reaches anything that shows it as text -- the log, the status
-// bar, the notification history and runCommand()'s callers (the TraceKit
-// panel).
-//
-// Shell output as log lines: plain text, "! " shell prefixes kept, blank
-// lines dropped.
+// Shell output as log lines: ANSI colours stripped (backend/plaintext.h),
+// "! " prefixes kept, blank lines dropped.
 QStringList logLines(const QString& text) {
     const QString clean = plainText(text);
     QStringList lines;
@@ -123,11 +114,7 @@ void CommandClient::notifyOutcome(OutcomeSource source) {
     if (outcome.event == btp::CommandEvent::None) {
         return;
     }
-    // The node keeps its last outcome until the next one (see the header):
-    // only a fresh one may settle a request. A Completed is fresh when a
-    // COMMAND_RESULT was just received; on a tick the only new outcome there
-    // can be is a TimedOut, and only for a request out for about the node's
-    // timeout -- an old TimedOut whose slot a new request reuses is not.
+    // Only a fresh outcome may settle a request (see the header).
     if (source == OutcomeSource::Tick) {
         if (outcome.event != btp::CommandEvent::TimedOut) {
             return;
