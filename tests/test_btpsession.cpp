@@ -72,8 +72,8 @@ void TestBtpSession::decodesSingleFrameWithEmbeddedZeroPayload() {
         ++frameCount;
     });
 
-    // CRITERIO DE ACEITE: "payload binario com zero nao e truncado" -- the
-    // BTP_V1.md section 10.2 example payload, containing 0x00, LF and CR.
+    // A binary payload with 0x00, LF and CR is not truncated (BTP_V1.md
+    // section 10.2 example).
     const QByteArray payload("\x00\x0A\x0D\xFF", 4);
     btp::Header header = basicHeader();
     const btp::Frame frame{

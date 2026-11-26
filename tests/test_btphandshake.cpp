@@ -27,8 +27,7 @@ void appendLe(QByteArray& out, quint32 value, int width) {
 }
 
 // ---------------------------------------------------------------------------
-// Standalone BtpHandshake: all that is left of it is the CONSOLE watch -- see
-// btphandshake.h's class comment. There is no ENTER/READY any more; HELLO is
+// Standalone BtpHandshake: the CONSOLE watch (btphandshake.h). HELLO is
 // btp::Node::connect(), driven by BtpBackend.
 // ---------------------------------------------------------------------------
 
@@ -185,8 +184,7 @@ void TestBtpHandshake::helloAdvertisesTheLibrarysFullSupportedVersionRange() {
     }
 }
 
-// No ENTER/READY text exchange on serial any more: the very first bytes on
-// the wire are the HELLO frame, the same as TCP/BLE.
+// On serial the very first bytes are the HELLO frame, as on TCP/BLE.
 void TestBtpHandshake::serialSendsHelloStraightAwayWithNoEnterLine() {
     BackendHarness h;
     const BtpFrame& hello = h.sendHelloAndCapture();

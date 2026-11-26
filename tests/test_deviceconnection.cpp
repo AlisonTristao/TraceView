@@ -232,21 +232,10 @@ void TestDeviceConnection::connectToTcpReachesNegotiatingBtpAgainstALocalServer(
     QTRY_COMPARE_WITH_TIMEOUT(connection.connectionPhase(), ConnectionPhase::NegotiatingBtp, 2000);
 }
 
-// T24 "ausência de resposta pela sessão BTP": a server that accepts the TCP
-// connection (so the transport itself is healthy) but never answers the
-// HELLO that SessionStartMode::DirectBtp sends the instant the socket
-// connects. Detecting that is BtpBackend's job, not TcpTransport's --
-// BtpBackend::kHelloTimeoutMs (3000ms, btpbackend.h) drives m_node's own
-// watchdog; after kMaxHelloAttempts (3) unanswered HELLOs -- ~9 s -- it
-// emits sessionRecoveryNeeded(), which
-// DeviceConnection's ctor already wires to close the transport while still
-// in NegotiatingBtp (see the sessionRecoveryNeeded lambda in
-// deviceconnection.cpp). This is the one new test in this file that
-// deliberately waits out a real timeout rather than a synthetic one --
-// kHelloTimeoutMs has no test-injection hook (unlike TcpTransport's own
-// connect/reconnect delays), so shortening it would mean touching
-// btpbackend.h's session-watchdog constant for every transport, not just
-// TCP, which is out of scope here.
+// A TCP server that accepts the connection but never answers HELLO. After
+// kMaxHelloAttempts unanswered HELLOs (kHelloTimeoutMs each, ~9 s) BtpBackend
+// emits sessionRecoveryNeeded(), and DeviceConnection closes the transport.
+// Waits out the real timeout: kHelloTimeoutMs has no test hook.
 void TestDeviceConnection::connectToTcpSessionRecoversWhenHelloResultNeverArrives() {
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));

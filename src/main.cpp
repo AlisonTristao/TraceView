@@ -78,16 +78,9 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    // Fusion draws every widget itself instead of asking the native theme
-    // to -- this app already paints its whole look on top via ThemeManager's
-    // QSS (theme/stylesheet.cpp), and anything that QSS doesn't cover (e.g.
-    // QPlainTextEdit's frame, see SerialTerminalWidget) previously fell back
-    // to whatever the OS/Qt-build's own native style drew by default, which
-    // is exactly what made the same widget look different depending on
-    // which Qt distribution compiled the app (the official installer's kit
-    // locally vs. MSYS2's Qt6 packages in CI). Fusion has no OS/build
-    // dependency at all, so every gap in the QSS now renders identically
-    // everywhere instead of silently drifting.
+    // Fusion, so whatever the app QSS does not cover looks the same on every
+    // OS and Qt build (the native style differs between MSYS2 and the
+    // official kit).
     QApplication::setStyle(QStyleFactory::create("Fusion"));
 
     Application app(argc, argv);

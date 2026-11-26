@@ -131,7 +131,7 @@ void TestTcpTransport::queuesFramesWithoutMergingOrDroppingThem() {
     peer->deleteLater();
 }
 
-// T24: raw bytes arriving across several small readyRead() emissions must
+// Raw bytes arriving across several small readyRead() emissions must
 // come out in the same order with nothing merged or dropped -- who
 // reassembles them into a BTP frame (BtpSession) is out of scope here; this
 // is purely about TcpTransport::onReadyRead() forwarding exactly what
@@ -174,7 +174,7 @@ void TestTcpTransport::receivesFragmentedWritesAsSeparateEmissionsPreservingOrde
     peer->deleteLater();
 }
 
-// T24: the mirror case -- several logical frames the server sends back to
+// The mirror case -- several logical frames the server sends back to
 // back, in one go, must not merge into a garbled emission or lose bytes.
 // Whether the OS/Qt happens to coalesce them into one readyRead() or not is
 // not this test's business (that's an OS scheduling detail); what matters is
@@ -218,7 +218,7 @@ void TestTcpTransport::receivesMultipleFramesWrittenTogetherWithoutLosingBytes()
     peer->deleteLater();
 }
 
-// T24: TcpTransport::onConnectTimeout() -- a peer that never completes the
+// TcpTransport::onConnectTimeout() -- a peer that never completes the
 // TCP handshake (here, an address RFC 5737 guarantees is never routed, so
 // there is neither a SYN-ACK nor an RST to short-circuit the wait) must not
 // hang forever; the configurable timeout lets this fire well under a second
@@ -244,19 +244,11 @@ void TestTcpTransport::connectTimesOutAgainstAnUnreachableAddress() {
     QCOMPARE(stateSpy.count(), 0);
 }
 
-// T24 "saturação": found, while writing this test, that QTcpSocket::write()
-// always reports success and buffers internally without limit -- it never
-// returns a short count for TcpTransport::drainPendingFrames() to react to,
-// even against a peer that has not been accept()-ed at all (confirmed
-// empirically: 20 writes of 2MB each all report accepted, with
-// pendingFrameCount() reading back 0 after every one of them). That makes
-// the kMaxPendingFrames=16 rejection in TcpTransport::write() unreachable
-// through genuine backpressure in a test built on real sockets -- it would
-// need a fake/mocked socket to exercise the >=16 branch at all. What IS
-// realistically testable, and is the actual risk T18 cared about, is
-// byte-level integrity under a burst that has not drained yet: this writes a
-// batch of frames before the peer has even been accepted, then confirms
-// every byte arrives, in order, once it finally is.
+// Saturation: QTcpSocket::write() always reports success and buffers without
+// limit (20 x 2 MB writes all accepted), so the kMaxPendingFrames rejection
+// cannot be reached with real sockets. What is tested is integrity under an
+// undrained burst: frames written before the peer is accepted all arrive, in
+// order.
 void TestTcpTransport::manyQueuedWritesToASlowPeerArriveIntactOnceDrained() {
     QTcpServer server;
     QVERIFY(server.listen(QHostAddress::LocalHost));

@@ -9,19 +9,15 @@
 using traceview::BtpFrame;
 using traceview::BtpSession;
 
-// topico 25: BtpSession's two axes -- link framing (COBS stream vs.
-// pre-framed) and encode profile (the btp::TransportLimits ceiling OUTBOUND
-// frames are encoded under) -- used to be one field, because for Serial and
-// UsbHid they coincide. These tests pin the behavior that only exists once
-// they are separate, and the two guarantees the relay path of topico 26 will
-// depend on:
+// BtpSession's two independent axes -- link framing and the encode profile
+// for outbound frames -- and the guarantees the hub relay path depends on:
 //
 //  - a { PreFramed, EspNow } session encodes under the EspNow ceiling even
 //    though no ESP-NOW radio is anywhere near it (the encode axis really is
 //    independent of the framing axis) -- but it DECODES inbound frames under
 //    the Serial (largest) ceiling, because a hub child's inbound path is the
 //    parent's channel A, which carries the hub's own >250-octet cache
-//    responses (plano 36);
+//    responses;
 //  - sendRawFrame() only wraps -- the octets on the wire are byte-for-byte
 //    the octets handed in, never re-encoded, because the header's
 //    source_id/boot_id/sequence are an AEAD nonce and the CRC covers a
@@ -30,8 +26,7 @@ using traceview::BtpSession;
 //    CRC) once per physical fragment, not once per reassembled logical
 //    message.
 //
-// The pre-existing behavior of both real transports is covered by
-// test_btpsession.cpp, which this refactor deliberately did not touch.
+// The Serial and UsbHid behaviour is covered by test_btpsession.cpp.
 namespace {
 
 btp::Header basicHeader(quint32 sourceId = 0x11223344, quint16 objectId = 0x0101) {

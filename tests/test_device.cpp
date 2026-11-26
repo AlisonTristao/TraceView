@@ -234,20 +234,10 @@ void TestDevice::fromJsonDefaultsMissingOptionalFields() {
     QVERIFY(!device.connected);
 }
 
-// The persistence half of the hub topico, and the one that decides whether a
-// saved project still means what it meant when it was saved.
-//
-// The dongle publishes a "channel" number per peer, and it is the short,
-// friendly thing the UI shows -- so it is exactly what someone would reach
-// for when persisting a selection. It must not be. That number is a display
-// index assigned in the order the dongle first heard each peer, and it is not
-// stable across a dongle reboot: bring the robots up in a different order and
-// channel 1 now names a different one. A project saved with the index reopens
-// pointing at the wrong robot, plotting real data from the wrong machine,
-// raising no error anywhere.
-//
-// So this asserts two things at once: that peerSourceId survives, and that
-// nothing resembling a channel index is written at all.
+// A hub child must persist the robot's source_id, never the hub.peers
+// "channel": a display index that changes across a dongle reboot and would
+// reopen the project on the wrong robot without any error. Asserts that
+// peerSourceId survives and that no channel index is written.
 void TestDevice::roundTripsHubChannelByPeerSourceIdNotChannelIndex() {
     Device device;
     device.id = "child-1";
