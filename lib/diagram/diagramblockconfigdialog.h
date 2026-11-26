@@ -9,23 +9,9 @@ namespace traceview {
 
 class DiagramScriptRuntime;
 
-// Opened via the script icon on a device's card (DeviceCard::scriptRequested
-// -> MainWindow::onDeviceScriptRequested). Edits that device's script
-// (JavaScript, run by its DiagramScriptRuntime -- see that class for the
-// onTelemetry/onTerminal/device.* surface) and shows a log pre-filled from
-// the runtime's recentLog() and then kept live via its logMessage()/
-// errorOccurred() signals, so both what happened before this dialog opened
-// and what happens while it's up are visible.
-//
-// Also used, unmodified, by the shelved DiagramPage canvas (diagrampage.h) --
-// opened there from a block double-click instead of a card icon, everything
-// else the same.
-//
-// OK only closes the dialog once `runtime`'s script actually parses --
-// setScript() failing leaves the dialog open with the error already visible
-// in the log, rather than silently discarding the edit. Cancel discards the
-// text but leaves the runtime's last successfully-applied script running
-// untouched.
+// Edits a device's script (opened from the script icon on its card) and
+// shows its log: recentLog() first, then live. OK closes only once the
+// script parses; Cancel keeps the last working script running.
 class DiagramBlockConfigDialog : public QDialog {
     Q_OBJECT
 

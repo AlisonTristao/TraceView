@@ -34,11 +34,8 @@ public:
     int customRenderFps() const;
     int repaintIntervalMs() const;
 
-    // When enabled, this rate replaces every widget's own requested rate
-    // (chart/text board sample time, the gauge's fixed rate) at subscribe
-    // time -- one dial for the whole dashboard's subscribe load instead of
-    // editing each widget's config. The server-side topic still clamps it to
-    // that topic's own max/min, same as any per-widget request would be.
+    // When enabled, replaces every widget's requested rate at subscribe time
+    // (the topic still clamps it).
     bool subscribeRateOverrideEnabled() const;
     int subscribeRateOverrideHz() const;
 
@@ -57,16 +54,11 @@ public:
     // device's manifest on disk so the next session asks "still revision N?"
     // and gets a tiny NOT_MODIFIED instead of the whole catalog. On by default.
     bool manifestCacheEnabled() const;
-    // Direct TCP/BLE only: skip even that question when HELLO_RESULT already
-    // reports the cached revision. Off by default, and off is recommended --
-    // the skipped answer is tiny and is what refreshes the device's reported
-    // info (firmware version etc.).
+    // Direct TCP/BLE only: skip the question when HELLO_RESULT reports the
+    // cached revision. Off by default: the answer refreshes the device info.
     bool manifestCacheSkipOnHello() const;
-    // Whether SerialManager logs every raw byte it writes/reads (as a hex
-    // dump, via AppLog's file logger) rather than just open/close/error
-    // lifecycle events. Off by default -- a device streaming telemetry at a
-    // high rate would otherwise fill the log file fast -- and meant to be
-    // switched on only while actively chasing a connection problem.
+    // SerialManager hex-dumps every byte to the app log. For debugging only:
+    // telemetry fills the file fast.
     bool verboseSerialLogging() const;
 
     // Whether AI assistants (Claude and other MCP clients, via `TraceView
@@ -97,16 +89,10 @@ public:
     bool updateAutoCheckEnabled() const;
     qint64 updateLastCheckEpochMs() const;
 
-    // The app-wide chart style (View > Chart Style): "dashboard",
-    // "engineering" or "scientific", see ChartStyleId in
-    // dashboard/widgets/chartstyle.h. Every chart whose own gear menu is left
-    // at "App default" draws in it. Kept as the plain id string so this
-    // library stays independent of the dashboard one.
+    // App-wide chart style id (dashboard/widgets/chartstyle.h ChartStyleId),
+    // used by charts left at "App default". A string to avoid a dependency.
     QString chartStyleId() const;
-    // The app-wide control style (View > Control Style): "dashboard",
-    // "engineering", "scientific", "panel" or "retro", see ControlStyleId in
-    // dashboard/widgets/controlstyle.h. Every control whose own Style is left
-    // at "App default" draws in it.
+    // App-wide control style id (dashboard/widgets/controlstyle.h).
     QString controlStyleId() const;
 
     void setRenderProfile(RenderProfile profile);
@@ -159,11 +145,8 @@ private:
     int value(const char* key, int fallback, int minimum, int maximum) const;
     void setValue(const char* key, int value);
 
-    // Every getter goes through stored(): the first read of a key hits
-    // QSettings (registry / INI), later ones come from m_cache. Hot paths read
-    // these per paint or per serial chunk (chart style, verbose logging), and
-    // a fresh QSettings each time is far from free. Only this class writes
-    // these keys, so store() keeps the cache exact.
+    // Cached reads: hot paths read these per paint or serial chunk. Only this
+    // class writes the keys, so the cache stays exact.
     QVariant stored(const char* key, const QVariant& fallback) const;
     void store(const char* key, const QVariant& value);
 

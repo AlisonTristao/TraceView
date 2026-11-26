@@ -12,15 +12,10 @@ namespace traceview {
 // Single entry point for every dialog the app opens, so each one can be
 // presented the way the current platform actually handles it.
 //
-// On desktop this is a thin pass-through: exec()/show() and the message
-// helpers behave exactly like QDialog::exec()/show() and QMessageBox's
-// static functions. On Android there is no window manager -- a QDialog
-// becomes a separate undecorated top-level window with an arbitrary
-// size/position and no way to close it but its own buttons. So while
-// embedding is on (MainWindow turns it on whenever compact chrome is
-// active, i.e. on Android and in a desktop Small/Medium preview), the
-// dialog is instead reparented INTO the registered host widget, on an
-// overlay covering it:
+// On desktop a pass-through to QDialog/QMessageBox. With embedding on
+// (compact chrome: Android, or the Small/Medium preview), where a QDialog
+// would be a stray undecorated window, the dialog is reparented onto an
+// overlay over the host widget:
 //
 //   Style::Card -- centered card over a dimmed backdrop, sized to the
 //                  dialog's own content and scrolling past ~90% of the

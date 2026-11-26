@@ -6,16 +6,8 @@ class QTimer;
 
 namespace traceview {
 
-// A small indeterminate "busy" spinner meant to float over one corner of a
-// host widget while a load runs on a background thread -- the host keeps
-// repainting/responding to input the whole time it's up, so a slow load
-// never reads as a hang. Purely cosmetic: start()/stop() are the entire
-// contract, nothing here tracks real progress of whatever triggered it.
-//
-// Positions itself in its parent's top-right corner and re-positions on
-// every parent resize (installs an event filter on it, the same trick
-// MainWindow uses for its own overlay panels -- see
-// MainWindow::positionOverlayPanels()).
+// Indeterminate spinner in the parent's top-right corner (follows resizes
+// via an event filter) while a background load runs. start()/stop() only.
 class BusySpinner : public QWidget {
     Q_OBJECT
 

@@ -8,18 +8,10 @@
 
 namespace traceview {
 
-// In-memory history of every notification posted during this run of the app:
-// MainWindow funnels every status message and every robot LOG record through
-// it (see MainWindow::postStatus). The bell's panel (NotificationPanel) and
-// NotificationHistoryWindow render it.
-//
-// A bounded ring: the oldest entries are dropped once the capacity
-// (AppSettings::notificationHistoryCapacity, kCapacity by default) is
-// reached, so a long session with a chatty link cannot grow this without
-// limit. Nothing here is persisted -- it starts empty on every launch.
-//
-// It also counts what arrived since the panel was last looked at (unread),
-// and the worst severity among those, for the bell's badge.
+// This run's notifications (every status message and robot LOG record, via
+// MainWindow::postStatus), in a bounded ring
+// (AppSettings::notificationHistoryCapacity), never persisted. Also counts
+// unread entries and their worst severity for the bell's badge.
 class NotificationLog : public QObject {
     Q_OBJECT
 

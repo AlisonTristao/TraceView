@@ -30,14 +30,8 @@ QString hex32(quint32 value) {
     return QStringLiteral("0x%1").arg(value, 8, 16, QChar('0')).toUpper();
 }
 
-// How many rows resizeColumnsToContents() is allowed to measure.
-//
-// Without a bound it measures every cell in the table, which on a real
-// robot .blog (an SD-card event log runs to tens of thousands of entries)
-// is a full-table font-metrics pass before the first row is visible. The
-// first screenful is enough to size a column sensibly: the five fixed-shape
-// columns render identically on every row, and Message is the stretched
-// last section, so its width does not come from measurement anyway.
+// Rows resizeColumnsToContents() measures. Unbounded, a large .blog pays a
+// full-table font-metrics pass; the first screen is enough.
 constexpr int kColumnSizingRows = 200;
 }  // namespace
 
@@ -73,11 +67,7 @@ void LogViewer::openFile(const QString& filePath) {
 
     m_spinner->start();
 
-    // LogFileReader itself has no Qt/UI dependency (see its class comment),
-    // so the parse is safe to run off the GUI thread; only the table fill
-    // below has to stay on it. A raw QThread::create() rather than
-    // QtConcurrent -- this app links no Concurrent module, and one
-    // fire-and-forget thread per open doesn't need one.
+    // Parse off the GUI thread (QThread::create: no QtConcurrent linked).
     QThread* thread = QThread::create([filePath, result] {
         LogFileReader reader;
         result->ok = reader.load(filePath);
@@ -88,8 +78,7 @@ void LogViewer::openFile(const QString& filePath) {
     // No `this` context -- runs (and reclaims the thread) even if this
     // LogViewer was destroyed first, e.g. its tab got closed mid-load.
     connect(thread, &QThread::finished, thread, &QThread::deleteLater);
-    // Guarded by `this` as context: Qt skips this one automatically if the
-    // viewer doesn't exist anymore by the time the parse finishes.
+    // `this` as context: skipped if the viewer is gone.
     connect(thread, &QThread::finished, this, [this, result] {
         m_spinner->stop();
         if (!result->ok) {
@@ -102,12 +91,7 @@ void LogViewer::openFile(const QString& filePath) {
 }
 
 void LogViewer::populateTable(const QVector<LogEntry>& entries) {
-    // Filling the table emits a model signal per setItem(), each of which
-    // the view acts on -- for a file with tens of thousands of entries that
-    // is six times as many relayouts as there are rows, all of them
-    // discarded by the next one. Suppressed for the duration of the fill
-    // and re-enabled once, which is the standard QTableWidget bulk-load
-    // shape.
+    // No relayout per setItem() during the bulk fill.
     m_table->setUpdatesEnabled(false);
     m_table->setRowCount(entries.size());
     for (int row = 0; row < entries.size(); ++row) {

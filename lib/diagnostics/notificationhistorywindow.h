@@ -12,12 +12,8 @@ namespace traceview {
 class NotificationLog;
 struct NotificationEntry;
 
-// Non-modal window (File/View menu, and a click on the status bar's history
-// button) showing every status-bar message posted this session -- the ones
-// that otherwise scroll away after a few seconds. Read-only: it renders a
-// NotificationLog it does not own, appends live as new messages arrive, and
-// its Clear button clears the shared log. WA_DeleteOnClose + a QPointer on the
-// MainWindow side, same lifetime pattern as DebugChartsWindow.
+// Non-modal list of this session's notifications, live. Renders a
+// NotificationLog it does not own; Clear clears that log.
 class NotificationHistoryWindow : public QDialog {
     Q_OBJECT
 

@@ -18,12 +18,9 @@ namespace traceview {
 // name in the TXT record (TraceKit TcpLink::start_mdns), so one PTR query
 // lists every robot on the Wi-Fi without dialing any of them.
 //
-// Cheap on purpose: a query when start() is called, two repeats a second
-// or two later (Wi-Fi multicast drops packets), then one every
-// kRequeryIntervalMs while running -- and in between it only listens, which
-// also catches the announcements a robot multicasts by itself when it joins
-// the network. Same socket handling as MdnsResolver (shared port 5353, the
-// query sent out of every usable interface).
+// Cheap: a query on start(), two repeats (Wi-Fi drops multicast), then one
+// every kRequeryIntervalMs, listening in between (which also catches robots'
+// own announcements). Sockets as in MdnsResolver.
 class MdnsBrowser : public QObject {
     Q_OBJECT
 

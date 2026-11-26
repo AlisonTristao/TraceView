@@ -38,16 +38,10 @@ struct FirmwareImageInfo {
 };
 FirmwareImageInfo readFirmwareImageInfo(const QString& filePath);
 
-// The Firmware page of one TraceKit device's panel (TraceKitDialog): what is
-// installed, a .bin to pick or drop, and one "Install" that takes the device
-// from running its application to running the new one -- restart into the
-// recovery (`btp -recovery`, through MainWindow: recoveryRequested), upload
-// signed with key E, recovery starts the new application. The same flow as
-// a row of the OTA tab (OtaTab), for one device and with room to say what is
-// happening.
-//
-// Polls the recovery's /status at 1 Hz while the page is visible, and while
-// an install is under way whether visible or not.
+// The Firmware page of TraceKitDialog: one "Install" restarts the device into
+// its recovery (recoveryRequested -> `btp -recovery`), uploads the .bin signed
+// with key E, and the recovery boots it. Same flow as an OtaTab row. Polls
+// /status at 1 Hz while visible or installing.
 class OtaDevicePanel : public QWidget {
     Q_OBJECT
 
