@@ -18,81 +18,50 @@ class ProtocolRouter;
 class TelemetryCatalog;
 struct BtpFrame;
 
-// Aggregates every widget's interest in a telemetry topic into a single
-// wire-level SUBSCRIBE per (source_id, topic_id) -- topico 17 PASSOS 2/5/6/10,
-// commands.md section 4.
+// Folds every consumer's interest in a topic into one wire SUBSCRIBE per
+// (source_id, topic_id) (commands.md section 4). A reference count: widgets
+// bind to fields, but the wire carries whole topics.
+//   - The first consumer sends SUBSCRIBE at the highest rate any consumer wants.
+//   - Another consumer sends nothing unless it wants a higher rate (a new
+//     SUBSCRIBE replaces the old one atomically).
+//   - A consumer leaving sends nothing, or a rate-lowering SUBSCRIBE if it held
+//     the top rate; the last one sends UNSUBSCRIBE.
 //
-// The model is a reference count, not one subscription per widget: several
-// charts/gauges routinely plot different fields of the same topic (decision 10
-// of PLANO_GERAL.txt -- a widget binds to source + topic + field, and the wire
-// only ever carries whole topics). So:
-//   - the first consumer of a topic triggers one SUBSCRIBE carrying the
-//     highest rate any live consumer asked for;
-//   - a second consumer of the same topic adds no traffic at all unless it
-//     wants a *higher* rate, in which case one new SUBSCRIBE replaces the old
-//     one atomically (section 4: "a new sequence atomically creates or
-//     replaces the subscription for that session and topic");
-//   - closing one of several consumers sends nothing, except a rate-lowering
-//     SUBSCRIBE when the one that left was the one asking for the top rate;
-//   - only the last consumer leaving sends UNSUBSCRIBE.
+// Consumers are opaque handles, no widget types (QtCore only).
 //
-// Deliberately independent of any widget type (QtCore only, like the rest of
-// traceview_protocol): consumers are opaque handles, so the same manager
-// serves chart widgets, gauges, or a future headless recorder. MainWindow is
-// what maps a DashboardWidget's configured (sourceId, topicId) onto
-// addSubscriber()/removeSubscriber().
-//
-// Session lifetime (PASSO 6): a subscription is scoped to the BTP session that
-// created it, so onSessionEstablished() drops every remembered
-// subscription_id and re-sends SUBSCRIBE for whatever consumers are still
-// alive; onSessionLost() only forgets the grants, never the consumers. Leases
-// are renewed while a consumer exists (section 4: "a subscription expires
-// after its lease unless renewed by another SUBSCRIBE").
-//
-// This class also consumes CONTROL/STATUS (section 5/5.1) so the per-topic
-// effective rate/bytes/drops a `status_version=2` emitter publishes can be
-// shown next to what this client asked for; a `status_version=1` emitter is
-// read exactly as before (see statusreport.h).
+// Grants belong to a session: onSessionEstablished() re-subscribes the live
+// consumers, onSessionLost() forgets grants but keeps consumers. Leases are
+// renewed while a consumer exists. Also reads CONTROL/STATUS (sections 5/5.1)
+// for the per-topic effective rate/bytes/drops of a status_version 2 peer.
 class SubscriptionManager : public QObject {
     Q_OBJECT
 
 public:
-    // Lease this client asks for. Matches the session_timeout_ms BtpHandshake
-    // advertises in HELLO, so a link that has gone quiet expires the
-    // subscription on the source side at roughly the same time the session
-    // itself would be considered dead.
+    // About the HELLO session timeout, so a quiet link's grant expires at
+    // roughly the time the session would be considered dead.
     static constexpr quint32 kRequestedLeaseMs = 15000;
 
     explicit SubscriptionManager(BtpSession* session, ProtocolRouter* router,
                                  TelemetryCatalog* catalog, QObject* parent = nullptr);
 
-    // Registers one consumer of (sourceId, topicId) wanting at least
-    // `requestedRateMillihz`, and returns an opaque, never-reused handle to
-    // pass back to removeSubscriber()/updateSubscriber(). Returns 0 (no
-    // consumer registered) when any argument is zero -- a widget with no
-    // topic configured yet must not generate wire traffic.
+    // Registers a consumer and returns a never-reused handle, or 0 (nothing
+    // registered, no traffic) when any argument is zero.
     quint64 addSubscriber(quint32 sourceId, quint16 topicId, quint32 requestedRateMillihz);
 
-    // Moves an existing consumer to another topic and/or rate (a widget whose
-    // config was edited), returning the handle to keep using -- `handle` when
-    // the binding is unchanged, a fresh one otherwise, 0 when the new binding
-    // is empty. Passing 0 as `handle` is the same as addSubscriber().
+    // Moves a consumer to another topic/rate. Returns the handle to keep:
+    // `handle` if unchanged, a new one otherwise, 0 if the binding is empty.
+    // `handle` 0 is the same as addSubscriber().
     quint64 updateSubscriber(quint64 handle, quint32 sourceId, quint16 topicId,
                              quint32 requestedRateMillihz);
 
-    // Drops one consumer. Sends UNSUBSCRIBE only if it was the last one for
-    // its topic; lowers the rate with a new SUBSCRIBE if the remaining
-    // consumers all want less than this one did. A handle of 0 or an unknown
-    // handle is ignored.
+    // Drops a consumer (0 or unknown handles are ignored).
     void removeSubscriber(quint64 handle);
 
     // Current per-topic view, for display. Only topics with at least one live
     // consumer (or an in-flight request for one) appear.
     QVector<TopicSubscriptionState> subscriptions() const;
 
-    // Last per-topic metrics received in a `status_version=2` STATUS, keyed
-    // by (source_id, topic_id). Empty while the peer only publishes
-    // `status_version=1`.
+    // Last per-topic metrics from a status_version 2 STATUS (empty for v1).
     QVector<StatusTopicRecord> topicStatuses() const;
 
     // Whole last STATUS payload, v1 or v2 (all zeroes before the first one).
@@ -100,23 +69,16 @@ public:
         return m_lastStatus;
     }
 
-    // Renews any grant at or past its renewal deadline by re-sending
-    // SUBSCRIBE with a new sequence. Driven internally by a 1 s timer; taking
-    // `nowMs` explicitly keeps it callable from a test without waiting on
-    // wall-clock time.
+    // Re-sends SUBSCRIBE for grants due for renewal. Run by a 1 s timer;
+    // `nowMs` is explicit for tests.
     void renewDueSubscriptions(qint64 nowMs);
 
-    // Makes this manager speak as a hub-channel device's own identity instead
-    // of its private per-process (m_clientSourceId/m_clientBootId) one, and
-    // seal every SUBSCRIBE/UNSUBSCRIBE it sends under `endpointKey` (channel
-    // B, key E) -- see BtpBackend::setHubEndpoint(). `endpointKey` empty
-    // means "hub, but no key configured yet": sendControl() then refuses to
-    // send rather than transmit in the clear to a robot. `nextSequence` MUST
-    // be the same shared counter every other sealed message this backend
-    // originates draws from -- see CommandClient::configure()'s comment on
-    // why. Passing `selfSourceId == 0` (the default) restores the private
-    // per-process identity, unsealed -- the console/dongle-facing behavior
-    // this class always had.
+    // Hub-channel device (BtpBackend::setHubEndpoint()): send as that
+    // device's identity and seal under `endpointKey` (channel B, key E). An
+    // empty key refuses to send rather than go to a robot in the clear.
+    // `nextSequence` must be the counter shared by every sealed message of
+    // this backend (it is part of the AEAD nonce). `selfSourceId` 0 restores
+    // the private, unsealed identity used toward a dongle.
     void setEndpointIdentity(quint32 selfSourceId, quint32 selfBootId,
                              const QByteArray& endpointKey,
                              std::function<quint32()> nextSequence);
@@ -130,34 +92,25 @@ public slots:
     // the session), consumers are not -- reconnecting re-subscribes them.
     void onSessionLost();
 
-    // One source rebooted (new boot_id) while the session/transport stayed up
-    // -- what a hub child sees when its robot power-cycles. Every grant this
-    // client held for that source is void (the robot lost its per-boot
-    // subscription state), so drop them and re-SUBSCRIBE the still-live
-    // consumers. Scoped to one source: unlike onSessionEstablished(), no other
-    // source is touched. TelemetryCatalog::sourceBootId(sourceId) must already
-    // hold the NEW boot -- ManifestClient applies the MANIFEST_DATA before
-    // BtpBackend calls this.
+    // One source rebooted while the session stayed up (a hub child's robot
+    // power-cycled): its grants are void, so re-subscribe its live consumers.
+    // TelemetryCatalog must already hold the new boot_id.
     void onPeerRebooted(quint32 sourceId);
 
-    // The hub reported this source offline and then online again without a
-    // boot-id change. Re-assert each still-wanted topic immediately instead
-    // of waiting for its ordinary lease-renewal deadline. SUBSCRIBE is
-    // idempotent at the robot, so this also recovers a lost robot-side grant.
+    // The hub saw this source go offline and back without a reboot:
+    // re-subscribe now instead of at the next renewal (SUBSCRIBE is
+    // idempotent at the robot).
     void onPeerReconnected(quint32 sourceId);
 
-    // Wired to ManifestClient::catalogUpdated: SUBSCRIBE needs a non-zero
-    // target_boot_id (section 4), which only MANIFEST_DATA supplies, so a
-    // subscription requested before its source's manifest arrived is held
-    // back and sent from here.
+    // From ManifestClient::catalogUpdated: sends SUBSCRIBEs held back until
+    // MANIFEST_DATA supplied the source's boot_id.
     void onCatalogUpdated();
 
 signals:
     // Any change to a topic's state (grant, rejection, rate change,
     // subscriber count) -- a UI refresh hook, coarse on purpose.
     void subscriptionsChanged();
-    // The source granted less than was asked for. CRITERIO DE ACEITE
-    // "pedido acima do maximo e limitado e informado ao cliente".
+    // The source granted less than was asked for.
     void subscriptionRateLimited(quint32 sourceId, quint16 topicId, quint32 requestedMillihz,
                                  quint32 effectiveMillihz);
     // SUBSCRIBE_RESULT came back with a non-SUCCESS status (section 1 codes).
@@ -188,11 +141,8 @@ private:
         bool deferredForBootId = false;  // waiting on MANIFEST_DATA for target_boot_id
         quint8 lastStatus = 0;
         quint16 lastErrorCode = 0;
-        // The (requested, effective) pair subscriptionRateLimited() was last
-        // emitted for, so a lease renewal that comes back clamped the same way
-        // it already was doesn't re-notify every ~renewIntervalFor() (see
-        // handleSubscribeResult()). Zero once the topic stops being limited,
-        // so a later re-limit -- even at identical numbers -- notifies again.
+        // Last (requested, effective) pair notified, so renewals clamped the
+        // same way do not re-notify. Zero once no longer limited.
         quint32 lastLimitNotifiedRequestedMillihz = 0;
         quint32 lastLimitNotifiedEffectiveMillihz = 0;
     };
@@ -201,9 +151,7 @@ private:
 
     quint32 desiredRateFor(quint64 key) const;
     int subscriberCountFor(quint64 key) const;
-    // m_nextEndpointSequence() when set (hub-channel identity, shared with
-    // every other sealed message this backend sends), else the private
-    // per-process m_nextSequence++ this class always used.
+    // The shared endpoint counter for a hub channel, else m_nextSequence++.
     quint32 nextSequence();
     // Brings the wire state of `key` in line with its consumers: subscribes,
     // re-subscribes at a new rate, unsubscribes, or does nothing.
@@ -225,9 +173,7 @@ private:
     quint32 m_nextSequence = 1;
     quint64 m_nextHandle = 1;
 
-    // Set by setEndpointIdentity() for a hub-channel device; m_endpointSourceId
-    // == 0 (the default) means "not a hub, use the private identity above,
-    // unsealed" -- see that method's comment.
+    // Set by setEndpointIdentity(); 0 means the private, unsealed identity.
     quint32 m_endpointSourceId = 0;
     quint32 m_endpointBootId = 0;
     QByteArray m_endpointKey;

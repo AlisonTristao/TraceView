@@ -46,10 +46,8 @@ void ProtocolRouter::onFrameReceived(const BtpFrame& frame) {
             break;
         case btp::MessageType::Invalid:
         default:
-            // btp::decode() already rejects Invalid/reserved types before a
-            // BtpFrame can exist (frame.md section 6); counted here too in
-            // case a future MessageType value reaches this router before a
-            // case is added for it.
+            // btp::decode() already rejects these; counted in case a new
+            // MessageType arrives before it gets a case here.
             ++m_diagnostics.unknownTypeDropped;
             break;
     }

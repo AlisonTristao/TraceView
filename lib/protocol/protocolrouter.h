@@ -7,20 +7,9 @@
 
 namespace traceview {
 
-// Dispatches validated BtpFrame instances by MessageType (model.md section
-// 2) to one signal per logical channel, so nothing downstream has to
-// re-check `type`/`objectId` itself -- the desktop-client counterpart of the
-// dongle-side ProtocolRouter described in topico 12's RESULTADO, minus the
-// FreeRTOS queues (this is single-threaded Qt event-loop code).
-//
-// TELEMETRY frames get one extra step: the first two bytes of the payload
-// are schema_version (telemetry.md section 2), split out into
-// TelemetrySample::schemaVersion so nothing downstream re-parses it, and the
-// remaining bytes are handed on as-is -- still opaque, never converted to
-// UTF-8 or otherwise interpreted here (PLANO_GERAL.txt decision 6/8).
-// LOG/COMMAND/TERMINAL/CONTROL payload parsing is out of scope for this
-// topico (14's PASSOS are telemetry/data-model only); those channels are
-// forwarded as raw BtpFrame for a future topico to interpret.
+// Dispatches validated frames by MessageType (model.md section 2) to one
+// signal per channel. TELEMETRY gets its schema_version prefix split into a
+// TelemetrySample; every other channel is forwarded as a raw BtpFrame.
 class ProtocolRouter : public QObject {
     Q_OBJECT
 
@@ -43,8 +32,6 @@ public:
     }
 
 public slots:
-    // Connect to BtpSession::frameReceived in production; also safe to call
-    // directly in tests without a real BtpSession/SerialManager.
     void onFrameReceived(const traceview::BtpFrame& frame);
 
 signals:

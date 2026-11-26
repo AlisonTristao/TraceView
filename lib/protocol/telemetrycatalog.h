@@ -39,13 +39,9 @@ inline int telemetryFieldTypeWidth(TelemetryFieldType type) {
     return int(btp::wire_type_width(quint8(type)));
 }
 
-// telemetry.md section 4. PACKED_LE supplies numeric field samples; UTF8
-// supplies a validated whole-topic text document for TextBoardWidget;
-// OPAQUE_BYTES supplies the same whole-topic document as raw bytes, for a
-// consumer that knows the specific byte layout (e.g. TextBoardWidget's
-// packed-bitmap camera.matrix decode). The remaining encodings stay
-// declared for catalog completeness and are rejected until a producer/UI
-// actually needs their distinct validation.
+// telemetry.md section 4. PACKED_LE gives numeric fields, UTF8 a whole-topic
+// text document, OPAQUE_BYTES whole-topic raw bytes for a consumer that knows
+// the layout. The other encodings are declared but rejected.
 enum class TelemetryEncoding : quint8 {
     Invalid = 0x00,
     OpaqueBytes = 0x01,
@@ -95,11 +91,8 @@ struct TelemetryTopicSchema {
 
     const TelemetryFieldSchema* fieldById(quint16 fieldId) const;
 
-    // `fields` as a btp::FieldSpec array sorted ascending by `order`, for
-    // btp::SampleReader / btp::SampleWriter (which need fields[i].order == i).
-    // Built lazily and cached; a copied schema rebuilds on first use. Empty
-    // when the schema's `order` values are not contiguous from zero -- a
-    // malformed schema btp::SampleReader would reject anyway.
+    // `fields` sorted by `order`, as btp::SampleReader/Writer need. Cached
+    // lazily; empty when `order` is not contiguous from zero (malformed).
     const QVector<btp::FieldSpec>& orderedFieldSpecs() const;
 
 private:
@@ -107,42 +100,22 @@ private:
     mutable bool m_orderedSpecsBuilt = false;
 };
 
-// Source/topic/schema registry, deliberately independent of DashboardWidget
-// or any other UI type (topico 14 PASSO 9) -- a chart widget asks this "what
-// does field 3 of topic 0x0101 from source 0x11223344 mean," it never
-// hardcodes byte offsets or types itself. In the running app, entries are
-// populated dynamically from the wire (ManifestClient, topico 16) --
-// registerBallySoftwareCatalog() below is kept only as a test/tool fixture
-// (see tests/test_telemetrycatalog.cpp, tests/test_telemetryfieldrouter.cpp,
-// tools/chart_preview), not called by MainWindow anymore.
+// Source/topic/schema registry, free of UI types: widgets ask it what a field
+// means instead of hardcoding offsets. Filled from the wire by ManifestClient.
 class TelemetryCatalog {
 public:
-    // Replaces any existing schema with the same (sourceId, topicId,
-    // schemaVersion) -- schema_version is supposed to be immutable per
-    // telemetry.md section 1 once published, but re-registering during
-    // development/tests is deliberately last-write-wins rather than
-    // asserting.
+    // Last write wins for the same (sourceId, topicId, schemaVersion).
     void registerSchema(const TelemetryTopicSchema& schema);
 
     const TelemetryTopicSchema* lookup(quint32 sourceId, quint16 topicId,
                                        quint16 schemaVersion) const;
 
-    // Every schema currently registered, in no particular order -- for
-    // display (e.g. BtpBackend::catalogTopics()), never for decode lookups
-    // (lookup() above needs the exact (sourceId, topicId, schemaVersion)
-    // triple, which this doesn't preserve any grouping of).
+    // Every schema, unordered, for display only; decode uses lookup().
     QVector<TelemetryTopicSchema> allSchemas() const;
 
-    // Topico 17: SubscriptionManager needs the source's boot_id to address a
-    // SUBSCRIBE/UNSUBSCRIBE's target_boot_id (commands.md section 4 marks
-    // it non-zero, unlike MANIFEST_REQUEST's target_boot_id which
-    // accepts zero). Kept as a source-level fact independent of any one
-    // schema_version/topic_id (registerSchema()'s key includes
-    // schema_version, which a subscribing widget does not know) --
-    // ManifestClient populates this from MANIFEST_DATA's described_boot_id
-    // every time it applies a response for that source, so this always
-    // reflects the boot the catalog's currently-registered schemas actually
-    // came from.
+    // The source's current boot_id, which SUBSCRIBE needs as a non-zero
+    // target_boot_id (commands.md section 4). Set by ManifestClient from each
+    // MANIFEST_DATA's described_boot_id.
     void registerSourceBootId(quint32 sourceId, quint32 bootId);
     // Returns 0 if this source's boot_id is not known yet (no MANIFEST_DATA
     // applied for it in this process).
@@ -157,17 +130,9 @@ private:
     QHash<quint32, quint32> m_sourceBootIds;
 };
 
-// Registers the two schemas bally_OS already produces under `sourceId`:
-// protocol.test and robot.state, both schema_version 1, PACKED_LE. Those two
-// topic names are this product's own convention -- bally_OS's
-// TelemetryPublisher defines them -- and are not part of the BTP
-// specification, whose telemetry.md uses an unrelated worked example; BTP
-// only keeps a canonical protocol.test frame under
-// test-vectors/v1/valid/protocol_test.bin. A test/tool fixture only (topico
-// 16 built the real, dynamic equivalent: bally_OS's ManifestResponder
-// announces these same two schemas over the wire, and TraceView's
-// ManifestClient builds the matching catalog entries from that MANIFEST_DATA
-// response).
+// Test/tool fixture: registers bally_OS's protocol.test and robot.state
+// schemas (schema_version 1, PACKED_LE) under `sourceId`. The app learns them
+// from the robot's manifest instead.
 void registerBallySoftwareCatalog(TelemetryCatalog& catalog, quint32 sourceId);
 
 }  // namespace traceview
