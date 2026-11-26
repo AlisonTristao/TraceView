@@ -64,11 +64,7 @@ QIcon makeFolderIcon(const QColor& color);
 QIcon makeSmallScreenIcon(const QColor& color);
 QIcon makeMediumScreenIcon(const QColor& color);
 QIcon makeLargeScreenIcon(const QColor& color);
-// Three filled dots, stacked vertically -- the "kebab menu"/overflow glyph
-// (matches Android's own convention for the same idea). Used by
-// MainWindow's "More options" status-bar button, which mirrors the File/
-// View/Access menus as a plain widget for Small/Medium (see
-// docs/ANDROID_BUILD.md's T47 notes).
+// Three stacked dots, the overflow glyph, for MainWindow's "More options".
 QIcon makeOptionsIcon(const QColor& color);
 
 }  // namespace traceview

@@ -184,15 +184,9 @@ constexpr int kMediumBreakpointMaxViewportWidth = 1280;
 // back and forth on every pixel crossed.
 constexpr int kBreakpointHysteresisPx = 40;
 
-// Platforms where QMenuBar isn't a dependable route to File/View/Access
-// (see docs/ANDROID_BUILD.md's T47 notes) and m_chromeTopBar's overflow
-// button (m_optionsButton) answers for them instead. First platform #ifdef
-// in lib/ -- until now the dashboard breakpoint stood in for this, which
-// made the button vanish on a tablet wide enough to auto-detect Large.
-// Just the platform half of the story now -- see MainWindow::
-// compactChromeActive(), which ORs this with a desktop Developer-mode
-// preview being up, so a Small/Medium preview shows the exact chrome
-// Android gets instead of a desktop window with pieces hidden.
+// Platforms where QMenuBar is not dependable (docs/ANDROID_BUILD.md) and
+// m_optionsButton stands in. compactChromeActive() ORs this with the
+// Small/Medium preview.
 constexpr bool kUsesCompactChrome =
 #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
     true;
@@ -210,10 +204,8 @@ constexpr quint32 kStreamRequestedRateMillihz = 1000;  // 1 Hz
 // Fallback for a chart whose configured sample time is unusable (<= 0).
 constexpr quint32 kDefaultRequestedRateMillihz = 10000;  // 10 Hz
 
-// Converts a chart's configured sample period into the rate its SUBSCRIBE
-// asks for. This is only a *request*: the source clamps it to its schema's
-// min/max and reports the effective rate in SUBSCRIBE_RESULT, which is what
-// the status bar then shows (topico 17).
+// A chart's sample period as the rate its SUBSCRIBE asks for; the source
+// clamps it and SUBSCRIBE_RESULT reports the effective rate.
 quint32 requestedRateMillihzFor(double sampleTimeMs) {
     if (!(sampleTimeMs > 0.0)) {
         return kDefaultRequestedRateMillihz;
@@ -759,15 +751,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(m_dockController, &PanelDockController::dragFinished, this,
             &MainWindow::updatePanelVisibility);
 
-    // m_appShell holds everything the app actually shows -- m_chromeTopBar,
-    // the ribbon, m_contentRow, m_statusRow, in that order -- the exact
-    // stack central used to hold directly, plus the two new chrome rows.
-    // m_devicePreviewFrame then frames THIS (see below), so a Developer-mode
-    // Small/Medium preview shows the real mobile chrome (m_chromeTopBar
-    // standing in for the hidden menuBar(), m_statusRow standing in for the
-    // hidden native status bar -- see compactChromeActive()) instead of a
-    // desktop window with pieces hidden. Margins/spacing are exactly what
-    // central's own layout used to set directly on [ribbon, m_contentRow].
+    // m_appShell holds everything shown (m_chromeTopBar, ribbon,
+    // m_contentRow, m_statusRow); m_devicePreviewFrame frames it, so the
+    // preview shows the real compact chrome.
     m_appShell = new QWidget(this);
     auto* appShellLayout = new QVBoxLayout(m_appShell);
     appShellLayout->setContentsMargins(0, kRibbonTopMargin, 0, 0);
@@ -1037,11 +1023,8 @@ void MainWindow::wireChartWidgetToTelemetry(DashboardWidget* widget) {
         return;
     }
 
-    // PASSO 5 (topico 17): closing a widget only drops its reference; an
-    // unsubscribe is sent only when it was the last consumer of that topic
-    // -- against whichever device's Backend it was actually registered
-    // with, which is why WidgetSubscription remembers deviceId alongside
-    // the handle now.
+    // Closing a widget drops its reference on the Backend it registered with
+    // (hence deviceId); the last one out unsubscribes.
     connect(widget, &QObject::destroyed, this, [this, widget] {
         const WidgetSubscription sub = m_widgetSubscriptions.take(widget);
         if (sub.backend) {
@@ -1100,10 +1083,8 @@ void MainWindow::refreshWidgetSubscription(DashboardWidget* widget) {
         }
     }
 
-    // topico 17 PASSO 2: this widget is one *reference* to its topic, not a
-    // subscription of its own -- Backend collapses however many widgets
-    // read (source, topic) into a single subscription. Reusing the existing
-    // handle only makes sense while staying on the same Backend instance.
+    // A widget is a reference to its topic; the Backend folds them into one
+    // subscription. The handle is reused only on the same Backend.
     const quint64 handleToReuse = oldBackend == newBackend ? sub.handle : 0;
     sub.handle = newBackend->updateSubscriber(handleToReuse, request.sourceId, request.topicId,
                                               request.rateMillihz);
@@ -1610,24 +1591,10 @@ void MainWindow::buildMenus() {
         }
     });
 
-    // Android-safe stand-in for the menu bar above -- a QMenuBar's own
-    // rendering on Android is unconfirmed (older Qt-for-Android versions
-    // relocated it into the native, now-deprecated Android options-menu
-    // instead of showing it as a normal widget row; whether that still
-    // applies hasn't been tested on a device). Reuses the exact same File/
-    // View/Access QMenu objects as submenus here -- QMenu::menuAction()'s
-    // own docs call this out as the supported way to re-add a menu to
-    // another widget -- so nothing here duplicates state: updateAccessMenu()'s
-    // rebuilds show up in this copy for free, no separate upkeep. Lives in
-    // m_chromeTopBar (see MainWindow::MainWindow()), not the status bar
-    // anymore -- that puts it next to m_screenSizeButton, in the same row a
-    // phone build's own chrome will actually use, rather than the bottom
-    // status bar. Its visibility is decided by compactChromeActive() (see
-    // updateChromeVisibility()), not set here: kUsesCompactChrome alone used
-    // to be enough (this button existed only to stand in for a menu bar
-    // Android might not render), but now a desktop Developer-mode Small/
-    // Medium preview needs it too, for the same reason -- the preview must
-    // show the real mobile chrome, not a desktop window with pieces hidden.
+    // Stand-in for the menu bar where it is not dependable (Android), in
+    // m_chromeTopBar. Reuses the same File/View/Access QMenus via
+    // menuAction(), so nothing is duplicated. Shown per
+    // compactChromeActive() (updateChromeVisibility()).
     m_optionsButton = new QToolButton(this);
     m_optionsButton->setObjectName("optionsButton");
     m_optionsButton->setAutoRaise(true);
@@ -1800,14 +1767,8 @@ void MainWindow::applyUserMode(UserModeManager::UserMode mode) {
 
     updateAccessMenu();
 
-    // No-op in Developer mode (see its own comment) -- in User mode, this is
-    // what actually replaces whatever breakpoint was last selected manually
-    // with the one this real screen calls for. There's no window/frame
-    // state to restore on the way out of a Developer-mode preview anymore
-    // (see docs/DASHBOARD.md's "Screen-size breakpoints" section) --
-    // applyBreakpointViewport(), wired to DashboardGrid::breakpointChanged,
-    // already collapses the frame back to none the moment setBreakpoint()
-    // below actually changes anything.
+    // User mode only: the breakpoint this screen calls for.
+    // applyBreakpointViewport() drops the preview frame when it changes.
     applyAutoBreakpoint();
     // Both of these run unconditionally, for the same reason: they are
     // otherwise only reached via DashboardGrid::breakpointChanged, which
@@ -2016,10 +1977,8 @@ Ribbon* MainWindow::buildRibbon() {
     connect(m_dashboardGrid, &DashboardGrid::itemsChanged, this, &MainWindow::refreshLayersPanel);
     connect(m_dashboardGrid->undoStack(), &QUndoStack::indexChanged, this,
             &MainWindow::refreshLayersPanel);
-    // A config edit (or its undo/redo) can repoint a widget at another
-    // source/topic or change its sample time, which changes what this client
-    // must have subscribed -- every path that edits a config goes through the
-    // undo stack, so this one hook covers them all (topico 17 PASSO 2/5).
+    // Every config edit goes through the undo stack, so this one hook
+    // re-derives the subscriptions after any of them.
     connect(m_dashboardGrid->undoStack(), &QUndoStack::indexChanged, this,
             &MainWindow::refreshWidgetSubscriptions);
     // Toggling or changing Settings > Dashboard's subscribe rate override
@@ -2027,10 +1986,7 @@ Ribbon* MainWindow::buildRibbon() {
     // widgets created afterward.
     connect(&AppSettings::instance(), &AppSettings::dashboardPreferencesChanged, this,
             &MainWindow::refreshWidgetSubscriptions);
-    // Chart/gauge widgets subscribe to live telemetry the moment they're
-    // created -- topico 15's "varios assinantes por campo" wiring, covering
-    // both a fresh Add Widget and a project load (DashboardGrid::createCell
-    // is the single factory path for both, see dashboardgrid.cpp).
+    // Telemetry widgets subscribe as soon as they are built (insert or load).
     connect(m_dashboardGrid, &DashboardGrid::widgetCreated, this,
             &MainWindow::wireChartWidgetToTelemetry);
     connect(m_dashboardGrid, &DashboardGrid::widgetDataCleared, this,
@@ -2062,13 +2018,7 @@ Ribbon* MainWindow::buildRibbon() {
                                         kRibbonPageMarginV);
     dashboardLayout->setSpacing(kRibbonGroupSpacing);
 
-    // Port/baud/connect used to live here as one global bar (see git history
-    // pre-multi-device-refactor) -- each device now owns its own connection
-    // config, set in the Devices tab (DeviceConfigDialog). This read-only
-    // strip is what's left for the Dashboard tab: an at-a-glance glance at
-    // every configured device's live connection state, for when you're
-    // looking at the dashboard and not at any cell bound to a disconnected
-    // device.
+    // A read-only strip with every device's connection state.
     m_deviceStatusLabel = new QLabel(dashboardPage);
     m_deviceStatusLabel->setObjectName("deviceStatusLabel");
     m_deviceStatusLabel->setTextFormat(Qt::RichText);
@@ -2192,14 +2142,8 @@ Ribbon* MainWindow::buildRibbon() {
     m_editModeButton->setIconSize(QSize(kRibbonIconSize, kRibbonIconSize));
     connect(m_editModeButton, &QToolButton::toggled, this, &MainWindow::onEditModeToggled);
 
-    // Lives in m_statusRow (bottom-left, see below) rather than on this
-    // page: the ribbon's tab strip hides during fullscreen
-    // (onFullscreenToggled -- m_ribbon->setTabBarVisible(false)), which
-    // used to be harmless for this button since the Run page itself stayed
-    // visible, but placing a switcher in the ribbon's tab row
-    // (topico's earlier design) broke under that same hide. m_statusRow is
-    // never touched by fullscreen, so anything anchored there survives it
-    // for free.
+    // In m_statusRow, not the ribbon: fullscreen hides the ribbon's tab
+    // strip but never m_statusRow.
     m_fullscreenButton = new QToolButton(this);
     m_fullscreenButton->setCheckable(true);
     m_fullscreenButton->setAutoRaise(true);
@@ -2735,10 +2679,8 @@ void MainWindow::buildLayersPanel() {
     m_layersPanel = new LayersPanel(this);
     connect(m_layersPanel, &LayersPanel::itemSelected, m_dashboardGrid, &DashboardGrid::selectItem);
 
-    // These used to be their own ribbon page (the Layout tab); now that
-    // editing is a mode of the Dashboard tab instead of a separate tab, they
-    // live inside the Layers panel itself, above the list -- two rows since
-    // five button groups don't fit in one at this panel's width.
+    // The editing buttons, in the Layers panel above the list: two rows,
+    // since five groups do not fit in one.
     auto* toolbar = new QWidget(m_layersPanel);
     auto* toolbarLayout = new QVBoxLayout(toolbar);
     toolbarLayout->setContentsMargins(kRibbonPageMarginH, kRibbonPageMarginV, kRibbonPageMarginH,
@@ -2885,9 +2827,7 @@ void MainWindow::updateScreenSizeButtonIcon() {
             m_screenSizeButton->setToolTip(tr("Screen size: Large"));
             break;
     }
-    // No QSignalBlocker here (there used to be one): the menu's own actions
-    // connect to triggered(), never toggled(), so setChecked() below -- which
-    // only ever emits toggled() -- had nothing to block in the first place.
+    // No QSignalBlocker needed: the actions use triggered(), not toggled().
     const QList<QAction*> actions = m_screenSizeMenu->actions();
     for (QAction* action : actions) {
         action->setChecked(breakpointFromActionData(action->data().toInt()) == breakpoint);
@@ -3117,26 +3057,17 @@ void MainWindow::applyBreakpointViewport() {
         m_devicePreviewFrame->setDeviceSize(QSize());
     }
 
-    // canvasHeightMultiplier() stretches the CONTENT, not the device: the
-    // dashboard scrolls vertically inside m_dashboardScrollArea while the
-    // chrome around it (ribbon, m_appNavBar) stays put, the same way a
-    // too-tall page scrolls on an actual phone. Applied for any Small/Medium
-    // breakpoint -- a real phone/tablet in User mode included, not just the
-    // preview; gating it on previewActive() is what used to snap the canvas
-    // back to one screen the moment Developer mode was left.
+    // The multiplier grows the content, which scrolls inside
+    // m_dashboardScrollArea, not the device. For every Small/Medium
+    // breakpoint, a real phone included, not only the preview.
     if (!isPreviewBreakpoint(breakpoint)) {
         m_dashboardGrid->setMinimumHeight(0);
         return;
     }
     const double multiplier = m_dashboardGrid->canvasHeightMultiplier(breakpoint);
     if (multiplier > 0.0) {
-        // 0.0 means growCanvasHeight() has never been clicked for this
-        // breakpoint ("off") -- floored at 1.0 here so the very first grow
-        // step reads as a visible jump rather than starting from zero, same
-        // as this used to floor the device's own height. m_dashboardScrollArea
-        // -- not the device frame -- is what's actually available for canvas
-        // content once the chrome around it (m_chromeTopBar, the ribbon,
-        // m_statusRow) is accounted for.
+        // 0.0 (off) floors at 1.0. The available height is
+        // m_dashboardScrollArea's, inside the chrome.
         const int visibleHeight = m_dashboardScrollArea->viewport()->height();
         m_dashboardGrid->setMinimumHeight(qRound(visibleHeight * qMax(1.0, multiplier)));
     } else {
@@ -3278,25 +3209,15 @@ void MainWindow::updatePanelVisibility() {
     if (m_dockController->isDragging()) {
         return;
     }
-    // m_panelsVisible (the show/hide toggle) is the direct, sole control for
-    // these panels -- selection used to also open them on its own, but that
-    // made them pop in and out as the selection changed, on top of the
-    // toggle's own effect, which read as two things fighting over the same
-    // panels. Either way, both stay hidden outright unless editingActive()
-    // -- the lock being off (or the Devices tab being current) always wins,
-    // regardless of what m_panelsVisible itself remembers.
+    // Only the show/hide toggle (m_panelsVisible) opens these panels, never
+    // the selection; and only while editingActive().
     const bool showPanels = editingActive() && m_panelsVisible;
     const bool showProperties = showPanels;
     const bool showLayers = showPanels;
     m_propertiesPanel->setVisible(showProperties);
     m_layersPanel->setVisible(showLayers);
-    // Keep the toggle button's own checked look in sync with whether panels
-    // are actually showing right now, not just with m_panelsVisible -- while
-    // locked (editingActive() false) it's disabled anyway, but without this
-    // it would stay visually checked (from before the lock closed) instead
-    // of reading as off like the hidden panels it no longer controls.
-    // Blocked so this doesn't loop back into onTogglePanelsClicked() and
-    // stomp the very m_panelsVisible preference it's supposed to reflect.
+    // The toggle shows whether panels are showing now (off while locked).
+    // Blocked so it does not loop into onTogglePanelsClicked().
     {
         const QSignalBlocker blocker(m_togglePanelsButton);
         m_togglePanelsButton->setChecked(showPanels);
@@ -3984,8 +3905,7 @@ void MainWindow::refreshDeviceStatusLabel() {
     const ThemePalette& palette = ThemeManager::instance().currentTheme();
     QStringList parts;
     for (const Device& device : devices) {
-        // Same three states as the device card (topico 35 D.2): amber marks a
-        // link that opened but has no BTP session -- "connected and mute".
+        // The device card's three states: amber is open but no BTP session.
         const DeviceLinkState linkState = deviceLinkState(device);
         const QColor dotColor = (linkState == DeviceLinkState::Live)      ? palette.success
                                 : (linkState == DeviceLinkState::Offline) ? palette.danger
@@ -4210,11 +4130,7 @@ void MainWindow::onBleScanToggled(bool start) {
         return;
     }
 
-    // A fresh scan starts from a clean list -- see m_bleDiscoveredDevices's
-    // own comment. Stale entries from a much earlier scan (a robot that's
-    // since been powered off, moved out of range, or reflashed with a new
-    // address) would otherwise sit in the combo indefinitely, offering a
-    // pick that can no longer actually connect.
+    // Each scan starts with a clean list, so stale robots do not linger.
     m_bleDiscoveredDevices.clear();
     if (m_bleDiscovery == nullptr) {
         m_bleDiscovery = new BleDiscoveryService(this);
@@ -4269,11 +4185,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                 }
             });
 
-    // Everything that gives this device's transport bytes meaning lives
-    // behind the Backend interface (backend/backend.h) -- concretely a
-    // BtpBackend today, owned internally by DeviceConnection. Hooked here,
-    // once per device, the same way MainWindow used to hook the app's one
-    // Backend before the multi-device refactor.
+    // This device's Backend (owned by its DeviceConnection), hooked once.
     Backend* backend = connection->backend();
     connect(
         backend, &Backend::statusMessage, this,
@@ -4380,16 +4292,10 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     connect(connection, &DeviceConnection::deviceIdentified, this,
             [this, id = device.id](const QString& btpVersion, const QString& btpId) {
                 m_devicesGrid->setDeviceIdentity(id, btpVersion, btpId);
-                // Direct BLE identity revalidation (TAREFAS_TCP_BLE_ANDROID.txt
-                // T31: "nome/endereço são apenas pistas; nova sessão valida o
-                // robô"). Re-fetched rather than using the `device` this
-                // lambda closed over, which is a snapshot from when the
-                // connection was created and would never see an id learned on
-                // an earlier session. Learns silently the first time (empty
-                // blePeerUuid); a DIFFERENT id than the one already known means
-                // this address now answers for a different robot, which is
-                // exactly what an operator needs surfaced rather than silently
-                // accepted or silently overwritten.
+                // Direct BLE: a name or address is only a hint, each session
+                // validates the robot. Re-fetched (the captured `device` is
+                // old). Learned silently the first time; a different id means
+                // another robot answers here, which is reported.
                 if (!btpId.isEmpty()) {
                     const QVector<Device> current = m_devicesGrid->devices();
                     const auto it = std::find_if(current.begin(), current.end(),
@@ -4407,18 +4313,14 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                         }
                     }
                 }
-                // The session coming up (or dropping, which clears the pair)
-                // is an amber<->green transition for the status-bar dots too
-                // (topico 35 D.2).
+                // Session up or down: amber/green for the status-bar dots.
                 refreshDeviceStatusLabel();
             });
     connect(connection, &DeviceConnection::deviceInfoReported, this,
             [this, id = device.id](const QVector<DeviceInfoRecord>& info) {
                 m_devicesGrid->setDeviceReportedInfo(id, info);
             });
-    // Previously nothing surfaced this at all: a transport that fails to
-    // open (e.g. QSerialPort::open() PermissionError on Linux when the user
-    // isn't in the dialout/uucp group) left Connect looking like a no-op.
+    // Surface a transport that fails to open (e.g. a Linux PermissionError).
     connect(connection, &DeviceConnection::errorOccurred, this,
             [this, connection, id = device.id, name = device.name](const QString& text) {
                 // A device left switched off fails the same way on every
@@ -5994,11 +5896,8 @@ void MainWindow::onFullscreenToggled(bool checked) {
             }
         }
 #endif
-        // menuBar()->hide() used to be unconditional here; now routed through
-        // updateChromeVisibility() so it ANDs with compactChromeActive()
-        // instead of fighting it (see that function's own comment) -- reads
-        // m_fullscreenButton->isChecked(), which the toggled() signal this
-        // slot handles has already updated to `checked` by this point.
+        // Through updateChromeVisibility(), which combines fullscreen with
+        // compactChromeActive().
         updateChromeVisibility();
         showFullScreen();
         m_fullscreenButton->setToolTip(tr("Exit fullscreen (F11 / Esc)"));

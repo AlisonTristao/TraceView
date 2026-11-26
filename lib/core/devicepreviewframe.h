@@ -28,24 +28,10 @@ const QSize kSmallViewportSize(360, 700);
 // Small's range, so a portrait tablet got the Small layout instead.
 const QSize kMediumViewportSize(800, 1280);
 
-// Frames the WHOLE app (ribbon, chrome, dashboard/devices content, status
-// row -- everything MainWindow's m_appShell holds) inside a viewport
-// smaller than the app window itself, standing in for the OS-level window
-// resize a manual Small/Medium preview used to do (see MainWindow::
-// onScreenSizeBreakpointSelected()'s own history) -- and, since this is the
-// SAME chrome Android gets (see MainWindow::compactChromeActive()), the
-// preview renders literally what a phone/tablet build will show rather than
-// a desktop window with a few pieces hidden. Positions its content widget
-// directly in resizeEvent() rather than through a QLayout -- same spirit as
-// PanelDockController, which positions the floating/docked panels itself
-// instead of leaving that to layout machinery that doesn't understand
-// "centered, clamped to available space in both axes".
-//
-// This is the widget MainWindow's central layout actually wraps, in place
-// of the ribbon/m_contentRow stack being added there directly; m_appShell
-// (holding that stack, plus the new chrome rows) becomes this frame's child
-// instead. See docs/DASHBOARD.md's "Screen-size breakpoints" section for
-// the full picture.
+// Frames the whole app (MainWindow's m_appShell) in a phone/tablet-sized
+// viewport for the Small/Medium preview, with the same compact chrome
+// Android gets. Positions it in resizeEvent(), no QLayout. MainWindow's
+// central widget; see docs/DASHBOARD.md "Screen-size breakpoints".
 class DevicePreviewFrame : public QWidget {
     Q_OBJECT
 

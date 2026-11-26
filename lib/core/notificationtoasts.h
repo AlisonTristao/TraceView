@@ -35,9 +35,8 @@ class NotificationToasts : public QWidget {
 public:
     explicit NotificationToasts(QWidget* parent);
 
-    // `timeoutMs` <= 0 means the default (a status message that used to stay
-    // until replaced would otherwise never leave). `source` (a device name,
-    // or empty) is shown ahead of the text.
+    // `timeoutMs` <= 0 means the default. `source` (a device name, or empty)
+    // is shown ahead of the text.
     void post(const QString& text, int timeoutMs, StatusSeverity severity,
               const QString& source = QString());
     // The parent-relative rectangle the cards may occupy; they stack up from

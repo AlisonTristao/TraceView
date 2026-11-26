@@ -7,14 +7,9 @@
 
 namespace traceview {
 
-// Terminator appended to outbound control-widget commands (docs/PROTOCOL.md
-// "Outbound: control commands") -- a single global setting tied to the port
-// connection (Run ribbon tab), not per-widget. Does not apply to
-// SerialTerminalWidget's raw per-keystroke passthrough, which stays
-// unterminated. Unrelated to the BTP framing added in topico 14 (see
-// protocol/btpsession.h): this is purely a transport-level convenience for
-// the still-raw-text control-widget outbound path (COMMAND-channel
-// migration is future work, see docs/PROTOCOL.md).
+// Terminator appended to control-widget commands sent into a dongle's
+// console (Device::lineTerminator stores the ordinal). Never applied to
+// the terminal's per-keystroke passthrough.
 enum class LineTerminator { None, Lf, Cr, CrLf };
 
 // Byte sequence for `terminator` -- empty for None.

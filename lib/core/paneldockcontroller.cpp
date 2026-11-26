@@ -213,11 +213,7 @@ void PanelDockController::clampFloatingPanelsToScreen() {
         if (isGeometryFullyOnScreen(geometry)) {
             continue;
         }
-        // Not fully reachable any more -- pick the screen it's nearest to
-        // and pull it fully inside that one's available area,
-        // rather than resetting to defaultFloatingGeometry(): the user chose
-        // this size and roughly this corner, and only the position needs
-        // rescuing.
+        // Off-screen: pull it into the nearest screen, keeping its size.
         const QScreen* target = QGuiApplication::screenAt(geometry.center());
         if (!target) {
             target = m_window ? m_window->screen() : QGuiApplication::primaryScreen();

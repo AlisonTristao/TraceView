@@ -118,13 +118,8 @@ protected:
     // dragging TraceView carries its floating panels along instead of
     // leaving them behind at their old screen position.
     void moveEvent(QMoveEvent* event) override;
-    // Re-derives the auto-detected screen-size breakpoint (see
-    // applyAutoBreakpoint()) on every resize while in User mode. This is now
-    // the primary way the breakpoint tracks the window's real size -- unlike
-    // before the device-viewport preview existed, a resize genuinely can
-    // change the result, so applyAutoBreakpoint()'s own dead band is what
-    // keeps this from thrashing setBreakpoint() while a border is dragged
-    // back and forth across a threshold.
+    // User mode: re-detects the breakpoint on every resize;
+    // applyAutoBreakpoint()'s dead band avoids thrashing at a threshold.
     void resizeEvent(QResizeEvent* event) override;
     // Saves the window geometry restored by the constructor.
     void closeEvent(QCloseEvent* event) override;
@@ -185,11 +180,8 @@ private:
         // Project open/new: the breakpoint this device's screen calls for.
         DeviceDefault,
     };
-    // Loads a dashboard's JSON into m_dashboardGrid with `policy`'s
-    // breakpoint (auto-detected instead in User mode) already in place, so
-    // the stored one never shows even briefly.
-    // Every MainWindow call site that used to call m_dashboardGrid->fromJson()
-    // directly goes through this instead.
+    // The only way to load a dashboard into m_dashboardGrid: sets `policy`'s
+    // breakpoint first, so the stored one never shows.
     void loadDashboardJson(const QJsonObject& json,
                            DashboardLoadBreakpoint policy = DashboardLoadBreakpoint::KeepCurrent);
     // DashboardGrid::breakpointChanged handler -- keeps m_screenSizeButton's
@@ -201,15 +193,10 @@ private:
     // kUsesCompactChrome in mainwindow.cpp); syncBreakpointChrome() is the
     // one place that still calls all of the breakpoint-driven updates together.
     void updateScreenSizeButtonIcon();
-    // Canvas height +/- buttons' visibility/icons -- shown only for a
-    // preview breakpoint (isPreviewBreakpoint()) while editingActive(), same
-    // condition as before this was split out of updateScreenSizeButtonIcon().
+    // Canvas height +/- buttons: shown for a preview breakpoint while
+    // editingActive().
     void updateCanvasHeightButtons();
-    // Runs updateScreenSizeButtonIcon() and updateCanvasHeightButtons()
-    // together -- the facade every call site that used to call the combined
-    // updateScreenSizeButtonIcon() now calls instead (breakpointChanged,
-    // applyUserMode(), updateRibbonIcons(), the ribbon tab change, the
-    // edit-mode toggle).
+    // updateScreenSizeButtonIcon() + updateCanvasHeightButtons().
     void syncBreakpointChrome();
     // The screen-size menu's own three actions (Small/Medium/Large) call
     // this instead of DashboardGrid::setBreakpoint() directly -- it does
@@ -225,20 +212,10 @@ private:
     // reuse the exact same test instead of re-deriving "preview active" a
     // second way.
     bool previewActive() const;
-    // Sets m_devicePreviewFrame's device size to the (unmultiplied) Small/
-    // Medium viewport whenever previewActive() -- kSmallViewportSize/
-    // kMediumViewportSize's height is no longer scaled by
-    // m_dashboardGrid->canvasHeightMultiplier() here (that used to stretch
-    // the DEVICE itself); a phone's screen is a fixed size, so growing the
-    // canvas now grows m_dashboardGrid's own minimumHeight instead, scrolled
-    // via m_dashboardScrollArea *inside* the fixed device -- see the .cpp.
-    // QSize() (no frame) for Large or outside Developer mode. Called
-    // whenever the breakpoint changes by any path (manual selection, auto-
-    // detection, undo/redo, a project load), whenever the canvas height +/-
-    // buttons change the multiplier for the currently active breakpoint, and
-    // (via the eventFilter() on m_dashboardScrollArea's viewport) whenever
-    // that viewport resizes, since the canvas-height pixel math depends on
-    // its current size.
+    // Sizes m_devicePreviewFrame to the Small/Medium viewport while
+    // previewActive() (QSize() otherwise); a grown canvas raises
+    // m_dashboardGrid's minimumHeight and scrolls inside the device. Runs on
+    // every breakpoint change, multiplier change and viewport resize.
     void applyBreakpointViewport();
     // True whenever the app is showing the chrome a phone/tablet gets
     // instead of the desktop's native menu bar: always on Android
@@ -362,11 +339,8 @@ private:
     void updateRibbonIcons();
 
     void onRibbonTabChanged(int index);
-    // The "enable editing" lock toggle on the Dashboard tab's toolbar --
-    // flips m_editModeEnabled and re-runs exactly the same follow-up calls
-    // onRibbonTabChanged() used to make when the (now-removed) Layout tab
-    // became active: DashboardGrid edit mode, m_addWidgetAction's enabled
-    // state, panel visibility and selection-action gating.
+    // The editing lock: flips m_editModeEnabled, then grid edit mode, the
+    // add action, panel visibility and selection actions follow.
     void onEditModeToggled(bool enabled);
     void updateEditModeIcon();
     // The panel show/hide toggle next to the lock -- the sole control for
@@ -376,11 +350,7 @@ private:
     // canvas space on demand without leaving edit mode.
     void onTogglePanelsClicked(bool visible);
     void updateTogglePanelsIcon();
-    // Whether the Layout-era editing affordances (DashboardGrid edit mode,
-    // its ribbon actions, the Layers/Properties panels) should be active --
-    // true only while the Dashboard tab is current AND the edit-mode toggle
-    // is on. Replaces the old m_configureTabActive, which used to be derived
-    // straight from "is the Layout tab the current one".
+    // Editing is active: the Dashboard tab is current and the lock is open.
     bool editingActive() const {
         return developerUiActive() && !m_subscriptionsWorkspaceActive &&
                m_dashboardTabActive && m_editModeEnabled;
@@ -391,12 +361,7 @@ private:
     }
     void onSelectionChanged(const QString& itemId);
     void updateSelectionActions();
-    // Shows m_propertiesPanel/m_layersPanel only while the Dashboard tab is
-    // active AND editing is enabled (see editingActive()) AND the panel
-    // show/hide toggle is on (m_panelsVisible) -- selection used to also
-    // open them on its own, which made them pop in/out independent of the
-    // toggle's own state. Called on tab change, selection change, the
-    // edit-mode toggle, and the panel show/hide toggle.
+    // The panels show while editingActive() and m_panelsVisible.
     void updatePanelVisibility();
     // Pushes the current selection's type/name/key into m_propertiesPanel.
     // Called on selectionChanged and whenever the undo stack moves, since a
@@ -635,11 +600,7 @@ private:
     // DialogPresenter embeds dialogs (Android, Small/Medium preview) -- so
     // it never depends on the ribbon's tab strip, which User mode hides.
     void onOpenSettings();
-    // Script icon on a device's card (DeviceCard::scriptRequested) -- opens
-    // that device's DiagramScriptRuntime script editor
-    // (DiagramBlockConfigDialog). The canvas/diagram tab this used to live
-    // under was removed (it is in git history before 4.10.1); the runtime
-    // and its live telemetry/terminal wiring remain -- see m_scriptRuntimes.
+    // Opens the device's script editor (DiagramBlockConfigDialog).
     void onDeviceScriptRequested(const QString& deviceId);
     // Status-bar history button / View menu -- shows (or raises) the non-modal
     // window listing every status-bar message posted this session.
@@ -807,12 +768,7 @@ private:
     QHash<QString, DeviceLink> m_autoResolvedLinks;
     QTimer* m_deviceLinkCycleTimer = nullptr;
 #ifdef TRACEVIEW_ENABLE_BLE
-    // Backs DevicesGrid::setBleScanToggleHandler()/setBleDeviceListProvider()
-    // (TAREFAS_TCP_BLE_ANDROID.txt T27/T32) -- traceview_devices can't own
-    // this itself (doesn't depend on Qt6::Bluetooth, see lib/CMakeLists.txt).
-    // Created on first scan, torn down (deleteLater) on stop rather than
-    // kept idle between scans -- same one-shot-per-attempt lifecycle
-    // BleDiscoveryService itself already gives start()/stop().
+    // Backs the device dialog's BLE scan. Created per scan, deleted on stop.
     BleDiscoveryService* m_bleDiscovery = nullptr;
     // Every (name, address) seen since the discovery service's own list was
     // last cleared (on each fresh start() -- see onBleScanToggled()),
@@ -829,13 +785,7 @@ private:
     // fraction-of-canvas geometry constraint, so swapping/resizing it here
     // doesn't reflow anything the way shrinking the canvas would.
     QStackedWidget* m_contentStack = nullptr;
-    // Wraps m_dashboardGrid directly (setWidget(m_dashboardGrid)) so a canvas
-    // taller than the device's own screen -- Small/Medium, once canvas height
-    // +/- has grown m_dashboardGrid's minimumHeight past it, see
-    // applyBreakpointViewport() -- gets a scrollbar *inside* the device
-    // instead of the device itself growing. Unlike before the whole-app
-    // preview (see m_devicePreviewFrame below), this no longer wraps a frame:
-    // the frame moved up to emolder the entire app, not just this canvas.
+    // Wraps m_dashboardGrid, so a grown canvas scrolls inside the device.
     QScrollArea* m_dashboardScrollArea = nullptr;
     PropertiesPanel* m_propertiesPanel = nullptr;
     LayersPanel* m_layersPanel = nullptr;
@@ -1175,14 +1125,8 @@ private:
     // the menu's checked entry in sync with whatever's actually active.
     QToolButton* m_screenSizeButton = nullptr;
     QMenu* m_screenSizeMenu = nullptr;
-    // "More options" -- mirrors the File/View/Access menus as a plain widget
-    // of m_chromeTopBar (see buildMenus()), not the status bar anymore (see
-    // m_statusRow above): compactChromeActive() now governs its visibility
-    // (via updateChromeVisibility()), not just the fixed kUsesCompactChrome
-    // platform choice alone -- a desktop Developer-mode Small/Medium preview
-    // needs it shown too, same reasoning as compactChromeActive()'s own
-    // comment (the preview must show the real mobile chrome, not a desktop
-    // window with pieces hidden).
+    // "More options": the File/View/Access menus in m_chromeTopBar, shown
+    // per compactChromeActive().
     QToolButton* m_optionsButton = nullptr;
     // Canvas height +/- -- Small/Medium only, hidden otherwise (see
     // updateCanvasHeightButtons()). Call DashboardGrid::growCanvasHeight()/

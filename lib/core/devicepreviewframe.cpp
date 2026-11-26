@@ -40,14 +40,8 @@ QSize DevicePreviewFrame::sizeHint() const {
 }
 
 QSize DevicePreviewFrame::minimumSizeHint() const {
-    // No longer derives extra height (or width) from m_deviceSize -- BOTH of
-    // the device's own dimensions are clamped to whatever this frame is
-    // actually given (see layoutContent()), the same way a real phone's
-    // screen never grows past its own bezel. Content that needs more room
-    // scrolls INSIDE the device instead (MainWindow's own dashboard scroll
-    // area, now nested inside m_appShell -- see MainWindow::
-    // applyBreakpointViewport()'s canvas-height-multiplier handling). Same
-    // modest floor DashboardGrid::contentSize() itself falls back to.
+    // The device is clamped to what this frame gets (layoutContent()); taller
+    // content scrolls inside it. Same floor as DashboardGrid::contentSize().
     constexpr QSize kFloor(320, 240);
     return kFloor;
 }
@@ -63,26 +57,15 @@ void DevicePreviewFrame::layoutContent() {
     }
 
     if (!m_deviceSize.isValid()) {
-        // Large/User mode: no frame around the content -- it fills this
-        // frame's whole rect() exactly, the same as it filled central's own
-        // layout directly before this class framed the whole app.
+        // Large/User mode: the content fills the whole rect.
         m_deviceRect = QRect();
         m_content->setGeometry(rect());
         update();
         return;
     }
 
-    // Small/Medium: center in BOTH axes, clamping BOTH dimensions to
-    // whatever room this frame actually has -- never the device's own
-    // nominal size unconditionally -- so the device's screen is always
-    // shown whole, the way a real phone's screen is, instead of spilling
-    // off a smaller window or growing a scrollbar of its own. A device
-    // that needs more vertical room than its own screen scrolls INSIDE it
-    // instead (MainWindow's dashboard scroll area, nested inside m_appShell
-    // -- see MainWindow::applyBreakpointViewport()). Independent per-axis
-    // clamps, not a uniform scale-down -- same spirit as the width-only
-    // clamp this used to be, just applied to height too now that the
-    // device's own height no longer varies (see minimumSizeHint()).
+    // Small/Medium: centred, each axis clamped to the room available, so the
+    // whole screen always shows; taller content scrolls inside it.
     const int availableWidth = qMax(1, width() - 2 * kDeviceMargin);
     const int availableHeight = qMax(1, height() - 2 * kDeviceMargin);
     const int deviceWidth = qMin(m_deviceSize.width(), availableWidth);

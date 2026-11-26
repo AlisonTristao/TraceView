@@ -15,13 +15,9 @@ class DeviceConnection;
 class RobotLogWidget;
 class SerialMonitorWidget;
 
-// Wires each control/serial-monitor widget's send/receive to whichever
-// device its own config currently targets (config()["deviceId"], see
-// dashboard/widgetconfigeditor.h's DeviceOption) -- resolved fresh via
-// `deviceConnectionFor` on every outbound send rather than a fixed
-// SerialManager/Backend pair (the pre-multi-device-refactor shape, see git
-// history), since a widget's target device can be changed at any time in
-// the properties panel.
+// Wires each control, serial monitor and robot log widget to the device its
+// config targets (config()["deviceId"]), resolved on every send since the
+// target can change at any time.
 //
 // PushButtonWidget/ToggleSwitchWidget/SliderWidget's sendRequested() (a
 // fully-formed outbound command) goes through Backend::sendCommand() -- a
@@ -30,8 +26,7 @@ class SerialMonitorWidget;
 // no-op for USB HID. The one exception is a dongle's serial port, which is the
 // dongle's own console: there it goes into the terminal through
 // Backend::sendTerminalIn() with the port's line terminator appended --
-// exactly what typing it in the serial monitor does. (It used to be written
-// raw to the port, which a BTP session just discards.) A widget with no
+// exactly what typing it in the serial monitor does. A widget with no
 // device configured just goes nowhere.
 //
 // SerialMonitorWidget is different: it has one terminal *tab* per device, so
@@ -48,9 +43,7 @@ class SerialMonitorWidget;
 // standing Backend::logReceived -> widget->feedDevice(deviceId, ...)
 // connection per distinct bound device, rebuilt by rewireLogInbound()
 // whenever RobotLogWidget::tabsChanged() fires. refreshTerminalWiring()
-// below re-derives this alongside the monitors on every config edit despite
-// its name (same hook, no new one needed) -- an unrenamed name that still
-// means "everything with inbound wiring" here.
+// re-derives all inbound wiring (logs included) on every config edit.
 class SerialWidgetBridge : public QObject {
     Q_OBJECT
 

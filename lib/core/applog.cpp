@@ -146,8 +146,7 @@ void AppLog::messageHandler(QtMsgType type, const QMessageLogContext& context,
         stream.flush();
         g_logFile->flush();
     }
-    // Chained rather than replaced outright so running from a terminal/IDE
-    // still shows the same messages on stderr as before this existed.
+    // Chained, so a terminal or IDE still shows the messages on stderr.
     if (g_previousHandler != nullptr) {
         g_previousHandler(type, context, message);
     }

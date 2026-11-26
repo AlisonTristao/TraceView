@@ -295,11 +295,8 @@ DebugChartsWindow::DebugChartsWindow(QWidget* parent) : QDialog(parent) {
         wrapInCell("debug-serial", "serial_monitor", tr("Serial Monitor"), m_serialMonitor, this),
         1, 2);
 
-    // One of each control widget too (widgets/controlwidgets.h) -- their
-    // sendRequested() is looped straight back into the serial monitor above
-    // instead of going nowhere, so exercising a control also produces
-    // terminal output, same as it would once SerialWidgetBridge wires this
-    // up to a real SerialManager (BACKEND_TODO.txt Task 9/10).
+    // One of each control; sendRequested() loops back into the serial
+    // monitor above, so a control produces terminal output.
     auto* pushButton = new PushButtonWidget();
     pushButton->setConfig(pushButtonConfig());
     connect(pushButton, &PushButtonWidget::sendRequested, m_serialMonitor,
@@ -338,13 +335,7 @@ DebugChartsWindow::DebugChartsWindow(QWidget* parent) : QDialog(parent) {
     layout->setColumnStretch(2, 3);
     layout->setColumnStretch(3, 4);
 
-    // Rows would otherwise split available height evenly -- way more than a
-    // single small control (push button/toggle/slider) needs, and much more
-    // than they'd ever get on a real dashboard grid. 7:7:1 keeps the chart
-    // rows' relative 1:1 split intact while shrinking the control row to 1/5
-    // of the equal-split height it had before this (row2 = 1/15 of total vs.
-    // the previous 1/3). Reported live 2026-08-17 ("botao, toggle e slider
-    // ta muito grande verticalmente").
+    // 7:7:1: the control row needs far less height than the chart rows.
     layout->setRowStretch(0, 7);
     layout->setRowStretch(1, 7);
     layout->setRowStretch(2, 1);

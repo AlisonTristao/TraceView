@@ -19,11 +19,7 @@ DockablePanelHeader::DockablePanelHeader(QWidget* parent) : QWidget(parent) {
     // grab to move/dock it, the same way DockResizeGrip's cursor signals a
     // resize handle.
     setCursor(Qt::SizeAllCursor);
-    // No child widgets left in here (the pin toggle this used to host is
-    // gone -- panel visibility is MainWindow's show/hide toggle now, see
-    // MainWindow::onTogglePanelsClicked()), so nothing else gives this bar a
-    // height; pin it to the same size ribbon buttons use so it stays a
-    // visible, easily-grabbed strip.
+    // No children give it a height: use the ribbon button size.
     setFixedHeight(kRibbonButtonSize);
 }
 
