@@ -8,19 +8,12 @@ namespace traceview {
 
 class DevicesGrid;
 
-// One QUndoCommand per DevicesGrid mutation, mirroring dashboard/
-// dashboardcommands.h's convention: each command stores just the bit of
-// state its operation touches and forwards to a DevicesGrid::apply*()
-// helper -- DevicesGrid remains the only place that actually touches
-// m_devices/m_cards, these classes just decide which direction (redo/undo)
-// to call those with.
+// One QUndoCommand per DevicesGrid mutation, forwarding to its apply*()
+// helpers (as in dashboard/dashboardcommands.h).
 
 class AddDeviceCommand : public QUndoCommand {
 public:
-    // index is where the device lands in display order (see
-    // DevicesGrid::indexOfDevice()) -- always the end of the list for a
-    // fresh user add, but also reused by RemoveDeviceCommand::undo() to
-    // restore a removed device to its original position.
+    // Display position; RemoveDeviceCommand::undo() restores it.
     AddDeviceCommand(DevicesGrid* grid, const Device& device, int index);
 
     void undo() override;

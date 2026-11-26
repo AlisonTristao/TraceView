@@ -14,17 +14,10 @@ class QToolButton;
 
 namespace traceview {
 
-// The simple half of DeviceConfigDialog's "Connection" section: one robot
-// name, and one row per kind of link -- a checkbox saying "this robot has
-// it" and a target that defaults to "Automatic", i.e. found by that name
-// (DeviceLink::autoTarget, resolveLinkByName()). DeviceLinksTable underneath
-// stays the advanced view of the very same list (order, baud, TCP port,
-// hand-typed targets); the dialog keeps the two in step through setLinks()
-// and linksEdited().
-//
-// Each row edits the FIRST link of its type. Ticking a row with none adds
-// one, set to automatic, in the canonical order (Serial, USB, TCP, BLE, Hub
-// -- fastest and most reliable first); unticking removes it.
+// The simple view of the links: a robot name and one checkbox row per link
+// kind, its target "Automatic" by default (found by name). DeviceLinksTable
+// is the advanced view of the same list. Each row edits the first link of
+// its type; ticking adds one in canonical order (Serial, USB, TCP, BLE, Hub).
 class RobotLinksPanel : public QWidget {
     Q_OBJECT
 

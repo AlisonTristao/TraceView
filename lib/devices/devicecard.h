@@ -9,24 +9,12 @@
 
 namespace traceview {
 
-// Fixed footprint every DeviceCard is placed at (DevicesGrid setGeometry()s
-// each card to exactly this) -- comfortably fits the header's icon/status
-// dot/title/gear plus a body of the device's reported info (a handful of
-// "label: value" lines) and a reported BTP version/ID line below it.
-// `inline` (C++17 inline variable) so this single definition is shared
-// across every TU that includes this header, same as devicesgrid.cpp's
-// layout math needing the same constant.
+// Every card's fixed size.
 inline const QSize kDeviceCardSize(260, 180);
 
-// One device's card, painted in the same procedural-QPainter style as
-// DashboardCell's header chrome (see dashboard/dashboardcell.cpp:
-// drawTypeIcon(), the connection-status dot, gearButtonRect()) but far
-// simpler: fixed size, no drag/resize -- this card never moves once
-// DevicesGrid places it. It can be selected (a plain click, no Ctrl-click
-// multi-select), but stays a dumb presentation widget otherwise: both the
-// gear and a plain click only report signals, they never open a menu/dialog
-// or flip m_selected themselves -- DevicesGrid owns that (see
-// devicesgrid.h).
+// One device's card, painted like DashboardCell's header but fixed in size
+// and place. Clicks only emit signals; DevicesGrid handles selection and
+// dialogs.
 class DeviceCard : public QWidget {
     Q_OBJECT
 
@@ -68,11 +56,7 @@ signals:
     // Emitted on a plain click anywhere on the card except the gear button.
     // DevicesGrid owns turning this into an actual selection change.
     void selectRequested(const QString& deviceId);
-    // Emitted on a click on the status dot -- lets a device be connected/
-    // disconnected without opening DeviceConfigDialog. Purely a report, same
-    // as configRequested/selectRequested: this card never flips its own dot
-    // color from this, the real connection state driving it comes back
-    // through setDevice().
+    // A click on the status dot. The dot itself follows setDevice().
     void connectToggleRequested(const QString& deviceId);
 
 protected:
