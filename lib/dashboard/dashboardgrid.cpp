@@ -37,9 +37,6 @@ namespace {
 constexpr double kGutterFraction = 0.01;
 constexpr int kMinGutter = 8;
 constexpr int kMaxGutter = 32;
-// Spacing of the Dots/Grid canvas patterns (View > Canvas), in pixels --
-// fixed rather than tied to the snap grid, so it reads as a texture.
-constexpr int kCanvasPatternStep = 24;
 // Custom clipboard format for copySelected()/pasteItem() — carries a single
 // dashboardItemToJson() object, so paste can reuse the same (de)serializer
 // as project save/load instead of a bespoke copy of DashboardItem's fields.
@@ -1146,15 +1143,19 @@ void DashboardGrid::resizeEvent(QResizeEvent* event) {
 
 void DashboardGrid::paintEvent(QPaintEvent*) {
     QPainter painter(this);
-    // The canvas pattern (View > Canvas) is a Run-mode backdrop; edit mode
-    // has its own snap-point dots below and stays uncluttered.
+    // The canvas pattern (View > Canvas) shows in both modes; with Dots or
+    // Grid it is the snap grid itself, so opening the padlock doesn't swap
+    // one grid for another.
     if (!m_editMode) {
         paintCanvas(painter);
         return;
     }
 
     const ThemePalette& palette = ThemeManager::instance().currentTheme();
-    const QRect area = usableRect();
+    const CanvasId canvas = ThemeManager::instance().canvas();
+    if (canvas == CanvasId::Gradient) {
+        paintCanvas(painter);
+    }
 
     // Square outline at each item's full slot (pre-gutter-inset) so the
     // gutter's breathing room doesn't hide where the cell actually snaps to
@@ -1175,12 +1176,23 @@ void DashboardGrid::paintEvent(QPaintEvent*) {
         painter.drawRect(slotRect(isDragCandidate ? m_drag->candidates.value(item.id) : item));
     }
 
-    // Small gray dots at each grid node instead of full lines — enough to
-    // hint at the snap points while editing without the visual clutter of a
-    // crosshatch over widget content. The outermost couple of rings fade
-    // toward zero alpha instead of stopping at full opacity right at
-    // usableRect's edge, so the grid dissolves into the margin instead of
-    // cutting off mid-dot.
+    // Edit mode always shows the snap points: as lines when the canvas is
+    // Grid, as dots otherwise (Plain/Gradient/Dots).
+    paintSnapGrid(painter, canvas == CanvasId::Grid);
+}
+
+void DashboardGrid::paintSnapGrid(QPainter& painter, bool lines) const {
+    const ThemePalette& palette = ThemeManager::instance().currentTheme();
+    const QRect area = usableRect();
+    if (area.width() <= 0 || area.height() <= 0) {
+        return;
+    }
+    // Small gray dots at each grid node (or faint lines) — enough to hint
+    // at the snap points without the clutter of a heavy crosshatch over
+    // widget content. The outermost couple of rings fade toward zero alpha
+    // instead of stopping at full opacity right at usableRect's edge, so
+    // the grid dissolves into the margin instead of cutting off mid-dot.
+    painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
     // At the workspace's precision, but thinned to every 2nd/4th line (still
@@ -1205,6 +1217,22 @@ void DashboardGrid::paintEvent(QPaintEvent*) {
     // whatever the precision.
     const int fadeColumns = kGridEdgeFadeCells * columnDivisions;
     const int fadeRows = kGridEdgeFadeCells * rowDivisions;
+    if (lines) {
+        QColor line = palette.border;
+        line.setAlphaF(line.alphaF() * 0.5f);
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        painter.setPen(QPen(line, 1));
+        for (int c = 0; c <= columns; ++c) {
+            const int x = area.left() + qRound(c * area.width() / double(columns));
+            painter.drawLine(QPointF(x + 0.5, area.top()), QPointF(x + 0.5, area.bottom()));
+        }
+        for (int r = 0; r <= rows; ++r) {
+            const int y = area.top() + qRound(r * area.height() / double(rows));
+            painter.drawLine(QPointF(area.left(), y + 0.5), QPointF(area.right(), y + 0.5));
+        }
+        painter.restore();
+        return;
+    }
     for (int c = 0; c <= columns; ++c) {
         const int x = area.left() + qRound(c * area.width() / double(columns));
         const double edgeDistanceX = qMin(c, columns - c) / double(fadeColumns);
@@ -1222,6 +1250,7 @@ void DashboardGrid::paintEvent(QPaintEvent*) {
             painter.drawEllipse(QPointF(x, y), kGridDotRadius, kGridDotRadius);
         }
     }
+    painter.restore();
 }
 
 void DashboardGrid::mousePressEvent(QMouseEvent* event) {
@@ -1308,31 +1337,12 @@ void DashboardGrid::paintCanvas(QPainter& painter) const {
             painter.fillRect(rect(), gradient);
             return;
         }
-        case CanvasId::Dots: {
-            QColor dot = palette.textDisabled;
-            dot.setAlphaF(dot.alphaF() * 0.45f);
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(dot);
-            painter.setRenderHint(QPainter::Antialiasing);
-            for (int y = kCanvasPatternStep / 2; y < height(); y += kCanvasPatternStep) {
-                for (int x = kCanvasPatternStep / 2; x < width(); x += kCanvasPatternStep) {
-                    painter.drawEllipse(QPointF(x, y), 1.0, 1.0);
-                }
-            }
+        case CanvasId::Dots:
+            paintSnapGrid(painter, false);
             return;
-        }
-        case CanvasId::Grid: {
-            QColor line = palette.border;
-            line.setAlphaF(line.alphaF() * 0.5f);
-            painter.setPen(QPen(line, 1));
-            for (int x = 0; x < width(); x += kCanvasPatternStep) {
-                painter.drawLine(QPointF(x + 0.5, 0), QPointF(x + 0.5, height()));
-            }
-            for (int y = 0; y < height(); y += kCanvasPatternStep) {
-                painter.drawLine(QPointF(0, y + 0.5), QPointF(width(), y + 0.5));
-            }
+        case CanvasId::Grid:
+            paintSnapGrid(painter, true);
             return;
-        }
     }
 }
 

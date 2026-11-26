@@ -900,8 +900,6 @@ add_library(traceview_ui STATIC
     core/workspacestrip.h
     core/touchscroll.cpp
     core/touchscroll.h
-    core/inputdiagnostics.cpp
-    core/inputdiagnostics.h
     core/iconpickerdialog.cpp
     core/iconpickerdialog.h
     core/appearancecatalog.cpp
