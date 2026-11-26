@@ -409,9 +409,14 @@ private:
     QSize contentSize() const;
 
     void relayout();
-    // The Run-mode backdrop for the current canvas style
-    // (ThemeManager::canvas()).
+    // The backdrop for the current canvas style (ThemeManager::canvas()).
+    // Dots/Grid follow the snap grid (paintSnapGrid()), so the same grid
+    // shows whether the padlock is open or not.
     void paintCanvas(QPainter& painter) const;
+    // The snap grid at the workspace's precision: dots at each node, or
+    // lines when `lines` is set. Thinned where it would crowd, faded at the
+    // rim of usableRect().
+    void paintSnapGrid(QPainter& painter, bool lines) const;
     void relayoutItem(const QString& itemId);
     // Numbers the widgets printed on the canvas (DashboardWidget::
     // setFigure()) in reading order -- top to bottom, then left to right --
