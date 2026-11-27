@@ -65,13 +65,15 @@ BtpSessionAxes toBtpSessionAxes(TransportType type) {
         case TransportType::HubChannel:
             return {BtpSession::Framing::PreFramed, btp::kEspNowTransport};
         case TransportType::Tcp:
-            // Serial profile, not btp::kTcpTransport (8152-octet frames):
-            // BtpSession's COBS decoder is fixed to the Serial ceiling (see
-            // btpsession.h), so a bigger profile needs that decoder resized.
+            // Sends under the Serial profile, not btp::kTcpTransport: the
+            // robot's stream decoder (bally_OS StreamFraming) stops at 4096
+            // octets. Receiving still takes the robot's 8192-octet TCP frames
+            // (btpReceiveLimits()).
             return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
         case TransportType::Ble:
             // COBS on BLE too (fragmentation-and-transports.md section 8):
-            // neither transport bounds a frame. Serial profile, as for TCP.
+            // neither transport bounds a frame. Serial profile, as for TCP;
+            // the robot's own BLE frames (512) are well inside it.
             return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
     }
     return {BtpSession::Framing::CobsStream, btp::kSerialTransport};

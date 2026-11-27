@@ -233,7 +233,7 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
     // `transport` before emplace(): Node sizes its receiver from it.
     // source_id/boot_id are only read by begin(), on the first connect.
     transport = encodeProfile;
-    m_node.emplace(*this, kNodeReassemblyTimeoutMs);
+    m_node = std::make_unique<BackendNode>(*this, kNodeReassemblyTimeoutMs);
     connect(m_btpSession, &BtpSession::frameBytesReceived, this, &BtpBackend::onRawFrameForNode);
     m_manifestClient = new ManifestClient(*m_node, m_telemetryCatalog, this);
     m_nodeTickTimer = new QTimer(this);
@@ -412,6 +412,10 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
 }
 
 BtpBackend::~BtpBackend() {
+    // These children hold m_node by reference; they go before it does (QObject
+    // would delete them only after the members).
+    delete m_manifestClient;
+    delete m_commandClient;
     delete m_telemetryCatalog;
 }
 
@@ -496,11 +500,11 @@ void BtpBackend::manifest_evict(std::uint32_t cached_source_id) {
 // ---------------------------------------------------------------------------
 
 void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) {
-    // Decoded again (never re-encoded) against the largest ceiling, as
-    // BtpSession did.
+    // Decoded again (never re-encoded) against the same ceiling BtpSession
+    // used.
     btp::DecodedFrame decoded{};
     if (btp::decode(reinterpret_cast<const std::uint8_t*>(raw.constData()),
-                    static_cast<std::size_t>(raw.size()), btp::kSerialTransport,
+                    static_cast<std::size_t>(raw.size()), btpReceiveLimits(),
                     &decoded) != btp::Error::Ok) {
         return;
     }
