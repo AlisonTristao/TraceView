@@ -53,7 +53,7 @@ namespace {
 // compact mode.
 constexpr int kCategoryCount = 7;
 // Same threshold as MainWindow's own kSmallBreakpointMaxViewportWidth
-// (mainwindow.cpp) -- this page has no access to that constant or to
+// (mainwindow_p.h) -- this page has no access to that constant or to
 // DashboardGrid's breakpoint machinery (it's a standalone widget, not part
 // of the Dashboard tab), so it re-derives "phone-narrow" from its own width
 // instead. Kept in sync deliberately: below this, the fixed-width category

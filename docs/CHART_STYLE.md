@@ -377,8 +377,8 @@ Scientific controls under the Paper and TraceView presets.
 | Digital display | `display` | One black display per series, the value in its color over unlit "8"s. |
 | LED bar | `segments` | The Bar layout with LED segments: green, yellow from 65%, red from 85% (or the series color when the style has no zones). |
 
-`paintGaugeMeter()`, `paintGaugeDisplays()` and `paintGaugeSegments()` in
-`chartwidgets.cpp`.
+`paintGaugeMeter()` and `paintGaugeDisplays()` in `gaugeinstruments.cpp`, and
+`paintGaugeSegments()` in `gaugewidget.cpp`.
 
 The five **analog** shapes (meter, dial, VU, edgewise, counter) are one
 family: panel hardware in a dark metal bezel with a screw in each corner,

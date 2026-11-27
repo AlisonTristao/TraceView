@@ -340,6 +340,12 @@ add_library(traceview_dashboard STATIC
     dashboard/widgets/chartstyle.h
     dashboard/widgets/chartwidgets.cpp
     dashboard/widgets/chartwidgets.h
+    dashboard/widgets/chartwidgets_p.h
+    dashboard/widgets/linechartwidget.cpp
+    dashboard/widgets/barchartwidget.cpp
+    dashboard/widgets/gaugewidget.cpp
+    dashboard/widgets/gaugeinstruments.cpp
+    dashboard/widgets/gaugepainting_p.h
     dashboard/widgets/gaugeconfigeditor.cpp
     dashboard/widgets/gaugeconfigeditor.h
     dashboard/widgets/chatconfigeditor.cpp
@@ -386,6 +392,10 @@ add_library(traceview_dashboard STATIC
     dashboard/dashboardcommands.h
     dashboard/dashboardgrid.cpp
     dashboard/dashboardgrid.h
+    dashboard/dashboardgrid_p.h
+    dashboard/dashboardgrid_edit.cpp
+    dashboard/dashboardgrid_input.cpp
+    dashboard/dashboardgrid_layout.cpp
 )
 
 target_include_directories(traceview_dashboard PUBLIC
@@ -842,6 +852,11 @@ add_library(traceview_ui STATIC
     core/aboutdialog.h
     core/agentapptools.cpp
     core/agentapptools.h
+    core/agentapptools_p.h
+    core/agentapptools_project.cpp
+    core/agentapptools_view.cpp
+    core/agentapptools_widgets.cpp
+    core/agentapptools_workspaces.cpp
     core/appnavbar.cpp
     core/appnavbar.h
     core/agentdevicetools.cpp
@@ -874,6 +889,20 @@ add_library(traceview_ui STATIC
     core/logindialog.h
     core/mainwindow.cpp
     core/mainwindow.h
+    core/mainwindow_devices.cpp
+    core/mainwindow_home.cpp
+    core/mainwindow_hub.cpp
+    core/mainwindow_layout.cpp
+    core/mainwindow_links.cpp
+    core/mainwindow_menus.cpp
+    core/mainwindow_p.h
+    core/mainwindow_panels.cpp
+    core/mainwindow_project.cpp
+    core/mainwindow_ribbon.cpp
+    core/mainwindow_tabs.cpp
+    core/mainwindow_telemetry.cpp
+    core/mainwindow_updates.cpp
+    core/mainwindow_workspaces.cpp
     core/manageusersdialog.cpp
     core/manageusersdialog.h
     core/nearbyrobots.cpp

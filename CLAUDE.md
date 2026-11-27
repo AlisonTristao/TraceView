@@ -12,11 +12,13 @@ This file is the map. Read it, then only the files the task needs.
 - Read the `.h` before the `.cpp`. Every header starts with a short comment
   saying what the class is and who it talks to.
 - Never read these whole; grep for the symbol you need:
-  `lib/core/mainwindow.cpp` (~6k lines, see `lib/core/CLAUDE.md` for entry points), `lib/dashboard/widgets/chartwidgets.cpp`,
-  `lib/dashboard/dashboardgrid.cpp`, `lib/protocol/btpbackend.cpp`,
-  `lib/core/agentapptools.cpp`.
+  `lib/core/mainwindow.h`, `lib/protocol/btpbackend.cpp`.
 - Never read `CHANGELOG.md`. Read only the section you need of
   `CONTRIBUTING.md` or `docs/*.md` (grep the heading).
+- Big classes are split into `<class>_<area>.cpp` files (MainWindow,
+  DashboardGrid, AgentAppTools, the chart widgets); each opens with a line
+  saying what it holds. Open only the area you need (tables in the module
+  `CLAUDE.md`).
 - Each big module has its own `CLAUDE.md` (core, dashboard, protocol,
   devices) with a file-by-file map; it loads when you work there.
 
@@ -50,7 +52,7 @@ One DeviceConnection (Transport + Backend) per Device.
 | New chart kind or style | `docs/CHART_STYLE.md`; `dashboard/widgets/chartstyle.h`, `chartpainting.h` |
 | New control or control style | `docs/CONTROL_STYLE.md`; `dashboard/widgets/controlwidgets.h`, `controlstyle.h` |
 | New dialog | `CONTRIBUTING.md` "Dialogs"; `theme/dialogchrome.h`; open with `DialogPresenter`, never `exec()`/`QMessageBox` |
-| New MCP tool | `CONTRIBUTING.md` "Exposing features to AI assistants"; `core/agentapptools.cpp`; list it in `docs/MCP.md` |
+| New MCP tool | `CONTRIBUTING.md` "Exposing features to AI assistants"; the `core/agentapptools_<area>.cpp` of its area; list it in `docs/MCP.md` |
 | New app setting | `preferences/appsettings.h` (typed getter/setter + signal); UI in `core/settingspage.cpp` |
 | New appearance option | `core/appearancecatalog.h` |
 | Transport / connection | `core/deviceconnection.h`, `core/transport.h`, `docs/DEVICES.md` |

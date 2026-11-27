@@ -240,7 +240,7 @@ private:
 };
 
 // Fixed-bar snapshot chart: one bar per configured series (not per sample --
-// see paintBarSnapshot() in chartwidgets.cpp), always redrawn at the same X
+// see paintBarSnapshot() in barchartwidget.cpp), always redrawn at the same X
 // position and showing only that series' latest buffered value, with the
 // value itself printed directly under its bar. Unlike DummyLineChartWidget,
 // there is no history to scroll through, so its gear menu only offers the

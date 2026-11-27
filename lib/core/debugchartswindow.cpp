@@ -368,8 +368,8 @@ DebugChartsWindow::DebugChartsWindow(QWidget* parent) : QDialog(parent) {
 
 void DebugChartsWindow::setStressMode(bool enabled) {
     m_tickTimer->start(enabled ? kStressTickIntervalMs : kTickIntervalMs);
-    // Also drops each widget's own ~30Hz repaint throttle (ChartWidgetBase::
-    // scheduleRepaint()/DummyGaugeWidget::scheduleRepaint(), chartwidgets.cpp)
+    // Also drops each widget's own ~30Hz repaint throttle (StyledChartWidget::
+    // scheduleRepaint(), chartwidgets.cpp)
     // to 0 -- without this the tick timer alone still caps out at that
     // throttle (measured ~90fps combined: 3 widgets x ~30Hz), which is what
     // "modo estresse" is supposed to blow past to reach the widgets' real
@@ -404,7 +404,7 @@ void DebugChartsWindow::tick() {
 
     // Five sines at increasing frequencies, all fed every tick so the bars
     // visibly move together like a live equalizer -- exercises the
-    // fixed-bar snapshot render (paintBarSnapshot(), chartwidgets.cpp) with
+    // fixed-bar snapshot render (paintBarSnapshot(), barchartwidget.cpp) with
     // more bars than the Y grid's 10 bands (see kBarYGridDivisions) so
     // heights read clearly against the 10%-step grid.
     const double b0 = 50.0 + 45.0 * qSin(t * 0.01);

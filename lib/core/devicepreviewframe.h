@@ -14,7 +14,7 @@ namespace traceview {
 const QSize kSmallViewportSize(360, 700);
 // A real Android tablet's portrait size (800x1280 dp). Must stay wider than
 // kSmallBreakpointMaxViewportWidth + kBreakpointHysteresisPx
-// (mainwindow.cpp) so the width previewed as Medium is also the width a
+// (mainwindow_p.h) so the width previewed as Medium is also the width a
 // real device auto-detects as Medium -- the earlier 600x1000 fell inside
 // Small's range, so a portrait tablet got the Small layout instead.
 const QSize kMediumViewportSize(800, 1280);
