@@ -8,6 +8,7 @@ names) and fed samples from outside. Manual: `docs/DASHBOARD.md`.
 | File | What |
 |---|---|
 | `dashboardgrid.h` | The canvas: items as canvas fractions per breakpoint, edit mode, selection, groups, drag/resize, undo, JSON |
+| `dashboardgrid.cpp`, `_edit.cpp`, `_layout.cpp`, `_input.cpp`, `_p.h` | Its implementation: items, selection, JSON; user edits and the apply* functions undo commands call; precision, canvas size, geometry, placement; painting, mouse, drag/resize; shared constants (`kGridSpecs`) |
 | `dashboardcell.h` | Chrome around one widget: header, gear menu, connection dot, selection |
 | `dashboarditem.h` | One item's type, config and geometry per breakpoint (Small/Medium/Large) |
 | `dashboardcommands.h` | QUndoCommands for every grid mutation |

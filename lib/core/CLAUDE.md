@@ -61,6 +61,7 @@ A new MainWindow method goes in the file of its area; declare it in
 | `startuploadingoverlay.h`, `touchscroll.h`, `fontmenuaction.h`, `applog.h` | Startup cover, kinetic scroll, font menu, file logger |
 
 ## MCP tools
-`agentapptools.cpp` (dashboard, project, appearance), `agentdevicetools.cpp`,
+`agentapptools.cpp` (registration, app state, signals) and
+`agentapptools_{workspaces,widgets,view,project}.cpp`, `agentdevicetools.cpp`,
 `agentpreferencetools.cpp`. A new user-facing action gets a tool here and an
 entry in `docs/MCP.md`.

@@ -17,7 +17,7 @@ namespace traceview {
 
 namespace {
 // Same spacing scale as DashboardGrid::gutter() (see kGutterFraction/
-// kMinGutter/kMaxGutter in dashboard/dashboardgrid.cpp), kept as a separate
+// kMinGutter/kMaxGutter in dashboard/dashboardgrid_p.h), kept as a separate
 // copy since this widget doesn't depend on the dashboard library.
 constexpr double kGutterFraction = 0.01;
 constexpr int kMinGutter = 8;

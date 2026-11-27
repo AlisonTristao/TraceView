@@ -11,7 +11,7 @@ class ToolRegistry;
 // docs/MCP.md). A friend of MainWindow, so each tool runs the same private
 // operation its menu or panel does -- the UI refreshes exactly as if the user
 // had done it, and edits land on the same undo stacks. Split by area:
-// agentapptools.cpp (state, workspaces, dashboard, project),
+// agentapptools*.cpp (state, workspaces, widgets, view, project),
 // agentdevicetools.cpp (devices, links, commands, OTA) and
 // agentpreferencetools.cpp (appearance, language, settings, diagnostics).
 class AgentAppTools {

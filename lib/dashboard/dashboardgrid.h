@@ -341,7 +341,7 @@ private:
 
     // Outer margin (canvas edge <-> widgets) and gutter (widget <-> widget)
     // both resolve to this same pixel value, computed from the canvas's own
-    // size — see kGutterFraction in dashboardgrid.cpp for why.
+    // size — see kGutterFraction in dashboardgrid_p.h for why.
     int gutter() const;
     QRect usableRect() const;
     // The item's full allotted cell, before the half-gutter inset that

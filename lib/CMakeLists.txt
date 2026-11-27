@@ -392,6 +392,10 @@ add_library(traceview_dashboard STATIC
     dashboard/dashboardcommands.h
     dashboard/dashboardgrid.cpp
     dashboard/dashboardgrid.h
+    dashboard/dashboardgrid_p.h
+    dashboard/dashboardgrid_edit.cpp
+    dashboard/dashboardgrid_input.cpp
+    dashboard/dashboardgrid_layout.cpp
 )
 
 target_include_directories(traceview_dashboard PUBLIC
@@ -848,6 +852,11 @@ add_library(traceview_ui STATIC
     core/aboutdialog.h
     core/agentapptools.cpp
     core/agentapptools.h
+    core/agentapptools_p.h
+    core/agentapptools_project.cpp
+    core/agentapptools_view.cpp
+    core/agentapptools_widgets.cpp
+    core/agentapptools_workspaces.cpp
     core/appnavbar.cpp
     core/appnavbar.h
     core/agentdevicetools.cpp
