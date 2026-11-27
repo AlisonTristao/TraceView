@@ -12,7 +12,7 @@ This file is the map. Read it, then only the files the task needs.
 - Read the `.h` before the `.cpp`. Every header starts with a short comment
   saying what the class is and who it talks to.
 - Never read these whole; grep for the symbol you need:
-  `lib/core/mainwindow.h`, `lib/dashboard/widgets/chartwidgets.cpp`,
+  `lib/core/mainwindow.h`,
   `lib/dashboard/dashboardgrid.cpp`, `lib/protocol/btpbackend.cpp`,
   `lib/core/agentapptools.cpp`.
 - Never read `CHANGELOG.md`. Read only the section you need of

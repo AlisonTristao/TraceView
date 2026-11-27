@@ -99,7 +99,7 @@ QJsonObject lineChartConfig() {
 // units (m/s, rad/s, %) on the same chart -- with autoAxis off, plotting
 // these together on one shared axis would squash the smaller-magnitude
 // series flat; with it on, each unit gets its own stacked, auto-ranged Y
-// axis (see resolveYAxes()/paintYAxes() in chartwidgets.cpp), tinted to that
+// axis (see ChartWidgetBase::seriesAxes() in chartwidgets.cpp), tinted to that
 // axis's own series color.
 //
 // "Speed" also carries a declared range (-1..1) narrower than what it

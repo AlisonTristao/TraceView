@@ -104,8 +104,8 @@ fills, masks and outlines hold for every frame style.
   frame style scales them like the controls. How dialogs are built:
   "Dialogs" in `CONTRIBUTING.md`.
 - **6px** for large custom-painted containers: `DashboardCell`'s outer
-  border and the flat background rect drawn by `paintBackground()` in
-  `chartwidgets.cpp` (line chart/bar chart/gauge). Larger than the control
+  border and the chart card drawn by `StyledChartWidget::paintChartCard()`
+  in `chartwidgets.cpp` (line chart/bar chart/gauge). Larger than the control
   radius because these are bigger areas. Originally set to 6px in TAREFA 0;
   doubled to 12px on 2026-08-09 after seeing TAREFA 1 live — 6px read as
   barely-rounded on cells this size. Halved back to 6px on 2026-09-24:
@@ -168,7 +168,7 @@ Short, discrete-state transitions only — not continuous/idle animation:
 
 Leave the system default font/size everywhere **except** one deliberate
 accent: the gauge's central value (`DummyGaugeWidget::paintEvent`,
-`chartwidgets.cpp`) gets a larger, bold point size, since it's the single
+`gaugewidget.cpp`) gets a larger, bold point size, since it's the single
 most important number on that widget and today it's visually identical to
 every other label. `DashboardCell` header titles, control labels
 (TAREFA 2), and chart corner labels (TAREFA 3) stay at default weight/size

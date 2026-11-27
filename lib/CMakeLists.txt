@@ -340,6 +340,12 @@ add_library(traceview_dashboard STATIC
     dashboard/widgets/chartstyle.h
     dashboard/widgets/chartwidgets.cpp
     dashboard/widgets/chartwidgets.h
+    dashboard/widgets/chartwidgets_p.h
+    dashboard/widgets/linechartwidget.cpp
+    dashboard/widgets/barchartwidget.cpp
+    dashboard/widgets/gaugewidget.cpp
+    dashboard/widgets/gaugeinstruments.cpp
+    dashboard/widgets/gaugepainting_p.h
     dashboard/widgets/gaugeconfigeditor.cpp
     dashboard/widgets/gaugeconfigeditor.h
     dashboard/widgets/chatconfigeditor.cpp

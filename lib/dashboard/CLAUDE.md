@@ -24,7 +24,8 @@ names) and fed samples from outside. Manual: `docs/DASHBOARD.md`.
 ## widgets/
 | Kind | Files |
 |---|---|
-| Line, bar, gauge charts (`dummy_*` type ids, kept for saved files) | `chartwidgets.h` (grep the .cpp), `chartconfigeditor.h`, `gaugeconfigeditor.h`, `chartdata.h` (pure, tested) |
+| Chart bases (StyledChartWidget, ChartWidgetBase) | `chartwidgets.h` declares every chart; `chartwidgets.cpp`, `chartwidgets_p.h` (shared helpers) |
+| Line, bar, gauge charts (`dummy_*` type ids, kept for saved files) | `linechartwidget.cpp`, `barchartwidget.cpp`, `gaugewidget.cpp` (ring/bar/number shapes), `gaugeinstruments.cpp` (meter, VU, dial, edgewise, counter, displays), `gaugepainting_p.h`; editors `chartconfigeditor.h`, `gaugeconfigeditor.h`; `chartdata.h` (pure, tested) |
 | Chart look | `chartstyle.h` (style tokens), `chartpainting.h` (paint blocks), `chartscale.h` (tick math). `docs/CHART_STYLE.md` |
 | Controls (push button, toggle, slider, LED) | `controlwidgets.h`, `controlconfigeditor.h`, `controldata.h`, `controlstyle.h`, `controlpainting.h`. `docs/CONTROL_STYLE.md` |
 | Serial monitor | `serialmonitorwidget.h`, `serialterminalwidget.h`, `terminaltabbar.h`, `serialmonitorconfigeditor.h` |
