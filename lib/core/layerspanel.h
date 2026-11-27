@@ -12,21 +12,10 @@ namespace traceview {
 
 struct DashboardLayerEntry;
 
-// Checklist of every item currently on the dashboard grid, front-most first
-// -- lets a widget that ends up hidden behind another (now that overlapping
-// placement is allowed, see DashboardGrid::isPlacementValid()) stay
-// selectable instead of getting lost/forgotten underneath. Docked to the
-// left of the canvas by default, at the same width as PropertiesPanel --
-// see preferredThickness().
-//
-// Dumb like PropertiesPanel/Ribbon -- MainWindow feeds it state via
-// setItems() and reacts to itemSelected() by calling
-// DashboardGrid::selectItem(); this widget never touches DashboardGrid
-// directly. Selecting a row is exactly the same "temporarily bring to
-// front, restore its own layer on deselect" behavior canvas clicks get,
-// since both funnel through that one DashboardGrid::selectItem() call.
-// Header/drag-to-dock behavior lives in DockablePanel, this class only owns
-// the list plus the editing toolbar above it.
+// Every item on the dashboard, front-most first, so a widget hidden behind
+// another stays selectable. MainWindow feeds it (setItems()) and turns
+// itemSelected() into DashboardGrid::selectItem(), the same path a canvas
+// click takes; it never touches DashboardGrid.
 class LayersPanel : public DockablePanel {
     Q_OBJECT
 

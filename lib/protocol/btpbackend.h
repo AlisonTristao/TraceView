@@ -2,7 +2,9 @@
 
 #include <QByteArray>
 #include <btp/codec.hpp>
+#include <btp/messages.hpp>
 #include <btp/node.hpp>
+#include <memory>
 #include <optional>
 
 #include "backend/backend.h"
@@ -214,12 +216,13 @@ private:
     bool m_keyRejected = false;
 
 private:
-    // Slots/SlotBytes bound what m_node reassembles itself. No catalog,
-    // subscriptions or served commands. ScratchBytes holds an encoded
+    // Slots/SlotBytes bound what m_node reassembles itself: SlotBytes is the
+    // largest logical manifest (commands.md section 6), which also covers an
+    // unfragmented TCP frame. No catalog, subscriptions or served commands. ScratchBytes holds an encoded
     // COMMAND_REQUEST: 20-byte prefix + a shell line (512 max on the robots).
     // MaxCommands: requests outstanding at once (CommandClient).
     using BackendNode =
-        btp::StaticNode</*Slots=*/2, /*SlotBytes=*/4096, /*SealBytes=*/1024,
+        btp::StaticNode</*Slots=*/2, /*SlotBytes=*/btp::kMaxLogicalManifest, /*SealBytes=*/1024,
                         /*ScratchBytes=*/600, /*CatalogTopics=*/1, /*CatalogFields=*/1,
                         /*CatalogStringBytes=*/16, /*MaxSubscriptions=*/1,
                         /*MaxCommands=*/4, /*CommandBytes=*/16,
@@ -283,9 +286,10 @@ private:
     // Parent side only. Here because bindings are re-sent on every session.
     HubBinder* m_hubBinder;
 
-    // Holds `*this` (the NodeConfig) by reference. Optional so it can be
-    // emplaced in the constructor body after the NodeConfig fields are set.
-    std::optional<BackendNode> m_node;
+    // Holds `*this` (the NodeConfig) by reference. Built in the constructor
+    // body, after the NodeConfig fields are set; on the heap because
+    // SlotBytes makes it ~200 KB.
+    std::unique_ptr<BackendNode> m_node;
     // begin() latches the identity and resets the sequence to 1, so it runs
     // once per object: again on reconnect would reuse AEAD nonces.
     bool m_nodeBegun = false;

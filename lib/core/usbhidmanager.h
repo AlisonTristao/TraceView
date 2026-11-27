@@ -14,30 +14,18 @@ typedef struct hid_device_ hid_device;
 
 namespace traceview {
 
-// Owns one HID connection to the dongle's "usb_hid" BTP v1.1.0 transport
-// profile (BTP/docs/fragmentation-and-transports.md section 3.3) via
-// hidapi. Mirrors
-// SerialManager's shape (see transport.h) so DeviceConnection can treat
-// either transport the same way once open -- open() itself differs (a HID
-// device path, not a COM port + baud rate) since the two have no common
-// "target" shape.
+// One hidapi connection to the dongle's usb_hid BTP transport
+// (fragmentation-and-transports.md section 3.3). open() takes a HID device
+// path instead of a port and baud rate.
 //
-// hidapi has no readyRead-equivalent (no selectable/waitable handle) --
-// confirmed still true as of hidapi 0.15 (libusb/hidapi#202, open since
-// 2020) -- so reading needs a dedicated thread polling hid_read_timeout()
-// in a short loop, emitting dataReceived() via a queued connection back to
-// whichever thread owns this object. write() is a one-shot call and safe to
-// make directly from the caller's thread.
+// hidapi has no waitable handle (still true in 0.15), so a reader thread
+// polls hid_read_timeout() and queues dataReceived() back to this object's
+// thread. write() runs on the caller's thread.
 //
-// Report framing (fragmentation-and-transports.md section 3.3): every report is
-// [report_id][valid_length][up to 62 bytes of BTP frame, zero-padded]. A
-// fixed-size HID report always transmits its full 63 data octets --
-// USBHIDVendor pads a short write with zeros -- so without an explicit
-// length prefix the receiver couldn't tell real data from padding.
-// dataReceived()/write() both operate on the de-padded BTP frame bytes only
-// -- this class adds/strips the report id and length prefix itself, so
-// nothing above it (BtpSession, when built with btp::kUsbHidTransport) needs
-// to know HID reports exist at all.
+// Each report is [report_id][valid_length][up to 62 frame octets, zero
+// padded]: a HID report always carries 63 octets, so the length tells data
+// from padding. This class adds and strips both; dataReceived()/write() see
+// only frame octets.
 class UsbHidManager : public Transport {
     Q_OBJECT
 
@@ -50,14 +38,8 @@ public:
         QString label;
     };
 
-    // Every HID device currently visible to the OS, refreshed on every call
-    // -- same "call again for a live list" contract as
-    // SerialManager::availablePorts(). Deliberately not filtered by
-    // vendor/product id: the dongle's HID descriptor doesn't yet reserve a
-    // dedicated product id of its own (it still uses the arduino-esp32
-    // default), so filtering here would either hide the real device or need
-    // a value this class can't yet assume -- same "list everything, let the
-    // user pick" precedent the port combo already sets for COM ports.
+    // Every HID device the OS sees now. Not filtered by VID/PID: the dongle
+    // still uses the arduino-esp32 default ids, so the user picks.
     static QVector<DeviceInfo> availableDevices();
 
     explicit UsbHidManager(QObject* parent = nullptr);

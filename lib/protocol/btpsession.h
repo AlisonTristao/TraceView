@@ -16,12 +16,20 @@
 
 namespace traceview {
 
+// The ceiling every received frame is decoded against, whatever the link:
+// the widest any peer encodes with (a robot on TCP sends frames up to 8192
+// octets). Only the send side follows the session's encode profile.
+inline const btp::TransportLimits& btpReceiveLimits() {
+    return btp::kTcpTransport;
+}
+
 // BTP v1 framing over raw byte chunks, independent of any transport:
 // feedBytes() takes what arrived, bytesToWrite() is what to write back.
 //
 // Two independent axes, fixed at construction:
 //   (a) Framing: how a frame is delimited on the link.
-//   (b) btp::TransportLimits: the frame size ceiling encode/decode apply.
+//   (b) btp::TransportLimits: the frame size ceiling sendFrame() applies.
+//       Receiving always accepts up to btpReceiveLimits().
 //
 //   Serial      -> { CobsStream, Serial }
 //   UsbHid      -> { PreFramed,  UsbHid }
@@ -35,7 +43,8 @@ namespace traceview {
 // or recompute the CRC. sendRawFrame() and frameBytesReceived() exist for that.
 //
 // - CobsStream (0x00 || COBS(frame) || 0x00, fragmentation-and-transports.md
-//   3.2): feedBytes() takes arbitrary stream pieces into btp::SerialDecoder.
+//   3.2): feedBytes() takes arbitrary stream pieces. Decoded here rather than
+//   by btp::SerialDecoder, which stops at the Serial ceiling (4096).
 // - PreFramed: each feedBytes() call is exactly one frame candidate (a
 //   de-padded HID report, an ESP-NOW datagram), decoded with btp::decode().
 //   sendFrame() emits the raw frame unwrapped.
@@ -54,8 +63,8 @@ public:
         quint64 framesDecoded = 0;    // single-frame or reassembled-complete
         quint64 crcErrors = 0;        // CrcMismatch (either mode)
         quint64 frameErrors = 0;      // any other decode error (either mode)
-        quint64 cobsErrors = 0;       // SerialDecodeEvent::CobsError (CobsStream only)
-        quint64 overflowDrops = 0;    // SerialDecodeEvent::Overflow (CobsStream only)
+        quint64 cobsErrors = 0;       // bad COBS block (CobsStream only)
+        quint64 overflowDrops = 0;    // block past the receive ceiling (CobsStream only)
         quint64 reassemblyDrops = 0;  // Reassembler: InvalidFragment,
                                       // Conflict, MessageTooLarge, NoSlot
     };
@@ -158,11 +167,15 @@ private:
     Framing m_framing;
     btp::TransportLimits m_encodeProfile;
 
-    // CobsStream only. Serial-sized whatever the encode profile:
-    // btp::SerialDecoder::valid() requires exactly these capacities.
-    std::vector<std::uint8_t> m_encodedBuffer;
+    // CobsStream receive state. Starts unsynchronized: bytes before the
+    // first 0x00 are discarded, as is the rest of an oversized block.
+    enum class StreamState { WaitingDelimiter, Collecting, DiscardingOverflow };
+    // One COBS block (between delimiters) is complete: decode and deliver it.
+    void decodeCobsBlock();
+    StreamState m_streamState = StreamState::WaitingDelimiter;
+    std::vector<std::uint8_t> m_encodedBuffer;  // sized for btpReceiveLimits()
+    std::size_t m_encodedSize = 0;
     std::vector<std::uint8_t> m_decodedBuffer;
-    btp::SerialDecoder m_decoder;
 
     static std::array<btp::ReassemblyStorage, kReassemblySlotCount> reassemblyViews(
         std::vector<std::uint8_t>& pool);

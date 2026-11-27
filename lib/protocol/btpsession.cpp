@@ -5,6 +5,15 @@
 
 namespace traceview {
 
+namespace {
+// Worst-case COBS block for a frame at the receive ceiling.
+std::size_t receiveCobsBlockSize() {
+    std::size_t size = 0;
+    btp::cobs_max_encoded_size(btpReceiveLimits().max_frame_size, &size);
+    return size;
+}
+}  // namespace
+
 BtpSession::Framing BtpSession::framingFor(const btp::TransportLimits& transport) {
     // UsbHid (62) and EspNow (250) carry one bounded frame per chunk
     // (fragmentation-and-transports.md 3.1, 3.3).
@@ -26,16 +35,12 @@ BtpSession::BtpSession(Framing framing, const btp::TransportLimits& encodeProfil
     : QObject(parent),
       m_framing(framing),
       m_encodeProfile(encodeProfile),
-      // Serial-sized on purpose, see the header.
-      m_encodedBuffer(btp::kSerialMaxCobsBlockSize),
-      m_decodedBuffer(btp::kSerialMaxFrameSize),
-      m_decoder(m_encodedBuffer.data(), m_encodedBuffer.size(), m_decodedBuffer.data(),
-                m_decodedBuffer.size()),
+      m_encodedBuffer(receiveCobsBlockSize()),
+      m_decodedBuffer(btpReceiveLimits().max_frame_size),
       m_reassemblyPool(kReassemblySlotCount * kReassemblyStorageBytes),
       m_reassemblyStorage(reassemblyViews(m_reassemblyPool)),
-      // Serial: feedBytes() decodes against the largest ceiling.
       m_receiver(m_reassemblySlots, m_reassemblyStorage.data(), kReassemblySlotCount,
-                 kReassemblyTimeoutMs, btp::kSerialTransport),
+                 kReassemblyTimeoutMs, btpReceiveLimits()),
       m_reassembledOut(kReassemblyStorageBytes) {}
 
 BtpSession::BtpSession(const btp::TransportLimits& transport, QObject* parent)
@@ -103,11 +108,11 @@ bool BtpSession::sendRawFrame(const QByteArray& alreadyEncoded) {
     if (!emitFramed(reinterpret_cast<const std::uint8_t*>(alreadyEncoded.constData()), frameSize)) {
         return false;
     }
-    // Decoded only for frameSent() (the monitor), against the largest
-    // ceiling. A failure does not undo the send.
+    // Decoded only for frameSent() (the monitor). A failure does not undo
+    // the send.
     btp::DecodedFrame decoded;
     if (btp::decode(reinterpret_cast<const std::uint8_t*>(alreadyEncoded.constData()), frameSize,
-                    btp::kSerialTransport, &decoded) == btp::Error::Ok) {
+                    btpReceiveLimits(), &decoded) == btp::Error::Ok) {
         emit frameSent(BtpFrame::fromDecoded(decoded));
     } else {
         BtpFrame raw;
@@ -197,13 +202,13 @@ void BtpSession::feedBytes(const QByteArray& data) {
     m_receiver.expire(static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch()));
 
     if (m_framing == Framing::PreFramed) {
-        // One bounded chunk. Decoded against the Serial ceiling, not
-        // m_encodeProfile: a hub child also receives the hub's own
-        // MANIFEST_DATA/SUBSCRIBE_RESULT, which can exceed 250 octets.
+        // One bounded chunk. Not decoded against m_encodeProfile: a hub
+        // child also receives the hub's own MANIFEST_DATA/SUBSCRIBE_RESULT,
+        // which can exceed 250 octets.
         btp::DecodedFrame decoded;
         const btp::Error error =
             btp::decode(reinterpret_cast<const std::uint8_t*>(data.constData()),
-                        static_cast<std::size_t>(data.size()), btp::kSerialTransport, &decoded);
+                        static_cast<std::size_t>(data.size()), btpReceiveLimits(), &decoded);
         if (error == btp::Error::Ok) {
             // decode() accepted exactly 40 + payload_size octets: `data` is
             // the frame.
@@ -221,50 +226,71 @@ void BtpSession::feedBytes(const QByteArray& data) {
     }
 
     for (unsigned char byte : data) {
-        btp::DecodedFrame decoded;
-        const btp::SerialDecodeResult result = m_decoder.push(byte, &decoded);
-        switch (result.event) {
-            case btp::SerialDecodeEvent::None:
-                break;
-            case btp::SerialDecodeEvent::Frame:
-                // The frame octets are contiguous in m_decodedBuffer,
-                // starting kV1HeaderSize before the payload view, 40 +
-                // payload_size long. Located, never re-encoded (AEAD), and
-                // copied because the next candidate overwrites the buffer.
-                emit frameBytesReceived(
-                    decoded.header.source_id,
-                    QByteArray(
-                        reinterpret_cast<const char*>(decoded.payload.data - btp::kV1HeaderSize),
-                        int(btp::kV1MinimumFrameSize + decoded.payload.size)));
-                handleReassembly(decoded);
-                break;
-            case btp::SerialDecodeEvent::CobsError:
-                ++m_diagnostics.cobsErrors;
-                emit frameRejected(QStringLiteral("COBS decode error"));
-                break;
-            case btp::SerialDecodeEvent::FrameError:
-                if (result.frame_error == btp::Error::CrcMismatch) {
-                    ++m_diagnostics.crcErrors;
-                } else {
-                    ++m_diagnostics.frameErrors;
+        switch (m_streamState) {
+            case StreamState::WaitingDelimiter:
+                if (byte == 0) {
+                    m_streamState = StreamState::Collecting;
                 }
-                emit frameRejected(QString::fromLatin1(btp::error_string(result.frame_error)));
                 break;
-            case btp::SerialDecodeEvent::Overflow:
-                ++m_diagnostics.overflowDrops;
-                emit frameRejected(
-                    QStringLiteral("serial candidate exceeded the COBS block limit"));
+            case StreamState::DiscardingOverflow:
+                if (byte == 0) {
+                    m_encodedSize = 0;
+                    m_streamState = StreamState::Collecting;
+                }
                 break;
-            case btp::SerialDecodeEvent::InvalidConfiguration:
-                // Buffers too small: cannot happen with the fixed sizes.
-                emit frameRejected(QStringLiteral("invalid decoder configuration"));
+            case StreamState::Collecting:
+                if (byte == 0) {
+                    decodeCobsBlock();
+                } else if (m_encodedSize == m_encodedBuffer.size()) {
+                    m_encodedSize = 0;
+                    m_streamState = StreamState::DiscardingOverflow;
+                    ++m_diagnostics.overflowDrops;
+                    emit frameRejected(
+                        QStringLiteral("serial candidate exceeded the COBS block limit"));
+                } else {
+                    m_encodedBuffer[m_encodedSize++] = byte;
+                }
                 break;
         }
     }
 }
 
+void BtpSession::decodeCobsBlock() {
+    const std::size_t blockSize = m_encodedSize;
+    m_encodedSize = 0;
+    if (blockSize == 0) {
+        return;  // back-to-back delimiters
+    }
+    std::size_t frameSize = 0;
+    if (btp::cobs_decode(m_encodedBuffer.data(), blockSize, m_decodedBuffer.data(),
+                         m_decodedBuffer.size(), &frameSize) != btp::CobsError::Ok) {
+        ++m_diagnostics.cobsErrors;
+        emit frameRejected(QStringLiteral("COBS decode error"));
+        return;
+    }
+    btp::DecodedFrame decoded;
+    const btp::Error error =
+        btp::decode(m_decodedBuffer.data(), frameSize, btpReceiveLimits(), &decoded);
+    if (error != btp::Error::Ok) {
+        if (error == btp::Error::CrcMismatch) {
+            ++m_diagnostics.crcErrors;
+        } else {
+            ++m_diagnostics.frameErrors;
+        }
+        emit frameRejected(QString::fromLatin1(btp::error_string(error)));
+        return;
+    }
+    // Raw octets for hub children: located, never re-encoded (AEAD), and
+    // copied because the next block overwrites the buffer.
+    emit frameBytesReceived(decoded.header.source_id,
+                            QByteArray(reinterpret_cast<const char*>(m_decodedBuffer.data()),
+                                       int(frameSize)));
+    handleReassembly(decoded);
+}
+
 void BtpSession::reset() {
-    m_decoder.reset();
+    m_streamState = StreamState::WaitingDelimiter;
+    m_encodedSize = 0;
     m_receiver.clear();
     for (FragmentTally& tally : m_fragmentTally) {
         tally = FragmentTally{};

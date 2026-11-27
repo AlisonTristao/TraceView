@@ -99,13 +99,9 @@ public:
     ~MainWindow() override;
 
 protected:
-    // Watches m_contentRow for QEvent::Resize so m_layersPanel/
-    // m_propertiesPanel (floated over the canvas, not laid out beside it --
-    // see positionOverlayPanels()) get repositioned whenever it changes size;
-    // also watches m_dashboardScrollArea->viewport() for QEvent::Resize so
-    // applyBreakpointViewport() can re-derive the canvas-height-multiplier
-    // pixel math (which reads that viewport's current height) whenever it
-    // changes, not just when the breakpoint itself does.
+    // Resizes of m_contentRow reposition the floating side panels
+    // (positionOverlayPanels()); resizes of the dashboard viewport redo
+    // applyBreakpointViewport(), whose canvas height reads that viewport.
     bool eventFilter(QObject* watched, QEvent* event) override;
     // Applies any floating panel's saved position on the very first show --
     // m_dockController defers that (see PanelDockController::
@@ -143,32 +139,21 @@ private:
     // UI reflects the mode it always starts in (User) before the window is
     // ever shown.
     void applyUserMode(UserModeManager::UserMode mode);
-    // Recomputes the auto-detected screen-size breakpoint from
-    // m_dashboardScrollArea->viewport()'s own width and applies it to
-    // m_dashboardGrid -- but only while in User mode; in Developer mode the
-    // screen-size button (m_screenSizeButton) is the only thing that changes
-    // the breakpoint, never a resize. Safe to call unconditionally from
-    // anywhere (mode change, a dashboard reload, a resize) -- it's a no-op
-    // outside User mode. In User mode there's no device frame (see
-    // applyBreakpointViewport()), so the viewport's width already equals the
-    // canvas's own -- the same thing Developer mode's manual preview reads
-    // through the frame. Applies a +/-40px dead band around each threshold,
-    // measured against the breakpoint already active, so dragging the window
-    // border back and forth across a threshold doesn't thrash setBreakpoint()
-    // (and the relayout() it triggers) once every pixel.
+    // User mode only (a no-op otherwise, so safe to call from anywhere):
+    // picks the breakpoint from the dashboard viewport's width and applies
+    // it. A +/-40 px dead band around each threshold keeps a window drag from
+    // relayouting on every pixel. In Developer mode only m_screenSizeButton
+    // changes the breakpoint.
     void applyAutoBreakpoint();
     // A project opened while the Dashboard was hidden (the app starts on
     // Home) couldn't measure it, so its device-default breakpoint waits for
     // the Dashboard's first real size. Runs in both modes, once per pending
     // load; a no-op while nothing is pending or the canvas is still hidden.
     void applyPendingDeviceBreakpoint();
-    // The detection itself, minus the User-mode gate and without applying
-    // anything: picks Small/Medium/Large from the viewport's width with a
-    // +/-hysteresisPx dead band around each threshold measured against
-    // `current` (0 = plain lookup). Returns `current` while the viewport has
-    // no width yet. applyAutoBreakpoint() passes the resize dead band;
-    // loadDashboardJson() passes 0 when a project is opened, so it starts on
-    // this device's own breakpoint in either mode.
+    // The breakpoint for the viewport's width, with a +/-hysteresisPx dead
+    // band around `current` (0 = plain lookup); `current` while the viewport
+    // has no width. Applies nothing. loadDashboardJson() passes 0 so a
+    // project opens on this screen's breakpoint in either mode.
     DashboardBreakpoint detectBreakpoint(DashboardBreakpoint current, int hysteresisPx) const;
     // Which breakpoint loadDashboardJson() leaves active -- never the one
     // persisted in the dashboard's own JSON (that reflects whoever last
@@ -184,27 +169,18 @@ private:
     // breakpoint first, so the stored one never shows.
     void loadDashboardJson(const QJsonObject& json,
                            DashboardLoadBreakpoint policy = DashboardLoadBreakpoint::KeepCurrent);
-    // DashboardGrid::breakpointChanged handler -- keeps m_screenSizeButton's
-    // icon/tooltip and its menu's checked entry in sync with whichever
-    // breakpoint is actually active, however it got there (the button's own
-    // menu, an undo/redo, a project load, or auto-detection). Icon/tooltip
-    // only -- canvas +/- visibility is updateCanvasHeightButtons()'s job and
-    // the options button's is now a fixed platform choice (see
-    // kUsesCompactChrome in mainwindow.cpp); syncBreakpointChrome() is the
-    // one place that still calls all of the breakpoint-driven updates together.
+    // Syncs m_screenSizeButton's icon, tooltip and checked menu entry with
+    // the active breakpoint, however it changed. syncBreakpointChrome() runs
+    // this with the other breakpoint-driven updates.
     void updateScreenSizeButtonIcon();
     // Canvas height +/- buttons: shown for a preview breakpoint while
     // editingActive().
     void updateCanvasHeightButtons();
     // updateScreenSizeButtonIcon() + updateCanvasHeightButtons().
     void syncBreakpointChrome();
-    // The screen-size menu's own three actions (Small/Medium/Large) call
-    // this instead of DashboardGrid::setBreakpoint() directly -- it does
-    // that AND applies the matching device viewport (see
-    // applyBreakpointViewport()). Manual selection only: auto-detection
-    // (applyAutoBreakpoint(), User mode) never touches the viewport itself,
-    // since there the canvas is presumed to already match the real screen
-    // it's running on (no frame).
+    // The screen-size menu's Small/Medium/Large: sets the breakpoint and the
+    // matching device viewport (applyBreakpointViewport()). Auto-detection
+    // never sets a viewport: there the canvas already is the real screen.
     void onScreenSizeBreakpointSelected(DashboardBreakpoint breakpoint);
     // True while Developer mode has a Small/Medium breakpoint selected --
     // the one condition that means "a manual device preview is up" (see
@@ -217,13 +193,9 @@ private:
     // m_dashboardGrid's minimumHeight and scrolls inside the device. Runs on
     // every breakpoint change, multiplier change and viewport resize.
     void applyBreakpointViewport();
-    // True whenever the app is showing the chrome a phone/tablet gets
-    // instead of the desktop's native menu bar: always on Android
-    // (kUsesCompactChrome), and on desktop while a Developer-mode Small/
-    // Medium preview is up (previewActive()) -- so the preview genuinely
-    // shows the mobile chrome the app will render on a phone, rather than a
-    // desktop window with a few pieces hidden. Drives menuBar()/
-    // m_optionsButton/m_chromeTopBar visibility (see updateChromeVisibility()).
+    // True when the app shows the phone chrome instead of the native menu
+    // bar: always on Android (kUsesCompactChrome), and on desktop while a
+    // Small/Medium preview is up. Read by updateChromeVisibility().
     bool compactChromeActive() const;
     // The single place that reconciles menuBar()/m_optionsButton/
     // m_chromeTopBar visibility against BOTH compactChromeActive() and
@@ -434,30 +406,19 @@ private:
     // refreshPropertiesPanelDevices() and hubPeersFor() so the two
     // definitions of "this device's own source_id" can't drift apart.
     quint32 deviceSelfSourceId(const Device& device) const;
-    // One widget config's telemetry binding mapped onto the catalog of the
-    // device it names ("deviceId") -- see dashboard/bindingresolver.h. The
-    // catalog is the live one while that device is connected and has one,
-    // else whatever the manifest cache holds for it (its own source id or
-    // robot name, plus the source the config was last bound to). Installed
-    // as m_dashboardGrid's BindingResolver; also applied to the saved JSON
-    // of the workspaces that aren't showing.
+    // Maps a widget config's binding onto the catalog of its "deviceId"
+    // (dashboard/bindingresolver.h): the live catalog when connected, else
+    // the manifest cache. m_dashboardGrid's BindingResolver, also applied to
+    // the saved JSON of hidden workspaces.
     QJsonObject resolveWidgetBinding(const QJsonObject& config) const;
     // Re-runs resolveWidgetBinding() over every workspace -- the live grid
     // and the saved JSON of the others -- and resubscribes whatever moved.
     // Called after a project load and whenever a device's catalog changes.
     void resolveDashboardBindings();
-    // Keep m_deviceConnections (one DeviceConnection per Device::id) in sync
-    // with m_devicesGrid's own list -- wired to DevicesGrid::deviceAdded/
-    // deviceRemoved/deviceUpdated. onDeviceUpdated also re-points the
-    // connection at a possibly-changed port/baud/line-terminator, and
-    // rebuilds the connection entirely if transportType itself changed
-    // (DeviceConnection's Transport/Backend pair is fixed at construction,
-    // see deviceconnection.h -- it can't be swapped on a live instance).
-    // Points one connection at whatever its Device says its target is,
-    // dispatching on transport: a port name, a HID path, or -- for a hub
-    // channel -- the parent connection plus the robot's source_id. The one
-    // place that knows all three, so the three call sites below do not each
-    // have to.
+    // Points a connection at its Device's target: a port name, a HID path,
+    // or, for a hub channel, the parent connection plus the robot's
+    // source_id. The onDevice* slots below keep m_deviceConnections in step
+    // with m_devicesGrid; a transportType change rebuilds the connection.
     void applyDeviceTarget(DeviceConnection* connection, const Device& device);
 
     // --- Links found by the robot's name (DeviceLink::autoTarget) ---
@@ -520,13 +481,8 @@ private:
     QHash<QString, QPointer<traceview::TraceKitDialog>> m_traceKitDialogs;
     // Devices whose clock was already set on this connection.
     QSet<QString> m_traceKitClockSynced;
-    // Lazily starts watching `parentDeviceId`'s hub.peers topic (resolved by
-    // name from its own catalog, never a hardcoded topic/field id -- see
-    // m_hubPeerWatches) the first time it is asked for, then returns
-    // whatever HubPeer snapshot has been decoded from it so far (empty until
-    // the device is connected, its manifest exchange has completed, and the
-    // first full sample has arrived). Safe to call on every poll -- wired to
-    // DevicesGrid::setHubPeerListProvider() in the constructor.
+    // The hub's decoded hub.peers so far (empty until its first sample);
+    // starts the watch on first call. DevicesGrid's hub peer provider.
     QVector<HubPeer> hubPeersFor(const QString& parentDeviceId);
     // Resolves + subscribes `parentDeviceId`'s hub.peers watch if it is not up
     // yet; a no-op once it is. Returns true when the watch has a live
@@ -541,13 +497,10 @@ private:
     // watch is only torn down when its parent device is removed/rebuilt
     // (releaseHubPeerWatch()).
     void syncHubPeerWatches();
-    // Once per second: recomputes each connected HubChannel child's
-    // Device::peerOnline/peerPresenceKnown/peerBootId (driving the card dot and
-    // the dashboard cells' dot) from the robot's own end-to-end frames
-    // (BtpBackend::lastPeerDataFrameMsSinceEpoch, primary) with the dongle's
-    // decoded hub.peers as the fallback, and hands an on/off change to that
-    // child's Backend::onPeerPresence() so it can re-request its catalog /
-    // re-subscribe after a robot reboot or a return from out-of-range.
+    // Once per second: each hub child's peerOnline/peerBootId, from the
+    // robot's own frames first and hub.peers as fallback. An on/off change
+    // goes to Backend::onPeerPresence() so the child re-requests its
+    // catalog and subscriptions.
     void reconcileHubChildPresence();
     // Drops `deviceId`'s hub.peers watch and unsubscribes it. Called when the
     // device is removed or rebuilt; hubPeersFor() re-establishes the watch
@@ -623,13 +576,9 @@ private:
     // says so for the current pop-up preferences.
     void notify(const QString& text, int timeoutMs, traceview::StatusSeverity severity,
                 const QString& source);
-    // Replaces statusBar()->showMessage(text, timeoutMs) now that m_statusRow
-    // is a plain QWidget, not a QStatusBar: sets m_statusMessageLabel's text
-    // and (re)starts m_statusMessageTimer to clear it after timeoutMs (0 =
-    // stays until replaced, same as QStatusBar's own convention). A member
-    // QTimer restarted on every call, rather than a fresh QTimer::singleShot
-    // each time, so an earlier message's timer can't outlive it and clear a
-    // newer one early. postStatus() is the sole caller.
+    // Shows `text` in m_statusRow, cleared after timeoutMs (0 = until
+    // replaced). One restarted timer, so an older message's timeout never
+    // clears a newer one. Only postStatus() calls it.
     void showStatusMessage(const QString& text, int timeoutMs);
     void openRecentFile(const QString& path);
     // The load + refresh sequence behind openRecentFile(), without its error
@@ -693,14 +642,9 @@ private:
     // Devices tab's content -- swapped in for m_dashboardGrid via
     // m_contentStack, never shown at the same time (see onRibbonTabChanged).
     DevicesGrid* m_devicesGrid = nullptr;
-    // One closable ribbon tab per log opened via onOpenLogFile() (File >
-    // Open Log Offline), each swapped into m_contentStack while its tab is
-    // active -- unlike m_devicesGrid, these tabs are created/destroyed at
-    // runtime rather than being fixed. `ribbonPage` is the (empty) page
-    // Ribbon::addTab() was given for that tab; since it's never touched
-    // again after creation, it doubles as a stable key to find this entry
-    // back from a tab index via Ribbon::pageAt() (indices themselves shift
-    // whenever another log tab closes).
+    // One closable ribbon tab per log opened offline (onOpenLogFile()).
+    // `ribbonPage`, the tab's empty page, is the stable key back from a tab
+    // index (Ribbon::pageAt()): indices shift when a log tab closes.
     struct OpenLogTab {
         QWidget* ribbonPage = nullptr;
         LogViewer* viewer = nullptr;
@@ -723,13 +667,9 @@ private:
     // next onOpenSettings() builds a fresh one.
     QPointer<QDialog> m_settingsWindow;
     QPointer<SettingsPage> m_settingsPage;
-    // One live script engine per device (lib/diagram/diagramscriptruntime.h),
-    // created alongside its DeviceConnection in onDeviceAdded() and kept for
-    // that device's whole lifetime -- independent of whether its script
-    // editor (DiagramBlockConfigDialog, opened via the card's script icon)
-    // is currently open. Feeds telemetry/terminal in createDeviceConnection()
-    // and relays its own sendCommand/sendTerminal calls back to that same
-    // device's Backend.
+    // One script engine per device for its whole lifetime, whether or not
+    // its editor is open. Fed telemetry and terminal output; its commands go
+    // to that device's Backend.
     QHash<QString, DiagramScriptRuntime*> m_scriptRuntimes;
     // App-wide in-memory diagnostics buffers (lib/diagnostics). Owned here,
     // created first thing in the constructor; every DeviceConnection's Backend
@@ -802,17 +742,9 @@ private:
     // Compact top bar: options on the left. The screen-size selector lives
     // in the status row. Hidden on desktop by updateChromeVisibility().
     QWidget* m_chromeTopBar = nullptr;
-    // Everything the app actually shows -- m_chromeTopBar, the ribbon,
-    // m_contentRow, m_statusRow -- reparented here as this frame's sole
-    // content (see DevicePreviewFrame::setContentWidget()) so a Developer-
-    // mode Small/Medium preview frames the WHOLE app, not just the dashboard
-    // canvas: the ribbon, m_chromeTopBar (which is what a phone build shows
-    // instead of the native menu bar -- see compactChromeActive()) and
-    // m_statusRow (which replaces the native status bar) all shrink to
-    // device size together, exactly as they will on Android. Sits directly
-    // inside m_devicePreviewFrame; QSize() (no frame, Large/User mode)
-    // just lets it fill the frame's own rect() unchanged. See
-    // MainWindow::MainWindow() for the full widget tree.
+    // The whole visible app (m_chromeTopBar, ribbon, m_contentRow,
+    // m_statusRow), the only content of m_devicePreviewFrame, so a
+    // Small/Medium preview shrinks all of it to device size as on Android.
     QWidget* m_appShell = nullptr;
     // Frames m_appShell inside a device-shaped viewport for a manual Small/
     // Medium preview (Developer mode only), or lets it fill the whole central
@@ -948,16 +880,11 @@ private:
     // config edit (or its undo/redo) could have changed a widget's device/
     // source/topic/sample time.
     void refreshWidgetSubscriptions();
-    // Keeps every chart/gauge of the workspaces NOT showing subscribed, and
-    // m_telemetryHistory retaining every field any workspace plots, so a
-    // workspace comes back with its charts already up to date. Background
-    // subscriptions are one per (workspace, item), derived from the
-    // workspace's saved dashboard JSON the same way a live widget derives
-    // its own. AddOnly registers/updates them without dropping any and
-    // leaves retention untouched: loadDashboardJson() runs it before the
-    // outgoing widgets are destroyed, so their topics never drop to zero
-    // consumers (an UNSUBSCRIBE and a re-SUBSCRIBE on every switch), then
-    // runs Full once the new widgets exist.
+    // Keeps the charts of hidden workspaces subscribed and their fields in
+    // m_telemetryHistory, so a workspace comes back up to date: one
+    // subscription per (workspace, item), from its saved JSON. AddOnly never
+    // drops one; loadDashboardJson() runs it before the old widgets go (no
+    // UNSUBSCRIBE/SUBSCRIBE per switch) and Full after the new ones exist.
     enum class BackgroundSync { AddOnly, Full };
     void syncBackgroundTelemetry(BackgroundSync mode);
     // Copies m_telemetryHistory into a freshly created chart/gauge widget,
@@ -1028,25 +955,11 @@ private:
     };
     QHash<QString, BackgroundSubscription> m_backgroundSubscriptions;
 
-    // One hub's live hub.peers state, from the moment something first asks
-    // for it (hubPeersFor()) until its device goes away. Keyed by the HUB's
-    // Device::id, not by any child's.
-    //
-    // `sourceId`/`topicId`/`fieldSlot` are resolved once from that device's
-    // own catalog, by NAME ("hub.peers", then "channel"/"source_id"/... ),
-    // never from a hardcoded number: telemetry.md section 1 makes topic and
-    // field ids local to a source's namespace, so the dongle is free to
-    // renumber them and only the names are a contract. Resolution is
-    // therefore deferred until the manifest has actually arrived -- until
-    // then there is nothing to resolve against and hubPeersFor() reports an
-    // empty list.
-    //
-    // The reassembly itself is HubPeerAccumulator's job (devices/
-    // hubpeeraccumulator.h) -- decoding six parallel arrays out of one
-    // (field, element, value) emission at a time is protocol shape, not UI,
-    // and keeping it there is what makes it testable without a QWidget.
-    // What stays here is the half that genuinely needs a Backend: which
-    // (source, topic) to watch and the subscription handle for it.
+    // One hub's hub.peers watch, keyed by the hub's Device::id. The ids are
+    // resolved by name from its catalog once the manifest arrives (ids are
+    // local to a source; only names are a contract). HubPeerAccumulator
+    // decodes the rows; this holds what needs a Backend: what to watch and
+    // the subscription.
     struct HubPeersWatch {
         quint32 sourceId = 0;
         quint16 topicId = 0;
@@ -1074,16 +987,10 @@ private:
     // or hand BtpBackend an on/off/on); cleared the moment the robot's own
     // frames are flowing, which bypasses this path entirely.
     QHash<QString, int> m_hubChildOfflineTicks;
-    // Own status row replacing the native QStatusBar (see MainWindow::
-    // showStatusMessage()/buildRibbon()/buildMenus()) -- a plain QWidget so
-    // it lives inside m_appShell/m_devicePreviewFrame like everything else
-    // the preview needs to frame, which a real QStatusBar (owned by
-    // QMainWindow itself, outside centralWidget()) could not. Normal widgets
-    // (m_fullscreenButton) on the left, a
-    // stretch (m_statusMessageLabel doubles as it), permanent widgets
-    // (m_notificationBell, m_screenSizeButton) on the right -- same
-    // visual order the old statusBar()->addWidget()/addPermanentWidget() call
-    // sites built, minus m_optionsButton (moved to m_chromeTopBar instead).
+    // The status row: a plain QWidget, not QStatusBar, so it sits inside
+    // m_appShell and the preview frames it. m_fullscreenButton on the left,
+    // m_statusMessageLabel stretching, m_notificationBell and
+    // m_screenSizeButton on the right.
     QWidget* m_statusRow = nullptr;
     // What showStatusMessage() writes to -- sits where QStatusBar's own
     // transient message area did, between the normal and permanent widgets

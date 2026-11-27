@@ -9,17 +9,8 @@ class QPaintEvent;
 
 namespace traceview {
 
-// Device viewport sizes for a manual Small/Medium preview (see
-// MainWindow::applyBreakpointViewport()) -- rough portrait phone/tablet
-// proportions, not any specific real device. Starting defaults, not
-// validated against real hardware yet. BOTH dimensions are clamped to
-// whatever room this frame actually has (see DevicePreviewFrame::
-// layoutContent()) -- a phone's screen is always shown whole, the way a
-// real phone's screen is, rather than spilling off a smaller monitor or
-// growing a scrollbar of its own; content that needs more room than the
-// device's own screen scrolls INSIDE it instead (see MainWindow::
-// applyBreakpointViewport()'s canvas-height-multiplier handling, which now
-// grows m_dashboardGrid's own minimumHeight rather than this frame's).
+// Small/Medium preview viewports: rough portrait phone/tablet sizes, not a
+// real device. Clamped to the room available (layoutContent()).
 const QSize kSmallViewportSize(360, 700);
 // A real Android tablet's portrait size (800x1280 dp). Must stay wider than
 // kSmallBreakpointMaxViewportWidth + kBreakpointHysteresisPx
@@ -43,15 +34,9 @@ public:
     // responsible for it.
     void setContentWidget(QWidget* widget);
 
-    // QSize() (invalid, the default) means "no frame": the content widget
-    // fills the frame's whole rect(), pixel for pixel -- Large. A valid
-    // size requests that device's own viewport (Small/Medium); BOTH its
-    // width and height are clamped to whatever room this frame actually has
-    // (see resizeEvent()/layoutContent()) -- the device's screen is always
-    // shown whole, like a real phone's screen, never taller or wider than
-    // what's actually on screen. Content that needs more room than that
-    // scrolls inside the device instead (MainWindow's own dashboard scroll
-    // area, now nested inside m_appShell -- see MainWindow::MainWindow()).
+    // QSize() means no frame (Large): the content fills rect(). A valid size
+    // shows a device screen of that size, clamped to the room available and
+    // always whole; taller content scrolls inside it.
     void setDeviceSize(QSize size);
 
     QSize sizeHint() const override;

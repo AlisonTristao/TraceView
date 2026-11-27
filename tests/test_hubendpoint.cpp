@@ -1,6 +1,7 @@
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 #include <btp/codec.hpp>
+#include <btp/fragmentation.hpp>
 #include <cstdint>
 #include <vector>
 
@@ -136,7 +137,52 @@ private slots:
     void anOrdinarySerialBackendStillHandshakes();
     void anUnconfiguredChildAsksNobodyAnything();
     void hubCacheMANIFESTDATAOverEspNowCeilingStillFillsTheChildsCatalog();
+    void fragmentedManifestLargerThanASerialFrameFillsTheCatalog();
 };
+
+// A robot with many topics answers with a manifest bigger than one Serial
+// frame, fragmented over ESP-NOW. The node reassembles manifests itself, so
+// its slots must hold the largest logical manifest, not just 4096 octets.
+void TestHubEndpoint::fragmentedManifestLargerThanASerialFrameFillsTheCatalog() {
+    const quint32 childId = hubChannelSourceId(QStringLiteral("child-big-catalog"));
+    BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport);
+    backend.setHubEndpoint(childId, kRobot, QByteArray(16, 'k'));
+
+    QSignalSpy catalogChanged(&backend, &Backend::catalogChanged);
+
+    QVector<QByteArray> topics;
+    for (quint16 i = 1; i <= 80; ++i) {
+        topics.append(topicRecord(i, 1, QStringLiteral("robot.topic_%1").arg(i)));
+    }
+    const QByteArray payload = robotManifestPayload(7, topics);
+    QVERIFY(payload.size() > int(btp::kSerialMaxPayloadSize));
+
+    btp::Header header{};
+    header.type = btp::MessageType::Control;
+    header.source_id = kRobot;
+    header.boot_id = kRobotBoot;
+    header.sequence = 2;
+    header.object_id = /*MANIFEST_DATA=*/0x0004;
+    std::uint8_t count = 0;
+    QCOMPARE(btp::fragment_count(std::size_t(payload.size()), btp::kEspNowTransport, &count),
+             btp::Error::Ok);
+    const btp::ByteView view{reinterpret_cast<const std::uint8_t*>(payload.constData()),
+                             std::size_t(payload.size())};
+    for (std::uint8_t index = 0; index < count; ++index) {
+        btp::Frame fragment;
+        QCOMPARE(btp::make_fragment(header, view, btp::kEspNowTransport, index, &fragment),
+                 btp::Error::Ok);
+        std::uint8_t buffer[btp::kEspNowMaxFrameSize];
+        std::size_t written = 0;
+        QCOMPARE(btp::encode(fragment, btp::kEspNowTransport, buffer, sizeof(buffer), &written),
+                 btp::Error::Ok);
+        backend.feedBytes(QByteArray(reinterpret_cast<const char*>(buffer), int(written)));
+    }
+
+    QCOMPARE(catalogChanged.count(), 1);
+    // Every robot topic, plus what the catalog adds of its own.
+    QVERIFY(backend.catalogTopics().size() >= 80);
+}
 
 // Regression: a keyed hub child's catalog stayed empty (unsealed hub cache
 // answer dropped as a downgrade, and decoded under the 250-octet EspNow

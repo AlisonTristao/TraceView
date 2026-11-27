@@ -36,21 +36,12 @@ enum class ConnectionPhase {
 // BtpBackend exists). The transport type also picks BtpSession's framing
 // and profile.
 //
-// Reconnection is ambient rather than a one-shot action: connectTo()
-// records intent ("this device should be online at this target") separately
-// from whatever the transport's isConnected() currently reports, and a
-// timer keeps retrying open() while the two disagree -- covers both the
-// first connection attempt for a freshly configured device and silently
-// recovering from an unplug/replug. disconnectFrom() (or clearing the
-// target via connectTo()) is the only thing that turns the intent back off;
-// a transport error/drop does not.
-//
-// What the rest of the app sees (connectionStateChanged) is tracked
-// separately again, in m_reportedConnected, and the retry timer keeps
-// reconciling it against the transport even after a successful connect: a
-// transition the phase gate dropped (or one that raced a re-entrant
-// connectTo()/connectVia() from MainWindow::onDeviceUpdated) must not leave
-// a device painted offline while its link is actually up, or vice versa.
+// connectTo*() records the intent to be online; a timer retries open()
+// while intent and transport disagree (first connect and unplug/replug
+// alike). Only disconnectFrom() or an empty target clears the intent, never
+// a drop. The retry timer also reconciles m_reportedConnected (what
+// connectionStateChanged told the app) with the transport, so a dropped or
+// raced transition never leaves a device painted with the wrong state.
 class DeviceConnection : public QObject {
     Q_OBJECT
 
@@ -119,66 +110,28 @@ public:
         return m_transportAvailable;
     }
 
-    // Updates the connection target and marks intent "online" (unless
-    // `target` is empty, which instead means "not configured" -- clears
-    // intent and closes without ever attempting a connection). `target` is
-    // a COM port name for TransportType::Serial or a hidapi device path for
-    // TransportType::UsbHid (Device::portName/usbPath respectively --
-    // MainWindow picks the right one before calling this); `baudRate` is
-    // ignored for UsbHid. Safe to call again with different values while
-    // already connected/retrying: a changed target or baud closes the
-    // current connection (if any) and retries against the new target
-    // immediately.
+    // Serial (port name) or UsbHid (hidapi path; `baudRate` ignored): sets
+    // the target and the intent to be online. An empty target means not
+    // configured: clears the intent and closes. A changed target or baud
+    // reconnects at once.
     void connectTo(const QString& target, qint32 baudRate);
-    // The HubChannel counterpart of connectTo(): this device's target is the
-    // parent device that carries it plus the source_id of the robot behind
-    // that parent, which has no honest spelling as a (target, baudRate) pair.
-    // No-op on any other transport. A null parent or a zero peer means "not
-    // configured" and clears the intent, exactly as an empty target does for
-    // connectTo().
-    // `selfSourceId` is this child's own stable identity on the wire (see
-    // hubChannelSourceId() in devices/device.h); `peerSourceId` is the robot
-    // it addresses. Both are needed because a child is an endpoint, not just a
-    // reader: it originates commands, terminal input and manifest requests,
-    // and the hub routes the downstream direction by the child's own id.
-    // `endpointKey` is the derived channel-B key (deriveChannelKey() applied
-    // to Device::peerPassword by whoever calls this, since traceview_devices
-    // can't depend on traceview_protocol) -- empty means "hub, but no key
-    // configured yet", which every sealed send/receive on this connection
-    // then refuses rather than treat as channel A's "in the clear".
+    // HubChannel only: the target is the parent connection plus the robot's
+    // source_id. A null parent or zero peer means not configured.
+    // `selfSourceId` is the child's own stable id (hubChannelSourceId()), by
+    // which the hub routes replies; `endpointKey` is deriveChannelKey() of
+    // Device::peerPassword. Without a key every sealed send/receive is
+    // refused, never sent in the clear.
     void connectVia(DeviceConnection* parentConnection, quint32 selfSourceId, quint32 peerSourceId,
                     const QByteArray& endpointKey);
-    // The TCP counterpart of connectTo(): a host plus a numeric port has no
-    // honest spelling as the (target, baudRate) pair connectTo() shares
-    // between Serial and UsbHid, so -- for the same reason connectVia() is
-    // separate -- this is its own call. No-op if transportType is not
-    // TransportType::Tcp. An empty host or a zero port means "not
-    // configured", exactly as an empty target does for connectTo().
-    //
-    // `endpointKey` is the SAME derived channel-B key connectVia() takes
-    // (deriveChannelKey() applied to Device::peerPassword by the caller --
-    // one password per device now covers hub, TCP and, later, BLE; see
-    // BtpBackend::setDirectEndpointKey()'s own comment for why this is a
-    // distinct method from setHubEndpoint()/connectVia() rather than a
-    // reuse). Empty means "not configured yet", same convention as
-    // connectVia(): every sealed reply from the robot is dropped rather
-    // than forwarded unauthenticated, but this connection still comes up
-    // and accepts the robot's unsealed traffic (a direct session is not a
-    // hub child -- see setDirectEndpointKey()).
-    // `fallbackHost`: dialed when mDNS does not answer for a *.local host
-    // (Device::tcpFallbackHost).
+    // TCP only. An empty host or zero port means not configured.
+    // `endpointKey` as for connectVia(); without one, sealed replies are
+    // dropped but the link still comes up for unsealed traffic.
+    // `fallbackHost` is dialed when mDNS does not answer for a *.local host.
     void connectToTcp(const QString& host, quint16 port, const QByteArray& endpointKey,
                       const QString& fallbackHost = QString());
-    // The BLE counterpart of connectToTcp(): `address` is a platform BLE
-    // address (Device::bleAddress -- a discovery hint, not identity; see
-    // its own comment), and `endpointKey` is the SAME derived channel-B key
-    // connectToTcp()/connectVia() take (Device::peerPassword covers hub, TCP
-    // and BLE alike -- see BtpBackend::setDirectEndpointKey()). No-op if
-    // transportType is not TransportType::Ble, and a no-op built entirely
-    // without TRACEVIEW_ENABLE_BLE (no BleTransport exists in that
-    // configuration at all -- see the constructor's Ble case). Empty address
-    // means "not configured", same convention as connectToTcp()'s empty
-    // host.
+    // BLE only (and a no-op without TRACEVIEW_ENABLE_BLE). `address` is a
+    // discovery hint, not identity (Device::bleAddress); empty means not
+    // configured. `endpointKey` as for connectToTcp().
     void connectToBle(const QString& address, const QByteArray& endpointKey);
     // Marks intent "offline" and closes. Stops the retry timer -- unlike a
     // transport drop, this does not come back on its own.

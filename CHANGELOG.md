@@ -7,6 +7,16 @@ release flow.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Robots on TCP**: frames bigger than 4096 octets (a robot on TCP sends up
+  to 8192) were dropped, so a large catalog or data block never arrived.
+- **Large catalogs**: a robot catalog bigger than 4 KB, sent in fragments
+  (through the hub or over TCP), was never put together and the robot's
+  topics stayed empty.
+- **Hub children**: removing a device that talks through a hub, or moving it
+  to another hub, now tells the old hub to stop routing that robot to it.
+
 ## [5.1.1] - 2026-11-25
 
 ### Added
