@@ -24,8 +24,7 @@ struct TelemetryTopicRequest {
 // A dashboard widget that reads telemetry from topics it picks itself --
 // several of them, possibly on different devices -- rather than the single
 // (deviceId, sourceId, topicId) a chart, gauge or text board has.
-// MainWindow knows the built-in widget kinds by type, which a widget from an
-// optional module (docs/MODULES.md) cannot be, so such a widget implements
+// MainWindow knows the built-in kinds by type; any other widget implements
 // this next to DashboardWidget instead: MainWindow subscribes every topic in
 // topicRequests() on that device's Backend (re-reading it after every config
 // edit, undo/redo and binding re-resolution) and forwards the Backend's

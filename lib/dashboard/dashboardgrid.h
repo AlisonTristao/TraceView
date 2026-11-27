@@ -96,78 +96,40 @@ public:
         return m_editMode;
     }
 
-    // Which of the three screen-size layouts (see dashboarditem.h) is
-    // currently shown/editable. Switching clears selection/any in-progress
-    // drag (their candidates reference the outgoing breakpoint's geometry)
-    // and re-lays out every cell from the new breakpoint's own geometry.
-    // Large is the default -- existing/legacy dashboards look exactly as
-    // before until a developer customizes Small/Medium on their own.
+    // The screen-size layout shown and edited (Large by default). Switching
+    // clears the selection and any drag, then re-lays out every cell.
     void setBreakpoint(DashboardBreakpoint breakpoint);
     DashboardBreakpoint currentBreakpoint() const {
         return m_breakpoint;
     }
 
-    // Small/Medium only (Large's canvas always just matches the viewport,
-    // same as a notebook window being resized normally) -- each call grows/
-    // shrinks that breakpoint's canvas height by one step past the
-    // viewport's own height, so a developer can make as much vertical room
-    // as an arrangement actually needs instead of the canvas being capped
-    // to whatever fits on screen. Growing adds grid rows below; existing
-    // items keep their on-screen size (their y/height are in pages, see
-    // DashboardItem::Geometry). Shrinking stops at the lowest item's bottom
-    // edge. Off (canvas exactly matches the viewport,
-    // no scrollbar) until the first growCanvasHeight() call; shrinking back
-    // past that same first step resets it to that same off state. Persisted
-    // per project/workspace (see toJson()/fromJson()) since it's part of
-    // how that breakpoint's arrangement was built, not a one-off preview
-    // setting -- MainWindow's QScrollArea shows a scrollbar whenever this
-    // makes contentSize() taller than the viewport.
+    // Small/Medium only: grows or shrinks the canvas by one step past the
+    // viewport height, adding rows below (items keep their size: y/height
+    // are in pages). Shrinking stops at the lowest item; back to the start
+    // it is off again. Saved per workspace.
     void growCanvasHeight();
     void shrinkCanvasHeight();
-    // Current multiplier for `breakpoint` (0.0 = off/unused, otherwise how
-    // many multiples of the device viewport's own height growCanvasHeight()
-    // has grown it to) -- read by MainWindow to size DevicePreviewFrame's
-    // device rect (see MainWindow::applyBreakpointViewport()), since the
-    // grid no longer computes that pixel height itself (see contentSize()).
+    // 0 = off, else the canvas height in viewport heights. MainWindow sizes
+    // DevicePreviewFrame from it.
     double canvasHeightMultiplier(DashboardBreakpoint breakpoint) const {
         return m_canvasHeightMultiplier[size_t(breakpoint)];
     }
 
-    // Live connection state for one device (see core/deviceconnection.h),
-    // pushed by MainWindow whenever a DeviceConnection's own
-    // connectionStateChanged() fires. Drives the header status dot (see
-    // DashboardCell::setConnected()) of every cell whose widget is currently
-    // configured for that device (config()["deviceId"]) -- not a single
-    // global flag anymore now that more than one device can be connected at
-    // once. Applied to existing matching cells immediately, remembered for
-    // any cell created or reconfigured afterward (see createCell()/
-    // applySetConfig()).
+    // A device's connection state, for the header dot of every cell bound
+    // to it; remembered for cells created or reconfigured later.
     void setDeviceConnected(const QString& deviceId, bool connected);
 
-    // Maps one item config's telemetry binding onto what its device
-    // currently reports -- names to ids, and names filled in from ids for a
-    // binding saved before names existed (see dashboard/bindingresolver.h).
-    // Once set, every config entering the grid goes through it: a load
-    // (fromJson()), an insert/paste, and every config edit including its
-    // undo/redo -- so the stored config, what the widget is given and what
-    // toJson() saves always agree. MainWindow installs one that looks up the
-    // config's "deviceId"; without one (tests, by default) configs are kept
-    // exactly as given.
+    // Maps a config's binding onto what its device reports
+    // (dashboard/bindingresolver.h). Every config entering the grid goes
+    // through it (load, insert, edits, undo/redo). Unset, configs are kept
+    // as given.
     using BindingResolver = std::function<QJsonObject(const QJsonObject&)>;
     void setBindingResolver(BindingResolver resolver);
-    // Runs the resolver again over every item -- for when a device's catalog
-    // changed (it connected, or announced a new manifest revision). Not an
-    // edit: nothing goes on the undo stack, since it records where the
-    // binding's names live now rather than anything the user changed.
-    // Widgets whose config changed get it re-applied; returns whether any did.
+    // Re-runs the resolver after a catalog changed. Not an edit (no undo).
+    // Returns whether any config changed.
     bool resolveBindings();
 
-    // Replaces the current selection with just `itemId` (or clears it, for
-    // an empty string) -- expanded to the item's whole group if it belongs
-    // to one (see expandGroups()). Kept as a single-item Replace call with
-    // this exact signature since it's connected via &DashboardGrid::selectItem
-    // pointer syntax elsewhere; see toggleItemSelection()/selectItems() for
-    // the multi-select entry points.
+    // Selects just `itemId` (and its group); empty clears.
     void selectItem(const QString& itemId);  // empty string clears selection
     // Ctrl-click entry point: adds/removes itemId (or its whole group, if
     // grouped) to/from the current selection as one unit.
@@ -315,20 +277,11 @@ public:
     QJsonObject toJson() const;
     void fromJson(const QJsonObject& object);
 
-    // One entry per item with a non-empty key, mapping that key to its
-    // content widget (see DashboardCell::content()). Used by
-    // SerialDataRouter (lib/core/serialdatarouter.h) to route decoded frames
-    // by <id> -- rebuild after every itemsChanged() rather than caching,
-    // since keys/widgets can change underneath.
+    // Key -> content widget, for every item with a non-empty key.
     QMap<QString, DashboardWidget*> keyedWidgets() const;
 
-    // The live config of whichever item currently wraps `widget` (a chart/
-    // gauge/control/terminal instance), or an empty object if `widget` isn't
-    // a content widget on this grid right now. Looked up live (scans m_cells)
-    // rather than cached, since a config edit doesn't otherwise notify
-    // per-widget listeners -- used by MainWindow/SerialWidgetBridge to
-    // resolve which device a widget currently targets at send/subscribe
-    // time, without either needing their own id bookkeeping.
+    // The live config of the item wrapping `widget`, or empty. Looked up,
+    // not cached.
     QJsonObject configForWidget(DashboardWidget* widget) const;
 
     // Every item's id/display name, back-to-front (index 0 is the bottom of
@@ -349,23 +302,14 @@ signals:
     // widget), or a full project load. Move/resize/rename/config edits don't
     // touch this and don't emit it.
     void itemsChanged();
-    // Fires exactly once per widget instance, right after createCell()
-    // constructs it (fresh insert, project load, or a type change swapping
-    // in a new instance -- see createCell()). Unlike itemsChanged(), this
-    // isn't about the key index; it's a one-shot construction hook for
-    // things that need to attach to a widget once and never re-scan the
-    // grid (e.g. SerialWidgetBridge wiring a control's output to
-    // SerialManager -- BACKEND_TODO.txt Task 9/10).
+    // Once per widget instance, right after it is built, for whatever must
+    // attach to it once (e.g. SerialWidgetBridge).
     void widgetCreated(DashboardWidget* widget);
     // A widget's header clear button was clicked (DashboardCell::
     // chartDataCleared) -- MainWindow drops the retained history of the
     // fields it plots too, or it would come back on the next rebuild.
     void widgetDataCleared(DashboardWidget* widget);
-    // Fires from setDeviceConnected() only when the remembered state for
-    // `deviceId` actually flips. SerialWidgetBridge forwards it to the
-    // multi-tab serial monitors so each tab's connection dot stays live --
-    // the per-cell header dot is handled inline in setDeviceConnected().
-    void deviceConnectionStateChanged(const QString& deviceId, bool connected);
+
     // Fires whenever the active breakpoint changes -- via setBreakpoint()
     // directly, or a fromJson() load applying whatever breakpoint that
     // project last saved. MainWindow uses this to keep the screen-size
@@ -432,12 +376,8 @@ private:
     // which direction (redo/undo) to call these with.
     void applyInsertItem(const DashboardItem& item);
     void applyRemoveItemById(const QString& itemId);
-    // `breakpoint` targets whichever layout the move/resize was actually
-    // made in (see MoveWidgetsCommand's own comment) -- not necessarily
-    // currentBreakpoint(), if a later undo/redo lands after the grid has
-    // since been switched to preview a different one. Only re-lays out the
-    // affected cell(s) when it matches currentBreakpoint(); otherwise the
-    // change is to geometry nothing on screen currently reflects anyway.
+    // `breakpoint` is the layout the change was made in; cells re-lay out
+    // only when it is the current one.
     void applyMove(const QString& itemId, const QPointF& position, DashboardBreakpoint breakpoint);
     // geometry.x()/y()/width()/height() are all fractions (0.0-1.0) of the
     // canvas, matching DashboardItem — a QRectF here since edge/corner
@@ -452,11 +392,8 @@ private:
     void applyZOrder(const QString& itemId, int index);
     void applySetGroup(const QString& itemId, const QString& groupId);
 
-    // Replays m_items' order onto the live cells' Qt stacking order
-    // (cell->raise() in back-to-front sequence) -- the single place that
-    // keeps what's on screen matching the persisted layer order, used both
-    // after a z-order mutation and to restore it once a temporary
-    // selection-driven raise (see applySelection()) ends.
+    // Applies m_items' order to the cells' stacking: after a z-order change
+    // and after a selection raise ends.
     void restackCells();
 
     // Custom name if set, otherwise the type's registered display name.
@@ -478,11 +415,7 @@ private:
     // to accept/reject an interactive drag or resize.
     bool isPlacementValid(const DashboardItem& candidate, const QString& excludeId) const;
     bool isPlacementValidIn(const DashboardItem& candidate, DashboardBreakpoint breakpoint) const;
-    // isPlacementValid() plus "doesn't overlap any other item" -- used only
-    // to find a genuinely empty spot for a brand-new or pasted item (nicer
-    // default than dropping it right on top of something when there's free
-    // space available); falls back to a spot that may overlap when there
-    // isn't, same as before.
+    // Valid and overlapping nothing: for placing a new or pasted item.
     bool isPlacementFree(const DashboardItem& candidate, const QString& excludeId,
                          DashboardBreakpoint breakpoint) const;
     DashboardItem* itemById(const QString& itemId);
@@ -491,11 +424,8 @@ private:
 
     DashboardCell* createCell(const DashboardItem& item);
 
-    // If any id in `ids` belongs to a (non-empty) group, expands the result
-    // to include every item sharing that group -- the single place the
-    // "a group always acts as one rigid unit" rule is enforced, used by
-    // every selection entry point (selectItem/toggleItemSelection/
-    // selectItems).
+    // Adds every member of each group in `ids`: the one place "a group acts
+    // as one unit" is enforced.
     QSet<QString> expandGroups(const QSet<QString>& ids) const;
     // Core selection mutator: diffs `target` against m_selectedItemIds,
     // updates each affected cell's selected/resizable state, restacks/raises
@@ -526,10 +456,7 @@ private:
     // setBreakpoint(). Large by default, matching the geometry every
     // existing/legacy dashboard already has.
     DashboardBreakpoint m_breakpoint = DashboardBreakpoint::Large;
-    // Per-breakpoint canvas height multiplier -- see growCanvasHeight().
-    // Indexed by DashboardBreakpoint; zero-initialized, so an untouched
-    // entry (0.0) means "off" -- same meaning the old QHash's missing-entry
-    // default carried.
+    // Per breakpoint, see growCanvasHeight(); 0.0 = off.
     std::array<double, kDashboardBreakpointCount> m_canvasHeightMultiplier{};
     // See setGridPrecision().
     int m_gridPrecision = 1;
@@ -546,12 +473,8 @@ private:
 
     std::optional<DragOp> m_drag;
 
-    // Rubber-band select-by-dragging-over-empty-canvas gesture (see
-    // mousePressEvent()/mouseMoveEvent()/mouseReleaseEvent()). m_rubberBand
-    // is only actually created once the drag exceeds
-    // QApplication::startDragDistance() -- a press that never moves that far
-    // is treated as a plain click (clears the selection), same as before
-    // this feature existed.
+    // Rubber-band selection over empty canvas, created only past
+    // startDragDistance() (a shorter press is a click).
     QRubberBand* m_rubberBand = nullptr;
     QPoint m_rubberBandOrigin;
     bool m_rubberBandAdditive = false;

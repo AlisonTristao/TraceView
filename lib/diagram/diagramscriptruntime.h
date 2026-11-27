@@ -15,28 +15,14 @@ class QTimer;
 
 namespace traceview {
 
-// One device's live script engine. Owns a QJSEngine holding whatever the
-// script last set (top-level `function onTelemetry(sample) {...}` / `function
-// onTerminal(text) {...}` / `function onConnectionChange(connected) {...}` /
-// `function onStatus(text, severity) {...}` / `function onDeviceInfo(info)
-// {...}` declarations become properties of its global object, same as any JS
-// global scope) and exposes itself to that script as the `device` object --
-// log()/sendCommand()/sendTerminal()/setInterval()/clearInterval()/
-// setTimeout()/clearTimeout() are Q_INVOKABLE so QJSEngine can call them
-// directly.
+// One device's JavaScript engine. The script defines onTelemetry(sample),
+// onTerminal(text), onConnectionChange(connected), onStatus(text, severity)
+// and onDeviceInfo(info); it calls back through the `device` object
+// (log, sendCommand, sendTerminal, setInterval/setTimeout and their clears).
 //
-// One instance per Device, created by MainWindow::onDeviceAdded() alongside
-// its DeviceConnection and kept for that device's whole lifetime -- not tied
-// to any UI surface being open. MainWindow feeds handleTelemetry()/
-// handleTerminal()/handleConnectionChange()/handleStatus()/handleDeviceInfo()
-// from that device's Backend/DeviceConnection regardless of whether the
-// script editor (DiagramBlockConfigDialog, opened via the script icon on
-// that device's DeviceCard) is currently on screen -- the dialog just gives
-// the operator a window into what's already running (pre-fills from
-// recentLog(), then attaches to logMessage()/errorOccurred() while open, so
-// reopening shows what happened while it was closed too) plus the editor
-// that calls setScript(). DiagramPage (diagrampage.h) also uses this class,
-// for the shelved canvas-based entry point -- see that file's own note.
+// One per Device, created with its DeviceConnection by MainWindow, which
+// feeds the handle*() calls whether or not the editor
+// (DiagramBlockConfigDialog) is open.
 class DiagramScriptRuntime : public QObject {
     Q_OBJECT
 
@@ -61,23 +47,16 @@ public:
     // Calls the script's onConnectionChange(connected) function, if it
     // defined one -- mirrors DeviceConnection::connectionStateChanged.
     void handleConnectionChange(bool connected);
-    // Calls the script's onStatus(text, severity) function, if it defined
-    // one -- mirrors Backend::statusMessage (session established/failed, a
-    // subscription rate-limited/rejected, a sendCommand() result -- anything
-    // that ends up in the status bar for this device). `severity` is handed
-    // over as one of the lowercase strings statusSeverityKey() returns
-    // ("info"/"success"/"warning"/"error"), not the C++ enum.
+    // onStatus(text, severity) for this device's status messages; severity
+    // as "info"/"success"/"warning"/"error".
     void handleStatus(const QString& text, traceview::StatusSeverity severity);
     // Calls the script's onDeviceInfo(info) function, if it defined one --
     // mirrors DeviceConnection::deviceInfoReported. `info` is handed over as
     // an array of {key, label, value} objects, one per DeviceInfoRecord.
     void handleDeviceInfo(const QVector<traceview::DeviceInfoRecord>& info);
 
-    // The last kMaxLogHistory lines this runtime has logged (device.log()
-    // calls and errorOccurred() messages, oldest first) -- survives a
-    // DiagramBlockConfigDialog being closed and reopened, though not the
-    // block itself being removed or the app restarting (never persisted to
-    // .tvproj: this is a live diagnostics trail, not configuration).
+    // The last kMaxLogHistory log and error lines, oldest first. In memory
+    // only.
     QStringList recentLog() const {
         return m_logHistory;
     }
@@ -88,11 +67,8 @@ public:
     Q_INVOKABLE void sendCommand(const QString& text);
     // device.sendTerminal(text) -- relayed outward as sendTerminalRequested().
     Q_INVOKABLE void sendTerminal(const QString& text);
-    // device.setInterval(fn, ms) -- calls `fn` every `ms` milliseconds until
-    // cancelled. Returns 0 (and starts nothing) if `fn` isn't callable or
-    // `ms` is negative. Every live interval is stopped when the script is
-    // replaced (setScript()) or this runtime is destroyed -- a script never
-    // needs its own cleanup for this.
+    // Returns 0 if `fn` is not callable or `ms` < 0. Every timer stops when
+    // the script is replaced or the runtime destroyed.
     Q_INVOKABLE int setInterval(const QJSValue& callback, int intervalMs);
     // device.clearInterval(id) -- no-op for an unknown or already-fired id.
     Q_INVOKABLE void clearInterval(int id);

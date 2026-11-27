@@ -9,13 +9,9 @@ class QVBoxLayout;
 
 namespace traceview {
 
-// Settings for SerialMonitorWidget (see widgets/serialmonitorwidget.h): the
-// ordered list of tabs, one row per tab, each naming the device that tab's
-// TERMINAL_IN/TERMINAL_OUT traffic is routed to. Persisted as
-// { "tabs": [ { "deviceId": ... }, ... ] }; a pre-tabs config (a bare
-// "deviceId", or none) is read as a single tab. Same dynamic-row shape as
-// ChartConfigEditor's series table -- every add/remove/reorder/pick emits
-// configChanged() and the new value is fetched via config().
+// Settings for SerialMonitorWidget: its tabs, each a device its terminal
+// talks to, as { "tabs": [ { "deviceId": ... } ] }. A bare "deviceId" is
+// one tab.
 class SerialMonitorConfigEditor : public WidgetConfigEditor {
     Q_OBJECT
 

@@ -13,11 +13,8 @@ namespace traceview {
 // platforms -- and on macOS/iOS touching CoreBluetooth before the user has
 // answered is what the OS itself refuses.
 //
-// Desktop Linux/Windows have no Bluetooth permission to ask for: Qt reports
-// Granted there and `onResult(true)` runs synchronously, before this
-// returns, which is exactly the behavior BleDiscoveryService/BleTransport had
-// before this existed. On Qt < 6.5 (no QPermission API -- Ubuntu 22.04's Qt
-// 6.2, which the AppImage is built against) the same synchronous `true`.
+// Linux/Windows desktop, and Qt < 6.5 (the AppImage's 6.2, no QPermission):
+// `onResult(true)` runs synchronously, before this returns.
 //
 // While a prompt is up, further calls (DeviceConnection's reconnect timer
 // re-opening a BleTransport, a second scan) join that one prompt instead of

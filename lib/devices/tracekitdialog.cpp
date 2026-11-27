@@ -129,9 +129,6 @@ void TraceKitDialog::resizeEvent(QResizeEvent* event) {
     m_nav->setCompact(width() <= kCompactLayoutMaxWidth);
 }
 
-void TraceKitDialog::showPage(int index) {
-    if (index >= 0 && index < m_nav->count()) m_nav->setCurrentRow(index);
-}
 
 void TraceKitDialog::sizeActionButtons() {
     // Same rule as the Firmware page's buttons: one size, the longest text's.

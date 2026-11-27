@@ -12,11 +12,7 @@
 namespace traceview {
 
 namespace {
-// Same header scale as DashboardCell (see kHeaderHeight/kIconSize/
-// kIconMargin/kStatusDotSize in dashboard/dashboardcell.cpp) -- kept as a
-// separate copy here (DeviceCard doesn't depend on the dashboard library)
-// rather than shared constants, but deliberately the same numbers so the two
-// card kinds read as one visual family.
+// Same numbers as DashboardCell's header (no dashboard dependency here).
 constexpr int kHeaderHeight = 24;
 constexpr int kIconSize = 14;
 constexpr int kIconMargin = 6;
@@ -61,11 +57,7 @@ void drawSignalBars(QPainter& painter, const QRect& r, int level, const QColor& 
     painter.restore();
 }
 
-// Chip/plug glyph for CommType::Btp -- a rounded body with pin legs on each
-// side, same "draw it, don't fake it" live-QPainter approach as
-// dashboard/dashboardcell.cpp's drawTypeIcon(). Switches on CommType (rather
-// than a string id) so adding a new protocol without a case here is a
-// compile warning, not a silent blank icon.
+// Chip glyph for CommType::Btp. A switch, so a new CommType warns here.
 void drawCommTypeIcon(QPainter& painter, const QRect& r, CommType type, const QColor& color) {
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
@@ -93,10 +85,7 @@ void drawCommTypeIcon(QPainter& painter, const QRect& r, CommType type, const QC
     painter.restore();
 }
 
-// Settings gear glyph -- deliberately a fresh copy of DashboardCell's
-// drawGearIcon() rather than a shared function: that one lives in
-// dashboardcell.cpp's anonymous namespace (private to that TU), and this
-// widget isn't meant to depend on the dashboard library at all.
+// A copy of DashboardCell's gear (no dashboard dependency here).
 void drawGearIcon(QPainter& painter, const QRect& r, const QColor& color) {
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
@@ -257,10 +246,8 @@ void DeviceCard::paintEvent(QPaintEvent*) {
     drawCommTypeIcon(painter, iconRect, m_device.commType, headerFg);
     textRect.setLeft(iconRect.right() + kIconMargin);
 
-    // Connection dot -- three states, not two (topico 35 D.2): red offline,
-    // amber "port open but no BTP session" (the "connected and mute" case),
-    // green live. Also the click target for connectToggleRequested() (see
-    // mousePressEvent()).
+    // Connection dot: red offline, amber no session yet, green live. Also
+    // the connectToggleRequested() click target.
     const DeviceLinkState linkState = deviceLinkState(m_device);
     // In recovery: up but out of the app -- amber, not the plain-offline red.
     const bool inRecovery =
@@ -286,14 +273,8 @@ void DeviceCard::paintEvent(QPaintEvent*) {
     drawScriptIcon(painter, scriptButtonRect(), headerFg);
     drawGearIcon(painter, gearButtonRect(), headerFg);
 
-    // Signal strength: only a hub child (dongle<->robot ESP-NOW link) has
-    // one, and only once the robot is confirmed online -- an offline/unknown
-    // peer's last RSSI is stale and would read as a live number it isn't.
-    // Bars are the at-a-glance read (a raw dBm number means little without
-    // context); the dBm text stays alongside for anyone who wants the exact
-    // value. Weak signal (1-2 bars) colors both red.
-    // Judged by the link in use -- a device with several connections may be
-    // reached through a hub right now even if its main link is TCP.
+    // Signal: hub child links only, once the robot is confirmed online (an
+    // old RSSI would mislead). 1-2 bars are red. Judged by the link in use.
     const Device inUse = effectiveDevice(m_device);
     const bool showSignal = inUse.transportType == TransportType::HubChannel &&
                             m_device.peerPresenceKnown && m_device.peerOnline;
@@ -334,19 +315,7 @@ void DeviceCard::paintEvent(QPaintEvent*) {
         painter.drawText(signalTextRect, Qt::AlignVCenter | Qt::AlignRight, signalText);
     }
 
-    // Body: the device's reported info, then (if the device has ever
-    // completed a handshake) the BTP version/ID it last reported -- see
-    // Device::btpVersion/btpId. Previously that pair only showed up behind
-    // the gear, in DeviceConfigDialog's "Reported by device" section;
-    // surfaced here too so it's visible without opening that dialog.
-    //
-    // This used to also start with a comm-type label line above the
-    // description -- but with only CommType::Btp existing, that line and the
-    // reported line below both just printed the bare word "BTP" with nothing
-    // distinguishing the two. Dropped the label line entirely (and with it
-    // device.h's commTypeLabel() helper, which had no other caller) and
-    // reworded the reported line to lead with "v"/"ID" instead of repeating
-    // "BTP".
+    // Body: the reported info, then the reported BTP version/ID if any.
     const QRect body =
         rect().adjusted(kBodyMargin, kHeaderHeight + kBodyMargin, -kBodyMargin, -kBodyMargin);
     QFont bodyFont = painter.font();
@@ -360,7 +329,7 @@ void DeviceCard::paintEvent(QPaintEvent*) {
             : (m_device.btpId.isEmpty()
                    ? tr("v%1").arg(m_device.btpVersion)
                    : tr("v%1 \xC2\xB7 ID %2").arg(m_device.btpVersion, m_device.btpId));
-    // Name the amber state in words, not just a dot colour (topico 35 D.2).
+    // Name the amber state in words, not just a dot colour.
     if (inRecovery) {
         reportedLine = tr("in recovery mode at %1").arg(m_device.recoveryAddress);
     } else if (linkState == DeviceLinkState::KeyRejected) {
@@ -422,14 +391,7 @@ void DeviceCard::paintEvent(QPaintEvent*) {
             bodyMetrics.elidedText(reportedLine, Qt::ElideRight, reportedRect.width()));
     }
 
-    // Selection border -- same palette.accent convention as DashboardCell's
-    // selected state, minus the color-blend animation (this card's selection
-    // never competes with a drag-invalid state the way a dashboard cell's
-    // does, so a flat border is enough). Drawn last, on top of everything
-    // else: drawing it earlier (right after the base outline) left it
-    // partially overpainted by the header's fillRect() in the top strip,
-    // showing up as a notch where the border looked thinner across the
-    // header than below it.
+    // Selection border, drawn last so the header fill does not notch it.
     if (m_selected) {
         painter.setPen(QPen(palette.accent, kFrameSelectionWidth));
         painter.setBrush(Qt::NoBrush);

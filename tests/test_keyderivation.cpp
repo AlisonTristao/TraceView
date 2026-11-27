@@ -4,10 +4,8 @@
 
 using namespace traceview;
 
-// The acceptance criterion of the key-provisioning topico, and the reason it
-// is written as a test rather than checked by hand: three separate
-// implementations of one derivation contract have to produce identical
-// octets, and the failure mode of a near-miss is invisible from here.
+// Three implementations of one derivation contract must produce identical
+// octets, and a near-miss is invisible from here.
 //
 // A password that derives ALMOST the right key does not fail here. It fails
 // two repositories away, at a robot, as a tag that will not verify -- which

@@ -10,8 +10,7 @@
 
 using namespace traceview;
 
-// Topico 28, desktop side: a child device stops being a reader of somebody
-// else's link and becomes an ENDPOINT. It originates its own traffic, and
+// A hub child is an endpoint: it originates its own traffic, and
 // every piece of it has to be addressed to its own robot -- not to the hub the
 // frames happen to travel through, and not to nobody.
 //
@@ -139,14 +138,11 @@ private slots:
     void hubCacheMANIFESTDATAOverEspNowCeilingStillFillsTheChildsCatalog();
 };
 
-// plano 36: the catalog of a keyed hub child stayed empty because of three
-// bugs in series -- the dongle stamped its cache response with its own
-// source_id (never routed to the child), the child dropped it as an unsealed
-// downgrade, and the child's BtpSession decoded it under the 250-octet EspNow
-// ceiling even though a real 2-topic manifest is ~316. This exercises the
-// TraceView half: an unsealed CONTROL/MANIFEST_DATA from the robot's
-// source_id, larger than kEspNowMaxFrameSize, must reach the catalog AND
-// surface the robot's identity (a child has no HELLO_RESULT).
+// Regression: a keyed hub child's catalog stayed empty (unsealed hub cache
+// answer dropped as a downgrade, and decoded under the 250-octet EspNow
+// ceiling though a 2-topic manifest is ~316). An unsealed MANIFEST_DATA from
+// the robot's source_id, larger than kEspNowMaxFrameSize, must reach the
+// catalog and give the robot's identity (a child has no HELLO_RESULT).
 void TestHubEndpoint::hubCacheMANIFESTDATAOverEspNowCeilingStillFillsTheChildsCatalog() {
     const quint32 childId = hubChannelSourceId(QStringLiteral("child-catalog"));
     BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport);
@@ -177,7 +173,7 @@ void TestHubEndpoint::hubCacheMANIFESTDATAOverEspNowCeilingStillFillsTheChildsCa
 
 // A paste bigger than the dongle's negotiated logical payload (2048 today)
 // would, as one frame, be silently truncated into the server-side pty -- the
-// dongle does not reassemble serial fragments (topico 35 D.1). sendTerminalIn
+// dongle does not reassemble serial fragments. sendTerminalIn
 // must hand it over in chunks each side accepts whole, with every byte
 // preserved and in order.
 void TestHubEndpoint::largeTerminalPasteIsSplitIntoAcceptableFrames() {
@@ -257,9 +253,9 @@ void TestHubEndpoint::childAsksItsOwnRobotForAManifestNotAnEnumeration() {
 // TERMINAL_IN has no target field anywhere in its payload, which is precisely
 // why the hub needs a bind table: the only thing identifying where it should
 // go is the child's own source_id in the header. So that field has to be the
-// stable identity, not the random console one. And, since topico 19bis, a
-// child's terminal talks end to end with the robot: TERMINAL_IN is sealed with
-// the channel-B key exactly like a COMMAND_REQUEST.
+// stable identity, not the random console one. A child's terminal talks end
+// to end with the robot: TERMINAL_IN is sealed with the channel-B key exactly
+// like a COMMAND_REQUEST.
 void TestHubEndpoint::childTerminalInputIsSealedAndCarriesTheChildsOwnStableIdentity() {
     const quint32 childId = hubChannelSourceId(QStringLiteral("child-2"));
     BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport);

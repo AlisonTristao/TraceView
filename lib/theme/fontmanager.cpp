@@ -78,11 +78,8 @@ void FontManager::applyCurrentFont() {
     if (auto* app = qApp) {
         app->setFont(fontForOption(m_baseFont, currentFont()));
 
-        // QApplication::setFont() alone doesn't repolish widgets that were
-        // already styled by the app-wide QSS (see ThemeManager) -- their
-        // font only catches up on the next style recalculation, which is
-        // why menus otherwise stayed on the old font until restart.
-        // Re-setting the same style sheet forces that recalculation now.
+        // setFont() does not repolish widgets styled by the app QSS;
+        // re-setting the sheet does.
         app->setStyleSheet(app->styleSheet());
     }
     emit fontChanged(currentFont());

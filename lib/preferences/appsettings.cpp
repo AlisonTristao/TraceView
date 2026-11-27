@@ -340,7 +340,6 @@ void AppSettings::setNotificationAutoDeleteSeconds(int seconds) {
 
 void AppSettings::setUpdateAutoCheckEnabled(bool enabled) {
     store(kUpdateAutoCheckEnabledKey, enabled);
-    emit updatePreferencesChanged();
 }
 
 void AppSettings::setUpdateLastCheckEpochMs(qint64 epochMs) {

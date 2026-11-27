@@ -9,13 +9,8 @@ class QVBoxLayout;
 
 namespace traceview {
 
-// Settings for RobotLogWidget (see widgets/robotlogwidget.h): the ordered
-// list of tabs, one row per tab, each naming the device whose LOG channel
-// that tab shows. Persisted as { "tabs": [ { "deviceId": ... }, ... ] }; a
-// pre-tabs config (a bare "deviceId", or none) is read as a single tab.
-// Same dynamic-row shape as SerialMonitorConfigEditor -- every add/remove/
-// reorder/pick emits configChanged() and the new value is fetched via
-// config().
+// Settings for RobotLogWidget: its tabs, each a device whose LOG it shows,
+// as { "tabs": [ { "deviceId": ... } ] }. A bare "deviceId" is one tab.
 class RobotLogConfigEditor : public WidgetConfigEditor {
     Q_OBJECT
 

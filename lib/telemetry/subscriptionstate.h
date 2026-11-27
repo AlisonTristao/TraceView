@@ -4,13 +4,8 @@
 
 namespace traceview {
 
-// What a Backend currently believes about one subscribed topic. Exposed so
-// the UI can show the *effective* rate the source granted instead of the
-// rate a widget asked for. Generic value type -- moved out of
-// protocol/subscriptionmanager.h so dashboard/backend code can use it
-// without depending on traceview_protocol (and, transitively, BTP); a
-// non-BTP Backend implementation returns these from its own
-// subscriptions()/topicStatuses().
+// One subscribed topic, so the UI can show the rate the source granted
+// rather than the one requested.
 struct TopicSubscriptionState {
     quint32 sourceId = 0;
     quint16 topicId = 0;

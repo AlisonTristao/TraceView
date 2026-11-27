@@ -18,14 +18,8 @@
 namespace traceview {
 
 namespace {
-// String ids are what's persisted in the config JSON — stable across
-// re-orderings of the combo items; kVariantLabels is just the display text
-// at the matching index (see ChartConfigEditor's kStyleIds for the same
-// convention).
-//
-// These lists are file-scope statics, not members of a QObject, so tr()
-// isn't available here; use QCoreApplication::translate() with a shared
-// context instead (same idiom as ThemePalette in palettes.cpp).
+// Persisted ids; kVariantLabels holds the display text at the same index,
+// through QCoreApplication::translate() (no tr() at file scope).
 const QStringList kVariantIds = {"default", "success", "warning", "danger"};
 const QStringList kVariantLabels = {
     QCoreApplication::translate("ControlConfigEditor", "Default"),

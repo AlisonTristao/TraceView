@@ -65,28 +65,13 @@ BtpSessionAxes toBtpSessionAxes(TransportType type) {
         case TransportType::HubChannel:
             return {BtpSession::Framing::PreFramed, btp::kEspNowTransport};
         case TransportType::Tcp:
-            // btp::kTcpTransport already exists in the BTP library (added
-            // alongside the TCP contract -- see TAREFAS_TCP_BLE_ANDROID.txt
-            // T03), but this repo's FetchContent still pins tag v2.45.0
-            // (root CMakeLists.txt), which predates it. Standing in with the
-            // Serial profile until that pin moves is deliberate: it
-            // under-provisions TCP's intended frame budget (4056 vs 8152
-            // octets) rather than referencing a symbol this build doesn't
-            // have. Revisit once the BTP dependency is bumped.
+            // Serial profile, not btp::kTcpTransport (8152-octet frames):
+            // BtpSession's COBS decoder is fixed to the Serial ceiling (see
+            // btpsession.h), so a bigger profile needs that decoder resized.
             return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
         case TransportType::Ble:
-            // Same reasoning and same placeholder as Tcp just above: rule
-            // 19 of TAREFAS_TCP_BLE_ANDROID.txt mandates COBS on BLE too
-            // (fragmentation-and-transports.md section 8), and
-            // BleTransport (T28-T30) forwards raw GATT notification bytes
-            // exactly as TcpTransport forwards raw socket bytes -- neither
-            // transport bounds a frame itself, so BtpSession's own
-            // CobsStream decoder has to. btp::kBleTransport now exists for
-            // real (T34, added to the BTP library alongside bally_OS's own
-            // BLE work), but this repo still pins the v2.45.0 tag (root
-            // CMakeLists.txt), which predates it -- same kSerialTransport
-            // stand-in TCP uses meanwhile, revisit together with Tcp's case
-            // once the BTP dependency is bumped.
+            // COBS on BLE too (fragmentation-and-transports.md section 8):
+            // neither transport bounds a frame. Serial profile, as for TCP.
             return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
     }
     return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
@@ -198,16 +183,11 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
         }
     }
 
-    // Same wiring MainWindow::MainWindow() used to do once for the whole
-    // app -- see core/mainwindow.cpp before the multi-device refactor. All
-    // four connections are against the common Transport base (transport.h)
-    // now, so this is identical regardless of which concrete transport
-    // `transportType` picked above.
+    // Against the Transport base, the same for every transport.
     connect(m_transport, &Transport::dataReceived, m_backend, &Backend::feedBytes);
     connect(m_backend, &Backend::bytesToWrite, this, [this](const QByteArray& data) {
         if (!m_transport->write(data)) {
             const QString reason = tr("transport rejected %1 bytes").arg(data.size());
-            emit writeRejected(reason);
             m_backend->onTransportWriteRejected(reason);
         }
     });
@@ -378,12 +358,8 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedHost.isEmpty() && port != 0;
 
-    // Told before the link can come up, same reasoning as connectVia()'s own
-    // setHubEndpoint() call: a sealed reply from the robot could in principle
-    // arrive as early as the first bytes after connect. Unlike connectVia(),
-    // this never touches this backend's identity or its outbound sealing --
-    // see BtpBackend::setDirectEndpointKey()'s own comment for why a direct
-    // TCP session must not become a hub child.
+    // Before the link comes up: a sealed reply may arrive with the first
+    // bytes. Not setHubEndpoint() (see BtpBackend::setDirectEndpointKey()).
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
         btpBackend->setDirectEndpointKey(endpointKey);
     }
@@ -437,11 +413,7 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedAddress.isEmpty();
 
-    // Same reasoning as connectToTcp()'s own call: told before the link can
-    // come up, since a sealed reply from the robot could arrive as early as
-    // the first notification after HELLO. A direct BLE session is not a hub
-    // child either, for the same reason a direct TCP session isn't -- see
-    // BtpBackend::setDirectEndpointKey()'s own comment.
+    // As in connectToTcp().
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
         btpBackend->setDirectEndpointKey(endpointKey);
     }

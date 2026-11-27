@@ -249,11 +249,8 @@ QHash<QString, QHostAddress> parseAAnswers(const QByteArray& message) {
             break;
 
         if (type == 1 && rdlength == 4) {  // A record
-            // quint32(quint8(...)), not a bare quint8: an octet promotes to
-            // int, and shifting a value >= 128 left by 24 overflows a signed
-            // int -- which is every address in 128.0.0.0/1, so every ordinary
-            // 192.168.x.x lease. Same idiom the rest of this codebase already
-            // uses to widen before shifting (btphandshake.cpp, clocksync.cpp).
+            // Widen to quint32 before shifting: an octet >= 128 shifted by 24
+            // as int overflows (every 192.168.x.x address).
             const quint32 ip = (quint32(quint8(message.at(offset))) << 24) |
                                (quint32(quint8(message.at(offset + 1))) << 16) |
                                (quint32(quint8(message.at(offset + 2))) << 8) |
@@ -283,10 +280,7 @@ void MdnsResolver::ensureSocket() {
         return;
 
     m_socket = new QUdpSocket(this);
-    // ShareAddress+ReuseAddressHint: a real OS mDNS responder (Bonjour, or
-    // another instance of this app) may already be bound to 5353 -- this is
-    // meant to coexist with one, not fight it for the port, same as every
-    // other mDNS query tool.
+    // Share port 5353 with an OS responder or another instance.
     m_socket->bind(QHostAddress::AnyIPv4, kMdnsPort,
                    QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint);
     connect(m_socket, &QUdpSocket::readyRead, this, &MdnsResolver::onReadyRead);

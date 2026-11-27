@@ -21,14 +21,10 @@ struct Workspace {
     QJsonObject appearance;
 };
 
-// Holds every workspace ("N dashboard layouts per project") and which one is
-// active. A process-wide singleton, same shape as ProjectStore (no QObject,
-// no signals) -- MainWindow calls it directly and refreshes the UI itself
-// after each mutation, exactly like it already does around ProjectStore.
-// Persisted as the "workspaces" section of the .tvproj file (see
-// docs/DASHBOARD.md "Project file"); MainWindow is responsible for keeping
-// the active workspace's `dashboard` field in sync with the live
-// DashboardGrid before every save/switch (setDashboardFor()).
+// Every workspace of the project and the active one. Singleton, no signals:
+// MainWindow refreshes the UI after each change and writes the live
+// DashboardGrid back (setDashboardFor()) before every save or switch.
+// Persisted as the "workspaces" section (docs/DASHBOARD.md "Project file").
 class WorkspaceManager {
 public:
     static WorkspaceManager& instance();
@@ -54,21 +50,16 @@ public:
     QJsonObject appearanceFor(const QString& id) const;
     // No-op if `id` is unknown. Empty `appearance` unpins it.
     void setAppearanceFor(const QString& id, const QJsonObject& appearance);
-    // Renames `id`, disambiguated against the *other* workspaces the same
-    // way createWorkspace() does. Returns the name actually stored, or an
-    // empty QString (and changes nothing) if `id` is unknown or `name` is
-    // blank.
+    // Returns the name stored (made unique), or empty if `id` is unknown or
+    // `name` blank.
     QString renameWorkspace(const QString& id, const QString& name);
 
     // Adds a new workspace with an empty dashboard and makes it active.
     // `name` is disambiguated against existing names ("Workspace" ->
     // "Workspace 2") rather than rejected. Returns the new id.
     QString createWorkspace(const QString& name);
-    // No-op if `id` is unknown or it's the only workspace left (there must
-    // always be at least one). If `id` was active, activeId() becomes the
-    // first remaining workspace afterward -- the caller is responsible for
-    // reloading DashboardGrid from dashboardFor(activeId()) since this class
-    // never touches DashboardGrid itself.
+    // Never removes the last workspace. If `id` was active, the first one
+    // left becomes active; the caller reloads DashboardGrid.
     void removeWorkspace(const QString& id);
     // No-op if `id` is unknown.
     void setActiveId(const QString& id);

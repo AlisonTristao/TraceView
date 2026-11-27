@@ -38,12 +38,8 @@ public:
     // (empty clears the highlight). Never emits itemSelected().
     void setItems(const QVector<DashboardLayerEntry>& entries, const QString& selectedId);
 
-    // Installs the editing toolbar (add/remove, z-order, copy/paste, group/
-    // ungroup, undo/redo -- the buttons that used to live on the ribbon's
-    // Layout tab) above the layer list. MainWindow builds `toolbar` from its
-    // own QActions via Ribbon::createButtonGroup() and calls this once, in
-    // buildLayersPanel() -- this panel just hosts it and otherwise stays as
-    // dumb about it as the list above.
+    // Hosts the editing toolbar MainWindow builds from its QActions (add,
+    // remove, z-order, copy/paste, group, undo/redo) above the list.
     void setToolbar(QWidget* toolbar);
 
     int preferredThickness() const override;

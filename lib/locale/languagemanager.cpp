@@ -84,14 +84,8 @@ void LanguageManager::applyCurrentLanguage() {
             app->installTranslator(&m_appTranslator);
         }
 
-        // Also load Qt's own prebuilt base translation for the same locale,
-        // so native dialog chrome (e.g. default QMessageBox/QColorDialog
-        // button text) follows the app's language too. Qt 6.7+ ships these
-        // consolidated as "qt_<locale>.qm" (merging what used to be separate
-        // qtbase_/qtdeclarative_/... catalogs) -- confirmed against this
-        // Qt 6.9.2 install's deployed translations/ directory. Missing on
-        // some Qt installs is fine -- load() just returns false silently, no
-        // need to warn about it.
+        // Qt's own "qt_<locale>.qm", so native dialog buttons follow the
+        // language too. Missing on some installs; load() then just fails.
         const QString qtTranslationsPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
         if (m_qtTranslator.load(QString("qt_%1").arg(language.id), qtTranslationsPath)) {
             app->installTranslator(&m_qtTranslator);

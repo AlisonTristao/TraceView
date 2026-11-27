@@ -31,18 +31,10 @@ enum class ConnectionPhase {
     Ready,
 };
 
-// Owns one device's real, independent connection: a Transport (raw bytes --
-// concretely a SerialManager or a UsbHidManager, chosen once at construction
-// by `transportType`) plus a Backend (protocol decode/encode) -- extracted
-// from what MainWindow used to build exactly once for the whole app, now
-// built once per Device instead (see the multi-device connection refactor
-// plan). `commType` picks which concrete Backend gets constructed; only
-// CommType::Btp exists today (devices/device.h), so this always builds a
-// BtpBackend, but it's the switch point for a future protocol.
-// `transportType` similarly picks the concrete Transport -- see
-// TransportType (devices/device.h) -- and is threaded into BtpBackend too,
-// since BTP's own wire framing differs per transport profile (Serial/COBS
-// vs UsbHid, see BtpSession).
+// One device's connection: a Transport (raw bytes, picked by
+// `transportType`) plus a Backend (the protocol, picked by `commType`; only
+// BtpBackend exists). The transport type also picks BtpSession's framing
+// and profile.
 //
 // Reconnection is ambient rather than a one-shot action: connectTo()
 // records intent ("this device should be online at this target") separately
@@ -71,13 +63,10 @@ public:
                               QObject* parent = nullptr);
     ~DeviceConnection() override;
 
-    // How long to hold off before the next attempt, given how many attempts
-    // in a row have already failed to bring the link up. The first
-    // kFastReconnectAttempts follow the retry tick as before (a robot being
-    // rebooted comes back within seconds); after that the wait doubles from
-    // `tickMs` up to kMaxReconnectBackoffMs, so a device left switched off
-    // overnight costs a few attempts an hour instead of ~700 (each with an
-    // mDNS lookup and an error posted to the notification log).
+    // Delay before the next attempt after `failures` in a row: the retry tick
+    // for the first kFastReconnectAttempts (a reboot comes back in seconds),
+    // then doubling up to kMaxReconnectBackoffMs, so a device left off
+    // overnight costs a few attempts an hour.
     static constexpr int kFastReconnectAttempts = 5;
     static constexpr int kMaxReconnectBackoffMs = 60000;
     static int reconnectBackoffMs(int failedAttempts, int tickMs);
@@ -85,8 +74,8 @@ public:
     // Non-null only when transportType == TransportType::Serial; nullptr
     // otherwise. Concretely a SerialManager on desktop or an
     // AndroidUsbSerialTransport on Android (see core/serialtransport.h).
-    // Callers that need serial-only extras (writeCommand(),
-    // lineTerminator()) must check for null first -- see
+    // Callers that need serial-only extras (lineTerminator()) must check for
+    // null first -- see
     // SerialWidgetBridge::wireWidget() for the pattern.
     SerialTransport* serialTransport() const {
         return m_serialTransport;
@@ -218,8 +207,7 @@ signals:
     // Rich asynchronous phase for UI/platform consumers. The boolean signal
     // above remains for existing dashboard consumers.
     void connectionPhaseChanged(traceview::ConnectionPhase phase);
-    // Emitted when the transport refuses bytes produced by the backend.
-    void writeRejected(const QString& reason);
+
     void availabilityChanged(bool available);
     // Mirrors Backend::deviceIdentified so callers don't have to reach
     // through backend() themselves.
@@ -234,11 +222,8 @@ signals:
     // Mirrors Backend::deviceInfoReported (the device's MANIFEST_DATA
     // source_info block, BTP's docs/commands.md section 3.12).
     void deviceInfoReported(const QVector<traceview::DeviceInfoRecord>& info);
-    // Mirrors Transport::errorOccurred (e.g. QSerialPort::open() failing with
-    // PermissionError on Linux when the user isn't in the dialout/uucp group)
-    // so a failed connect attempt is not silently swallowed -- previously
-    // nothing forwarded this past the transport, so clicking Connect against
-    // an unopenable port did nothing visible at all.
+    // Transport::errorOccurred passed on (e.g. a Linux PermissionError for a
+    // user outside dialout), so a failed connect is visible.
     void errorOccurred(const QString& message);
 
 private:

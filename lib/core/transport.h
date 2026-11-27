@@ -28,11 +28,7 @@ public:
 
     virtual void close() = 0;
     virtual bool isConnected() const = 0;
-    // Writes raw bytes to the transport. Returns false without effect if not
-    // currently open -- callers that can't guarantee an open connection
-    // should treat a false return as "went nowhere," not an error to surface
-    // (same contract SerialManager::write() already had before this
-    // interface existed).
+    // False, doing nothing, when not open: "went nowhere", not an error.
     virtual bool write(const QByteArray& data) = 0;
 
 signals:

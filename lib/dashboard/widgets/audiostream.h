@@ -101,9 +101,7 @@ private:
 
     void resetLocked();
     void configureFilterLocked();
-    int availableLocked() const {
-        return m_count;
-    }
+
     void appendLocked(float value);
     void dropLocked(int count);
     float atLocked(int index) const;

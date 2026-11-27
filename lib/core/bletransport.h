@@ -20,35 +20,17 @@ namespace traceview {
 
 class BleDiscoveryService;
 
-// Asynchronous BLE byte transport over the BTP v1 GATT service
-// (BTP/docs/fragmentation-and-transports.md section 8,
-// TAREFAS_TCP_BLE_ANDROID.txt T04/T28-T30). Like TcpTransport, this owns no
-// protocol state: BtpSession (constructed with Framing::CobsStream, the same
-// choice deviceconnection.cpp's toBtpSessionAxes() makes for TCP -- see its
-// own comment for why) does the COBS framing and frame reassembly on top of
-// whatever raw bytes arrive here, because GATT notifications carry no
-// message boundary of their own any more than a TCP socket's read() does;
-// a single characteristic's notifications arrive in order over one ATT
-// bearer, so forwarding each notification's payload as it arrives (see
-// onCharacteristicChanged()) is already a correctly-ordered byte stream,
-// with nothing else to reassemble at this layer.
+// BLE byte transport over the BTP GATT service (fragmentation-and-
+// transports.md section 8). No protocol state: TX notifications arrive in
+// order and are forwarded as a byte stream; BtpSession (CobsStream) frames
+// it, as for TCP.
 //
-// What this class DOES own, and TcpTransport does not need to, is fitting
-// that byte stream through a link whose maximum single write (the
-// negotiated ATT MTU minus 3 octets of protocol overhead) is far smaller
-// than one COBS-encoded BTP frame and is not known until after connecting:
-// write() queues whole logical writes (one `bytesToWrite` payload from
-// BtpSession) and drains each as a sequence of MTU-sized characteristic
-// writes, one in flight at a time -- the RX characteristic is "write with
-// response" by contract (T04), so the next chunk is only sent once the
-// previous one's write is acknowledged (onCharacteristicWritten()).
+// It does own fitting writes through the link: write() queues whole frames
+// and drains them in chunks of ATT MTU - 3, one in flight at a time (RX is
+// write-with-response, the next chunk goes on onCharacteristicWritten()).
 //
-// connectionStateChanged(true) is deliberately NOT emitted when the
-// controller itself connects -- only once the BTP service is found, RX/TX
-// resolved and TX notifications enabled (T28's acceptance criterion: "HELLO
-// só começa quando RX/TX estão utilizáveis"). BtpBackend sends HELLO the
-// moment a DirectBtp transport reports connected (see deviceconnection.cpp),
-// so firing early would race GATT service discovery.
+// connectionStateChanged(true) waits for the service, RX/TX and TX
+// notifications, since BtpBackend sends HELLO as soon as it is emitted.
 class BleTransport : public Transport {
     Q_OBJECT
 
@@ -129,17 +111,13 @@ private:
     int mtuPayloadSize() const;
     void drainNext();
 
-    // BTP v1 BLE service/characteristic UUIDs (BTP/docs/fragmentation-and-
-    // transports.md section 8, TAREFAS_TCP_BLE_ANDROID.txt T04's note).
+    // BTP BLE service/characteristic UUIDs (fragmentation-and-transports.md
+    // section 8).
     static QBluetoothUuid rxCharacteristicUuid();
     static QBluetoothUuid txCharacteristicUuid();
 
-    // One whole COBS-wrapped BTP frame from BtpSession per entry;
-    // drainNext() packs as many of them as fit into each MTU-sized write.
-    // Was 8 (T05's "BLE 8 frames"), sized for one write per frame: at one
-    // write-with-response round trip per frame, a burst of terminal
-    // keystrokes plus the session's own control traffic overflowed it and
-    // write() started refusing frames ("transport rejected 60 bytes").
+    // One COBS frame per entry; drainNext() packs as many as fit per write.
+    // Deep enough for a keystroke burst plus control traffic.
     static constexpr int kMaxPendingFrames = 64;
 
     QLowEnergyController* m_controller = nullptr;

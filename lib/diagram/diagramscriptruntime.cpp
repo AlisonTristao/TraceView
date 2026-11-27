@@ -32,10 +32,7 @@ bool DiagramScriptRuntime::setScript(const QString& source) {
     }
 
     m_engine = new QJSEngine(this);
-    // Exposed to the script as `device` -- has a parent (this QObject), so
-    // QJSEngine does not take C++ ownership of it (see newQObject()'s own
-    // ownership rule), leaving it owned normally by whoever owns this
-    // DiagramScriptRuntime.
+    // `device` has a parent, so QJSEngine does not take ownership of it.
     m_engine->globalObject().setProperty("device", m_engine->newQObject(this));
 
     const QJSValue result = m_engine->evaluate(source);

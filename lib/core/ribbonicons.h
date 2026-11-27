@@ -45,15 +45,7 @@ QIcon makeLockIcon(const QColor& color, bool locked);
 // MainWindow's panel show/hide toggle on the Dashboard tab, next to the
 // "enable editing" lock.
 QIcon makePanelsIcon(const QColor& color, bool visible);
-// A 2x2 grid of small squares -- the former workspace switcher's button icon,
-// evoking a dashboard layout.
-QIcon makeWorkspaceIcon(const QColor& color);
-// A trash bin: lid plus a tapered body -- a workspace row's
-// delete affordance. `size` defaults to kRibbonIconSize but can be drawn
-// larger (a list row wants it a bit bigger than the
-// ribbon's own buttons) -- the geometry scales with it rather than just
-// being stretched, so it stays crisp instead of blurring.
-QIcon makeTrashIcon(const QColor& color, int size = kRibbonIconSize);
+
 // A closed folder: body plus the small tab notch on its top-left corner --
 // the Logs tab's "Open Log File..." affordance.
 QIcon makeFolderIcon(const QColor& color);
@@ -64,11 +56,7 @@ QIcon makeFolderIcon(const QColor& color);
 QIcon makeSmallScreenIcon(const QColor& color);
 QIcon makeMediumScreenIcon(const QColor& color);
 QIcon makeLargeScreenIcon(const QColor& color);
-// Three filled dots, stacked vertically -- the "kebab menu"/overflow glyph
-// (matches Android's own convention for the same idea). Used by
-// MainWindow's "More options" status-bar button, which mirrors the File/
-// View/Access menus as a plain widget for Small/Medium (see
-// docs/ANDROID_BUILD.md's T47 notes).
+// Three stacked dots, the overflow glyph, for MainWindow's "More options".
 QIcon makeOptionsIcon(const QColor& color);
 
 }  // namespace traceview

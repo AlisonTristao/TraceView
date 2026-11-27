@@ -135,15 +135,9 @@ private:
     ControlTone m_tone = ControlTone::Accent;
 };
 
-// A momentary action button -- clicking it fires once and doesn't hold
-// state, unlike ToggleSwitchWidget below. setConfig() captures the
-// press/release commands, mode, repeat-while-held, long-press and debounce
-// settings from PushButtonConfigEditor (controlconfigeditor.h);
-// onButtonPressed()/onButtonReleased() (wired to QAbstractButton's
-// pressed()/released(), not clicked(), since Momentary mode and long-press
-// both need press/release as distinct events) build and emit the
-// configured command on sendRequested() -- SerialWidgetBridge
-// (lib/core/serialwidgetbridge.h) forwards that to the device.
+// A momentary button (no state). Uses pressed()/released(), not clicked(),
+// since Momentary and long press need both. Commands go out on
+// sendRequested(); SerialWidgetBridge forwards them to the device.
 class PushButtonWidget : public StyledControlWidget {
     Q_OBJECT
 
@@ -153,8 +147,7 @@ public:
     void setConfig(const QJsonObject& config) override;
 
 signals:
-    void pressedRequested();
-    // A fully-formed outbound command, ready for SerialManager::writeCommand().
+    // A fully-formed outbound command (SerialWidgetBridge sends it).
     void sendRequested(const QByteArray& command);
 
 protected:
@@ -203,13 +196,8 @@ private:
     QString m_onText;
 };
 
-// An on/off switch that holds its state between clicks, unlike
-// PushButtonWidget above. setConfig() captures the on/off commands from
-// ToggleSwitchConfigEditor and applies `defaultState` once, on the first
-// config (a fresh widget or a project load) -- never on a later live edit,
-// so tweaking e.g. the command text in the properties panel doesn't snap a
-// user-flipped switch back to its configured default. sendRequested() fires
-// the matching command whenever the user (not setConfig()) changes state.
+// An on/off switch. `defaultState` applies on the first config only, so an
+// edit does not flip it back. sendRequested() fires when the user changes it.
 class ControlLeader;
 
 class ToggleSwitchWidget : public StyledControlWidget {
@@ -290,13 +278,9 @@ private:
     ControlColors m_colors;
 };
 
-// A bounded value control. setConfig() maps SliderConfigEditor's double
-// min/max/step onto the underlying (integer-stepped) slider's tick range
-// (see controldata.h's sliderIndexToValue/sliderValueToIndex), and applies
-// `defaultValue` once, on the first config, same reasoning as
-// ToggleSwitchWidget above. sendRequested() fires `commandTemplate` (with
-// `{value}` substituted -- docs/PROTOCOL.md) either continuously while
-// dragging (throttled to `throttleMs`) or once on release, per `sendMode`.
+// A slider over double min/max/step (mapped by controldata.h).
+// `defaultValue` applies on the first config only. Sends `commandTemplate`
+// with {value} while dragging (every `throttleMs`) or on release.
 class SliderWidget : public StyledControlWidget {
     Q_OBJECT
 

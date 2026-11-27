@@ -68,23 +68,13 @@ void setFormRowVisible(QFormLayout* layout, QLayout* fieldLayout, bool visible) 
     if (row >= 0) setFormRowVisible(layout, row, visible);
 }
 
-// String ids are what's persisted in the config JSON — stable across
-// re-orderings of the combo items; the matching display labels are built
-// locally in addSeriesRow() (via tr()) instead of a parallel static list,
-// since translated text can't be produced at static-init time (no
-// QCoreApplication/translators exist yet when namespace-scope objects like
-// this one are constructed).
+// Persisted ids; the labels are built in addSeriesRow(), since tr() cannot
+// run at static-init time.
 const QStringList kStyleIds = {"solid", "dashed", "dotted", "dashdot", "cross", "asterisk"};
 
-// A spin box's up/down buttons sit in a chrome strip on the right that the
-// stylesheet declares as `padding-right: 20px` (see stylesheet.cpp) — but
-// with that QSS applied, Qt's CC_SpinBox reserves noticeably more than the
-// declared 20px for that strip (confirmed by A/B testing this widget with
-// the stylesheet on vs. off: the same computed width that fit every digit
-// with room to spare unstyled clipped the last character once styled).
-// kExtraChromeSlack is that measured gap between the declared and actual
-// reservation, not a guess — drop it only after re-verifying against the
-// stylesheet, since it's tied to that QSS's box model, not to Qt's own.
+// With the app QSS, CC_SpinBox reserves more than the declared 20px for its
+// buttons; kExtraChromeSlack is that measured gap. Re-measure before
+// changing it.
 int spinBoxWidthFor(const QFont& font, const QString& widestText) {
     constexpr int kLeftPadding = 6;        // stylesheet.cpp: "padding: 3px 6px"
     constexpr int kButtonChrome = 20;      // stylesheet.cpp: "padding-right: 20px"
@@ -124,14 +114,9 @@ const CatalogTopicField* findField(const QVector<CatalogTopicField>& fields, int
     return nullptr;
 }
 
-// Copies `field`'s unit/declared range onto `combo`'s "fieldUnit"/
-// "fieldMinValue"/"fieldMaxValue" properties -- the single place
-// ChartConfigEditor::config() and every field-picking handler below read
-// and write per-series catalog metadata, so they can never drift out of
-// sync with each other. `field` null (the picked/typed id isn't in the
-// live catalog) clears all three -- callers that want to fall back to a
-// previously saved value instead (addSeriesRow(), for a row whose device
-// isn't reporting this session) do that themselves afterward.
+// The one writer of a series combo's "fieldUnit"/"fieldMinValue"/
+// "fieldMaxValue". Null `field` clears them; addSeriesRow() then restores
+// saved values itself.
 void setResolvedField(QComboBox* combo, const CatalogTopicField* field) {
     combo->setProperty("fieldUnit", field ? field->unit : QString());
     combo->setProperty("fieldMinValue", field ? field->minValue : qQNaN());
@@ -374,14 +359,8 @@ ChartConfigEditor::ChartConfigEditor(QWidget* parent) : WidgetConfigEditor(paren
         updateIdentityDisplay();
         emitChanged();
     });
-    // Manual entry: only a plain hex/decimal id is accepted (the field also
-    // shows resolved names, which aren't meant to be typed back in). A
-    // hand-typed topic id is assumed to belong to the selected device's own
-    // identity -- see DeviceOption::selfSourceId -- since each robot is its
-    // own Device now and Source has no separate manual-entry path any more.
-    // Unparseable text (most commonly the resolved name still sitting there,
-    // untouched) is ignored and the display simply reverts to the last valid
-    // binding.
+    // Typed entry: a hex/decimal topic id of the selected device's own
+    // source (DeviceOption::selfSourceId). Anything else reverts the display.
     connect(m_topicIdEdit->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
         bool ok = false;
         const qulonglong typed = m_topicIdEdit->currentText().trimmed().toULongLong(&ok, 0);
@@ -469,12 +448,8 @@ void ChartConfigEditor::setConfig(const QJsonObject& config) {
     m_decimalsSpin->setValue(yAxis.value("decimals").toInt(0));
     m_gridCheck->setChecked(yAxis.value("grid").toBool(true));
 
-    // setRowCount(0) + addSeriesRow() below destroys and recreates every
-    // row's widgets from scratch (this is how every single-row edit --
-    // e.g. picking a different field in one row's combo -- round-trips
-    // through the undo stack and back into setConfig()), which resets the
-    // table's scroll position to the top. Save/restore it so re-selecting
-    // a field doesn't jump the whole series list back up.
+    // Rebuilding the rows (every edit comes back through setConfig()) resets
+    // the scroll position: keep it.
     const int seriesScrollPosition = m_seriesTable->verticalScrollBar()->value();
     m_seriesTable->setRowCount(0);
     for (const QJsonValue& value : config.value("series").toArray()) {
@@ -570,12 +545,7 @@ void ChartConfigEditor::addSeriesRow(const QJsonObject& series) {
     populateFieldCombo(fieldIdCombo, fields);
     fieldIdCombo->setProperty("fieldId", fieldId);
     fieldIdCombo->setProperty("fieldName", series.value("fieldName").toString());
-    // Falls back to whatever unit/range this row was last saved with (JSON's
-    // "unit"/"min"/"max") when the live catalog doesn't know this field yet
-    // -- same graceful-degradation idea as resolveCatalogTopicName() falling
-    // back to raw hex: a saved multi-axis assignment shouldn't reset itself
-    // to "no unit"/"no declared range" just because the device hasn't
-    // reported its schema this session.
+    // The saved unit/range when the live catalog does not know the field.
     const CatalogTopicField* field = findField(fields, fieldId);
     // Show the catalog's "Name (id)" label when this field is known, instead
     // of the raw numeric id -- setCurrentText() with the bare number would
@@ -618,11 +588,7 @@ void ChartConfigEditor::addSeriesRow(const QJsonObject& series) {
 
     auto* colorButton = new QPushButton();
     colorButton->setFixedWidth(40);
-    // No "color" key means this is a brand-new row (Add series button, or an
-    // old save predating this field) -- default it to the theme's series
-    // palette instead of a hardcoded blue so a new series' color already
-    // fits the active theme and differs from the previous row. Existing rows
-    // with an explicit color are untouched.
+    // A new row (no "color") takes the next theme series colour.
     const QVector<QColor>& seriesPalette = ThemeManager::instance().currentTheme().series;
     const QColor fallback =
         seriesPalette.isEmpty() ? QColor("#3B82F6") : seriesPalette[row % seriesPalette.size()];
@@ -808,14 +774,8 @@ void ChartConfigEditor::refreshSeriesFieldOptions() {
         if (auto* fieldIdCombo =
                 qobject_cast<QComboBox*>(m_seriesTable->cellWidget(row, kFieldIdColumn))) {
             populateFieldCombo(fieldIdCombo, fields);
-            // Re-resolve this row's unit/range against the just-refreshed
-            // catalog (e.g. the device just connected, or the topic changed)
-            // -- matched by the row's current fieldId, same as
-            // populateFieldCombo() itself re-matches by the combo's
-            // previous text. Only overwrites when the field actually
-            // resolves -- still offline/unreported keeps whatever was
-            // already there (a saved value, or a previous session's
-            // resolve) instead of blanking it out.
+            // Re-resolve unit/range by fieldId; keep what is there if the
+            // field still does not resolve.
             if (const CatalogTopicField* field =
                     findField(fields, fieldIdCombo->property("fieldId").toInt())) {
                 setResolvedField(fieldIdCombo, field);

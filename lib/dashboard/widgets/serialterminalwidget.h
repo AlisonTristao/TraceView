@@ -10,14 +10,10 @@ namespace traceview {
 
 struct ThemePalette;
 
-// Dumb terminal display over the BTP v1 TERMINAL_IN/OUT channel (topico 19).
-// There is no separate input line, no send button, no chat-style bubbles,
-// no local echo and no locally-drawn prompt: the dongle's own ShellSerial is
-// the line editor (bally_protocol/topicos/19_terminal_protocolado.txt
-// RESULTADO, PASSO 1/2 -- editing stays server-side), so this widget's job
-// is only (a) forward raw keystrokes/escape sequences while it has focus
-// (Ctrl+Shift+C / Ctrl+Shift+V, and Ctrl+C with a selection, are the
-// clipboard exceptions -- see keyPressEvent) and
+// Dumb terminal over BTP TERMINAL_IN/OUT. No input line, local echo or
+// prompt: the dongle's ShellSerial is the line editor. This widget only
+// (a) forwards raw keystrokes while focused (Ctrl+Shift+C/V, and Ctrl+C with
+// a selection, are the clipboard exceptions) and
 // (b) render whatever comes back in appendData() using the same tiny
 // line model ShellSerial's output already assumes: \r returns to column 0
 // (without erasing), \b moves the cursor left one column, \n commits the
@@ -26,15 +22,10 @@ struct ThemePalette;
 // Nothing here talks to SerialManager/BtpSession directly; SerialWidgetBridge
 // wires sendRequested()/appendData() to the BTP terminal channel.
 //
-// ANSI SGR: since TinyShell 1.2.0 (ShellStyle) the dongle MAY wrap output
-// lines in a small, standard subset of colour escapes -- SGR (ESC [ ... m:
-// 0/1/2/3/22/23/30/31/32/33/34/36/39/90) and erase-in-line (ESC [ K). appendData()
-// parses that subset and renders it with per-run QTextCharFormat; the basic
-// ANSI colours are mapped to ThemePalette tokens (success/warning/danger/
-// accent/textDisabled/textSecondary/default), never literal RGB, so a theme switch
-// re-tints the scrollback. Any other CSI sequence is swallowed silently --
-// never shown as literal text. A dongle built without -DTINYSHELL_COLOR emits
-// none of this and the stream is exactly what it was before.
+// ANSI: appendData() renders the SGR subset TinyShell may send (ESC [ ... m:
+// 0/1/2/3/22/23/30/31/32/33/34/36/39/90) and ESC [ K, mapping colours to
+// ThemePalette tokens so a theme switch re-tints. Other CSI sequences are
+// swallowed.
 class SerialTerminalWidget : public QPlainTextEdit {
     Q_OBJECT
 
@@ -53,13 +44,9 @@ public slots:
     void setCursorBlinkEnabled(bool enabled);
 
 signals:
-    // Raw bytes to send as TERMINAL_IN, emitted per keystroke (never
-    // buffered/batched here) -- backspace is 0x7f, Enter is '\r', Tab is
-    // '\t', arrow keys become the same ESC [ A/B/C/D sequences a real
-    // terminal emulator sends (ShellSerial parses those, see PASSO 3), and
-    // Ctrl+<letter> becomes its ASCII control code (Ctrl+C -> 0x03 when
-    // nothing is selected, etc.). Ctrl+Shift+V also comes through here, as
-    // the clipboard text typed in one go.
+    // TERMINAL_IN bytes per keystroke: Backspace 0x7f, Enter '\r', Tab '\t',
+    // arrows ESC [ A/B/C/D, Ctrl+<letter> its control code. Ctrl+Shift+V
+    // sends the clipboard in one go.
     void sendRequested(const QByteArray& data);
 
     // Ctrl+Left / Ctrl+Right while this terminal has focus. Emitted instead
@@ -83,12 +70,8 @@ protected:
     void inputMethodEvent(QInputMethodEvent* event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
 
-    // QPlainTextEdit only blocks Qt's own Tab-driven focus change while it is
-    // editable (see its focusNextPrevChild()); setReadOnly(true) above turns
-    // that guard off, so without this override QWidget::event() steals every
-    // Tab/Shift+Tab press to move focus to the next widget in the chain
-    // *before* keyPressEvent() ever runs -- the dongle never sees '\t' and
-    // the terminal loses focus instead. Always keep Tab as terminal input.
+    // Keeps Tab as terminal input: read-only, QPlainTextEdit would let Qt
+    // move focus on Tab before keyPressEvent() runs.
     bool focusNextPrevChild(bool next) override;
 
 private:

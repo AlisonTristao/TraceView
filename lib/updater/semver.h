@@ -6,11 +6,8 @@
 
 namespace traceview {
 
-// A parsed MAJOR.MINOR.PATCH version, ignoring any leading "v" and any
-// trailing pre-release/build metadata -- "v2.4.0-beta.1" and "2.4.0" both
-// parse to {2, 4, 0}. GitHub release tag_names in this project follow
-// CONTRIBUTING.md's "tag vx.y.z" convention, but the API response is never
-// guaranteed clean input.
+// MAJOR.MINOR.PATCH, ignoring a leading "v" and any pre-release/build suffix
+// ("v2.4.0-beta.1" -> {2, 4, 0}).
 struct SemVer {
     int major = 0;
     int minor = 0;

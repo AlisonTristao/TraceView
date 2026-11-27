@@ -38,10 +38,7 @@ public:
     void setLauncher(Launcher launcher) {
         m_launcher = std::move(launcher);
     }
-    // How long start_traceview waits for the app before giving up.
-    void setStartTimeoutMs(int ms) {
-        m_startTimeoutMs = ms;
-    }
+
     // Begins (re)connecting to the app.
     void start();
     bool isConnected() const {

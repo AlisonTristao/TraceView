@@ -122,14 +122,8 @@ QVector<int> denseColumnSamples(const QVector<double>& values, const QRect& plot
     return kept;
 }
 
-// Renders one series' buffered values into plotRect, either as the discrete
-// per-sample glyphs a Cross/Asterisk ChartSeriesStyle always draws (unaffected
-// by `interpolation` -- those series declare themselves point-only regardless
-// of the chart-wide setting) or, for every other style, per `interpolation`
-// (the header gear menu's select box): Linear's straight-segment path,
-// ZeroOrderHold's step/staircase path, Stem's per-sample lollipop up from
-// zeroBaselineY(), or None's bare per-sample dot with no connecting
-// line/baseline at all. `lineWidth` is the style's series stroke.
+// One series: per-sample glyphs for Cross/Asterisk styles, else drawn per
+// `interpolation` (Linear, ZeroOrderHold steps, Stem from zero, None dots).
 void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
                      const ChartSeriesConfig& seriesConfig, const QVector<double>& values,
                      double yMin, double yMax, ChartLineInterpolation interpolation,
@@ -227,13 +221,8 @@ void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
     painter.drawPolyline(points);
 }
 
-// Interpolates a line series' value (and its plot-space Y) at pixel column
-// `x`, using the exact same per-sample placement as paintLineSeries()'s own
-// pointAt() -- so a marker dropped at some x always lands exactly on the
-// line drawn there instead of drifting off by a rounding difference. Returns
-// false (leaving *outY/*outValue untouched) where the line doesn't reach yet
-// -- short of the oldest buffered sample's x position -- same as
-// paintLineSeries() simply not drawing anything out that far.
+// A line series' value at column `x`, placed exactly as paintLineSeries()
+// does. False where the line does not reach.
 bool lineValueAtX(const QRect& plotRect, int capacity, const QVector<double>& values, double yMin,
                   double yMax, qreal x, qreal* outY, double* outValue) {
     if (values.size() < 2) {
@@ -263,14 +252,8 @@ bool lineValueAtX(const QRect& plotRect, int capacity, const QVector<double>& va
     return true;
 }
 
-// Marker-style (Cross/Asterisk) counterpart to lineValueAtX() above: those
-// series have no continuous line to interpolate a value from, only discrete
-// per-sample glyphs, so this snaps to whichever buffered sample's own pointAt()
-// position is nearest `x` instead -- exact value, no interpolation, and
-// *outX comes back at that sample's real pixel X (which may sit a little off
-// `x`) rather than assuming it lands exactly under the cursor like a line
-// series would. Same out-of-range behavior as lineValueAtX() -- false short
-// of the oldest buffered sample or past the newest.
+// For point-only series: the sample nearest `x`, with *outX at its real
+// position.
 bool nearestValueAtX(const QRect& plotRect, int capacity, const QVector<double>& values,
                      double yMin, double yMax, qreal x, qreal* outX, qreal* outY,
                      double* outValue) {
@@ -297,12 +280,7 @@ bool nearestValueAtX(const QRect& plotRect, int capacity, const QVector<double>&
     return true;
 }
 
-// ZeroOrderHold counterpart to lineValueAtX(): unlike Linear, a ZOH step
-// function IS still well-defined at any `x` between two samples (it's just
-// flat there, held at the earlier sample's value -- see paintLineSeries()'s
-// own ZeroOrderHold path), so this returns *outX == x unchanged, like
-// lineValueAtX(), rather than snapping to a sample position like
-// nearestValueAtX(). Same out-of-range behavior as both of those.
+// ZeroOrderHold: the held value at exactly `x`.
 bool heldValueAtX(const QRect& plotRect, int capacity, const QVector<double>& values, double yMin,
                   double yMax, qreal x, qreal* outY, double* outValue) {
     if (values.isEmpty()) {
@@ -327,17 +305,9 @@ bool heldValueAtX(const QRect& plotRect, int capacity, const QVector<double>& va
     return true;
 }
 
-// Single entry point paintGridPointMarkers()/paintHoverCrosshair() both
-// dispatch through, so what those two draw always matches what
-// paintLineSeries() actually rendered at `x` for this series: marker-style
-// (Cross/Asterisk) series and Stem/None interpolation (no continuous shape to
-// read a value from at an arbitrary `x`) snap to the nearest buffered sample
-// via nearestValueAtX(); ZeroOrderHold reads the held value at the exact `x`
-// via heldValueAtX(); everything else (Linear) interpolates via
-// lineValueAtX(). *outX comes back equal to `x` for Linear/ZeroOrderHold (a
-// value exists at that exact column) and at the snapped sample's own position
-// otherwise -- callers should always use *outX, not their original `x`, to
-// place whatever they draw.
+// The value markers and the crosshair read, matching what was drawn: Linear
+// interpolates, ZeroOrderHold holds, the rest snap to the nearest sample.
+// Callers place what they draw at *outX, not `x`.
 bool valueAtX(ChartLineInterpolation interpolation, bool markerStyle, const QRect& plotRect,
               int capacity, const QVector<double>& values, double yMin, double yMax, qreal x,
               qreal* outX, qreal* outY, double* outValue) {
@@ -352,16 +322,8 @@ bool valueAtX(ChartLineInterpolation interpolation, bool markerStyle, const QRec
     return lineValueAtX(plotRect, capacity, values, yMin, yMax, x, outY, outValue);
 }
 
-// One dot -- plus its value, in a small text pill for legibility over the
-// line/gridline it sits on -- everywhere a series crosses one of the
-// vertical X gridlines (gear-menu "Show grid point values" toggle). A fixed,
-// series-independent color -- not each series' own color -- so the dot reads
-// clearly against whatever it's sitting on top of (the line, a gridline,
-// another series) rather than blending into a same-colored line. Reads each
-// series' value via valueAtX() -- see that function for how marker-style
-// series and each `interpolation` mode affect where a "crossing" comes from
-// (which may land a little off the gridline's exact X for anything that
-// falls back to a nearest-sample snap).
+// "Show grid point values": a dot and value pill where each series crosses
+// a vertical gridline, in a fixed colour that stands out from the lines.
 void paintGridPointMarkers(QPainter& painter, const QRect& plotRect, int capacity,
                            const QVector<qreal>& xLines,
                            const QVector<ChartSeriesConfig>& seriesConfigs,
@@ -429,15 +391,8 @@ void paintGridPointMarkers(QPainter& painter, const QRect& plotRect, int capacit
     }
 }
 
-// Vertical guide line at the mouse's X, plus a tooltip balloon beside the
-// cursor listing every series' value there -- the header gear's "Show hover
-// crosshair" toggle. Unlike paintGridPointMarkers() (a label per gridline
-// crossing, scattered across the plot), this bundles every series into one
-// balloon that follows the cursor, so comparing values at an arbitrary X
-// doesn't mean hunting around for the nearest gridline. Reads each series'
-// value via valueAtX(). A no-op unless `mousePos` actually sits inside
-// plotRect (ChartWidgetBase::m_hasHoverPos also gates this at the call site,
-// for "mouse isn't over the widget at all").
+// "Show hover crosshair": a guide line at the mouse and one balloon with
+// every series' value there. Only inside plotRect.
 void paintHoverCrosshair(QPainter& painter, const QRect& plotRect, int capacity,
                          const QPoint& mousePos, const QVector<ChartSeriesConfig>& seriesConfigs,
                          const QVector<QVector<double>>& buffers, const QVector<double>& yMins,
@@ -698,13 +653,8 @@ int qtAngle(double degrees) {
     return qRound(degrees * 16.0);
 }
 
-// Ring pen width caps out at 8px (matching the original single-ring gauge)
-// when there's room; kGaugeRingGap is the visible gap this leaves between
-// two adjacent ring strokes at that width. kGaugeDefaultRingPitch is the
-// center-to-center spacing used whenever there's enough outer radius to
-// afford it; gaugeRingPitch() shrinks it (down to kGaugeMinRingPitch) only
-// once enough rings are configured that they'd otherwise run past
-// kGaugeMinInnerRadius.
+// Ring stroke up to 8px with kGaugeRingGap between rings; gaugeRingPitch()
+// shrinks the pitch only when the rings would pass kGaugeMinInnerRadius.
 constexpr double kGaugeMaxRingPenWidth = 8.0;
 constexpr double kGaugeRingGap = 3.0;
 constexpr double kGaugeDefaultRingPitch = 16.0;
@@ -1087,9 +1037,7 @@ ChartWidgetBase::ChartWidgetBase(QWidget* parent) : StyledChartWidget(parent) {
 void ChartWidgetBase::setConfig(const QJsonObject& config) {
     const ChartConfig newConfig = parseChartConfig(config);
     m_seriesBuffers = resizeChartBuffers(m_seriesBuffers, newConfig);
-    // Carried over by row position, same as resizeChartBuffers() above -- a
-    // series still at the same row keeps whatever hidden/shown state the user
-    // last clicked to; rows past the old series count start visible.
+    // Kept by row position, like the buffers; new rows start visible.
     QVector<bool> hidden(newConfig.series.size(), false);
     for (int i = 0; i < hidden.size() && i < m_seriesHidden.size(); ++i) {
         hidden[i] = m_seriesHidden[i];
@@ -1689,10 +1637,7 @@ ChartViewFeatures DummyGaugeWidget::viewFeatures() const {
 
 void DummyGaugeWidget::setConfig(const QJsonObject& config) {
     m_config = parseGaugeConfig(config);
-    // Carried over by row position, same as resizeChartBuffers() -- a ring
-    // still at the same row keeps showing its last value instead of
-    // flashing to "--" while waiting for the next sample; rings past the
-    // old series count start at NaN like a fresh widget would.
+    // Kept by row position so a ring does not flash "--"; new rings start NaN.
     QVector<double> values(m_config.series.size(), qQNaN());
     for (int i = 0; i < values.size() && i < m_values.size(); ++i) {
         values[i] = m_values[i];
@@ -1816,10 +1761,7 @@ void paintGaugeDial(QPainter& painter, const QRect& area, const GaugePaint& g,
                     const GaugeSweep& sweep) {
     const int padding = chartOuterPadding();
     const int seriesCount = g.config.series.size();
-    // A single ring keeps the large centered value label -- once there's
-    // more than one ring, that space goes to a name/value legend above the
-    // arc instead, since one big number can no longer speak for the whole
-    // widget.
+    // One ring: a big centred value. Several: a legend above the arc.
     const int legendHeight =
         seriesCount > 1 ? chartLegendRowHeight(QFontMetrics(painter.font())) + padding : 0;
 

@@ -13,10 +13,7 @@ namespace traceview {
 
 namespace {
 
-// Little-endian uint16 0x0001: "enable notifications", the fixed value BLE
-// itself defines for a Client Characteristic Configuration Descriptor
-// (Bluetooth Core Spec, not a BTP choice) -- 0x0002 would ask for
-// indications instead, which TX is not (T04: "TX para notificações").
+// CCCD value 0x0001 (LE): enable notifications (0x0002 would be indications).
 QByteArray enableNotificationValue() {
     return QByteArray::fromHex("0100");
 }
@@ -333,8 +330,7 @@ void BleTransport::onServiceStateChanged(QLowEnergyService::ServiceState newStat
 
     m_rxCharacteristic = m_service->characteristic(rxCharacteristicUuid());
     m_txCharacteristic = m_service->characteristic(txCharacteristicUuid());
-    // Explicit failure for an incompatible service (T28's acceptance
-    // criterion) rather than silently sitting in PreparingTransport forever.
+    // Fail explicitly instead of sitting in PreparingTransport forever.
     if (!m_rxCharacteristic.isValid() || !m_txCharacteristic.isValid()) {
         failConnection(tr("BTP service is missing its RX/TX characteristics"));
         return;
@@ -440,10 +436,8 @@ void BleTransport::drainNext() {
         return;
     }
     m_writeInFlight = true;
-    // RX is "write with response" by contract (T04) -- the next chunk is
-    // only sent from onCharacteristicWritten(), which is also what gives a
-    // slow/congested link real backpressure instead of queuing writes the
-    // controller has no room for.
+    // RX is write-with-response: the next chunk goes from
+    // onCharacteristicWritten(), which gives backpressure.
     m_service->writeCharacteristic(m_rxCharacteristic, chunk, QLowEnergyService::WriteWithResponse);
 }
 

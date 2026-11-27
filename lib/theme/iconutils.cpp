@@ -9,13 +9,8 @@ namespace traceview {
 
 namespace {
 
-// Icons are rasterized once, at a fixed logical `size`, and then reused as a
-// plain QPixmap wherever Qt needs them -- including on HiDPI screens, where
-// Qt upscales that single bitmap to fill the physical button area. Without a
-// higher-resolution backing bitmap that upscale is what reads as "blurry
-// icons". Rendering at this multiple of `size` and tagging the result with a
-// matching devicePixelRatio gives Qt enough native resolution to downscale
-// (or lightly upscale, up to 4x display scaling) without visible softening.
+// Rendered at 4x with a matching devicePixelRatio so HiDPI screens do not
+// upscale a blurry bitmap.
 constexpr qreal kSupersample = 4.0;
 
 // Renders `renderer`'s SVG into a `size`x`size` (device-independent pixels)

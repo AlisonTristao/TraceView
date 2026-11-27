@@ -342,16 +342,11 @@ QJsonObject deviceToJson(const Device& device) {
         object["autoTarget"] = true;
     }
     object["parentDeviceId"] = device.parentDeviceId;
-    // Written as a double because QJsonValue has no unsigned integer type and
-    // a source_id spans the full uint32 range -- int would wrap the top half
-    // into negatives. Doubles carry every uint32 exactly, so this round-trips
-    // without loss; deviceFromJson() reads it back the same way.
+    // A double: QJsonValue has no unsigned type, and a double holds every
+    // uint32 exactly.
     object["peerSourceId"] = double(device.peerSourceId);
     object["cachePeerPassword"] = device.cachePeerPassword;
-    // The password is written ONLY when this device explicitly opted in.
-    // Absent by default, and absent means absent: no empty key is emitted, so
-    // a project saved without caching cannot be told apart from one saved
-    // before the field existed, and neither leaks anything.
+    // Written only when the device opted in; otherwise no key at all.
     if (device.cachePeerPassword && !device.peerPassword.isEmpty()) {
         object["peerPassword"] = device.peerPassword;
     }
@@ -399,11 +394,8 @@ Device deviceFromJson(const QJsonObject& object, bool* ok) {
     device.autoTarget = object.value("autoTarget").toBool(false);
 
     device.parentDeviceId = object.value("parentDeviceId").toString();
-    // A project written before hub channels existed has no peerSourceId, and
-    // the default it falls back to is 0 -- "not configured", which never
-    // connects. That is the safe direction: the alternative failure, a child
-    // that silently attaches to whatever robot happens to answer, is exactly
-    // what storing a real address instead of a display index prevents.
+    // Missing means 0, "not configured", which never connects: safer than
+    // attaching to whatever robot answers.
     device.peerSourceId = quint32(object.value("peerSourceId").toDouble(0.0));
     device.cachePeerPassword = object.value("cachePeerPassword").toBool(false);
     // Only read back when the project said it was cached. A stray password

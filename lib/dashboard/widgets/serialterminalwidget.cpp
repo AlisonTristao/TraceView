@@ -69,12 +69,8 @@ protected:
 }  // namespace
 
 SerialTerminalWidget::SerialTerminalWidget(QWidget* parent) : QPlainTextEdit(parent) {
-    // Read-only stops QPlainTextEdit's own keyPressEvent from editing the
-    // document; every keystroke is handled below instead (forwarded, never
-    // applied locally), so this widget is never "empty text input" in the
-    // accessibility/QLineEdit sense. The visible prompt/echo comes only from
-    // appendData(), fed by the dongle's own TERMINAL_OUT (PASSO 4/6: no
-    // locally-drawn prompt, no double echo).
+    // Read-only: keystrokes are forwarded, never applied locally. Prompt and
+    // echo come only from the dongle's TERMINAL_OUT.
     setReadOnly(true);
     // setReadOnly() just cleared this; without it a phone never shows the
     // soft keyboard for the terminal (see inputMethodEvent()).
@@ -82,14 +78,8 @@ SerialTerminalWidget::SerialTerminalWidget(QWidget* parent) : QPlainTextEdit(par
     setUndoRedoEnabled(false);
     setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
 
-    // QPlainTextEdit's default frame comes from whichever native QStyle is
-    // active, and this app's global stylesheet (theme/stylesheet.cpp) has no
-    // rule for QPlainTextEdit to override it -- a build linked against a
-    // different Qt distribution (e.g. MSYS2's Qt6 packages, used by
-    // .github/workflows/release.yml, vs. the official Qt installer kit most
-    // contributors build with locally) can render a visibly different
-    // default frame around the exact same widget. Force it off explicitly so
-    // this looks the same regardless of which Qt build compiled the app.
+    // No frame: the native default differs between Qt builds (MSYS2 vs the
+    // official kit) and the stylesheet has no rule for it.
     setFrameShape(QFrame::NoFrame);
 
     // The local QTextCursor is only an implementation detail used to render
@@ -296,23 +286,16 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
         return;
     }
 
-    // Ctrl+<letter> => its ASCII control code (Ctrl+C -> 0x03, Ctrl+D ->
-    // 0x04, Ctrl+R -> 0x12 for ShellSerial's reverse-search, ...), matching
-    // how a real TTY driver translates them. 0x03 always means "send SIGINT
-    // byte to the dongle" here; copy selected text with Ctrl+Shift+C or the
-    // right-click context menu (PASSO 7).
+    // Ctrl+<letter> -> its control code, as a TTY does (Ctrl+C -> 0x03).
+    // Copy with Ctrl+Shift+C or the context menu.
     if (event->modifiers() == Qt::ControlModifier && event->key() >= Qt::Key_A &&
         event->key() <= Qt::Key_Z) {
         emit sendRequested(QByteArray(1, static_cast<char>(event->key() - Qt::Key_A + 1)));
         return;
     }
 
-    // Bare arrow keys are terminal input (history recall / cursor movement
-    // inside ShellSerial on the dongle), translated to the same ESC [
-    // A/B/C/D bytes a real terminal emulator sends. With a modifier held
-    // (Shift/Ctrl, the usual keyboard text-selection combos) they fall
-    // through to QPlainTextEdit's default handling instead, so
-    // shift-selecting the read-only scrollback still works (PASSO 7).
+    // Bare arrows -> ESC [ A/B/C/D. With a modifier they select scrollback
+    // as usual.
     if (event->modifiers() == Qt::NoModifier) {
         switch (event->key()) {
             case Qt::Key_Up:
@@ -379,8 +362,7 @@ void SerialTerminalWidget::mouseReleaseEvent(QMouseEvent* event) {
 }
 
 void SerialTerminalWidget::inputMethodEvent(QInputMethodEvent* event) {
-    // Only committed text is sent; pre-edit (composition) is never rendered
-    // locally -- the dongle's echo is the only visible text (PASSO 4/6).
+    // Only committed text is sent; pre-edit is never drawn locally.
     const QString commit = event->commitString();
     if (!commit.isEmpty()) {
         emit sendRequested(commit.toUtf8());

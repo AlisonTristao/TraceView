@@ -28,14 +28,9 @@ bool UpdateInstaller::install(const QString&, QString* reason) {
 
 #elif defined(Q_OS_ANDROID)
 
-// An app can't replace its own APK: this hands the verified file to the
-// system package installer (ACTION_VIEW on a FileProvider content:// URI --
-// Android 7+ rejects bare file:// URIs across apps). Qt's own
-// ${applicationId}.qtprovider FileProvider serves it, which is why
-// UpdateDownloader saves under files/ on Android. The installer takes it
-// from there: it asks for the "install unknown apps" permission the first
-// time (REQUEST_INSTALL_PACKAGES in android/AndroidManifest.xml), then
-// kills this process itself when it replaces the package.
+// Hands the APK to the system installer via ACTION_VIEW on a content:// URI
+// from Qt's qtprovider FileProvider (why UpdateDownloader saves under files/).
+// The installer asks for "install unknown apps" and stops this process.
 bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason) {
     const auto fail = [reason](const QString& message) {
         if (reason) *reason = message;
@@ -86,21 +81,10 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
 
 namespace {
 
-// Waits for `pid` (this process, already about to quit) to exit, then
-// starts the NSIS installer with /UPDATE and exits. /UPDATE is the "update
-// mode" of our own template (packaging/nsis/NSIS.template.in): it skips
-// every wizard page but the progress one, titled "Updating TraceView",
-// uninstalls the current version silently first
-// (CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL), reinstalls into the
-// directory the previous install registered -- the same one this running
-// copy's applicationFilePath() points at -- and relaunches TraceView itself
-// when done (de-elevated, through explorer.exe). So this script neither
-// waits for the installer nor starts the app.
-//
-// One prompt is unavoidable here: the installer's RequestExecutionLevel is
-// admin (it installs to Program Files), so Windows shows its own UAC
-// consent dialog no matter how this process is launched. /UPDATE only
-// removes the installer's own wizard pages, not that OS-level gate.
+// Waits for `pid` to exit, then starts the installer with /UPDATE: our NSIS
+// template's update mode (packaging/nsis/NSIS.template.in) shows only the
+// progress page, uninstalls the old version, reinstalls in place and
+// relaunches TraceView itself. The UAC prompt stays (admin install).
 QString buildApplyScript(qint64 pid, const QString& installerPath) {
     return QStringLiteral(
                "while (Get-Process -Id %1 -ErrorAction SilentlyContinue) { "
@@ -211,11 +195,8 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
 
 #elif defined(Q_OS_MACOS)
 
-// A running .app can't be swapped from inside itself the way an AppImage
-// can, and writing into /Applications would need admin rights anyway. The
-// verified .dmg is opened in Finder instead (it shows TraceView next to an
-// Applications shortcut, see scripts/build_macos_dmg.sh) and TraceView
-// quits, so the user's drag-and-replace isn't blocked by a running copy.
+// A running .app cannot replace itself: open the .dmg in Finder and quit so
+// the user can drag the new copy over.
 bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason) {
     const auto fail = [reason](const QString& message) {
         if (reason) *reason = message;

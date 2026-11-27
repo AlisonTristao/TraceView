@@ -14,22 +14,11 @@ namespace traceview {
 class SerialTerminalWidget;
 class TerminalTabBar;
 
-// Serial monitor: a tab strip (TerminalTabBar) over one miniterm-style
-// terminal (SerialTerminalWidget) per tab, each talking to its own device.
-// Port/baud/connect config lives per-device in the Devices tab
-// (DeviceConfigDialog); which devices *this* instance's tabs talk to is its
-// own config (SerialMonitorConfigEditor, a "tabs" array of {deviceId}) -- this
-// widget stays unaware of SerialManager/DeviceConnection itself, same as the
-// control widgets in widgets/controlwidgets.h. SerialWidgetBridge
-// (lib/core/serialwidgetbridge.h) resolves each tab's device and wires the
-// active terminal's keystrokes to its Backend::sendTerminalIn() and every
-// bound device's Backend::terminalDataReceived() back to the matching tab via
-// feedDevice(), re-deriving all of it whenever the tab list changes.
-//
-// A thin header row carries the tab strip (hidden when there's only one tab,
-// the common case and every pre-tabs project after migration). Clearing the
-// visible terminal's scrollback is the cell header's clear button
-// (HeaderControl::Clear), in the corner a chart's gear sits in.
+// Serial monitor: one SerialTerminalWidget per tab (TerminalTabBar, hidden
+// with one tab), each talking to its own device. Knows no connection:
+// SerialWidgetBridge wires keystrokes to Backend::sendTerminalIn() and
+// Backend::terminalDataReceived() to feedDevice(). The cell header's Clear
+// clears the visible terminal.
 class SerialMonitorWidget : public DashboardWidget {
     Q_OBJECT
 

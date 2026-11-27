@@ -956,9 +956,8 @@ target_link_libraries(traceview_ui
         traceview_crash
         # Transport/DeviceConnection/SerialManager/UsbHidManager/HubTransport
         # (see traceview_transport's own comment above) -- MainWindow owns one
-        # DeviceConnection per Device and SerialWidgetBridge wires
-        # SerialManager's writeCommand()/lineTerminator() to the raw
-        # control/terminal widgets.
+        # DeviceConnection per Device and SerialWidgetBridge wires the
+        # control/terminal widgets to them.
         traceview_transport
         # AppLog::install()/currentLogFilePath()/logDirectory() -- called from
         # main.cpp/mainwindow.cpp/settingspage.cpp (the "Open log folder"
