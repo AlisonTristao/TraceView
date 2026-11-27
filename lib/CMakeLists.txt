@@ -874,6 +874,20 @@ add_library(traceview_ui STATIC
     core/logindialog.h
     core/mainwindow.cpp
     core/mainwindow.h
+    core/mainwindow_devices.cpp
+    core/mainwindow_home.cpp
+    core/mainwindow_hub.cpp
+    core/mainwindow_layout.cpp
+    core/mainwindow_links.cpp
+    core/mainwindow_menus.cpp
+    core/mainwindow_p.h
+    core/mainwindow_panels.cpp
+    core/mainwindow_project.cpp
+    core/mainwindow_ribbon.cpp
+    core/mainwindow_tabs.cpp
+    core/mainwindow_telemetry.cpp
+    core/mainwindow_updates.cpp
+    core/mainwindow_workspaces.cpp
     core/manageusersdialog.cpp
     core/manageusersdialog.h
     core/nearbyrobots.cpp

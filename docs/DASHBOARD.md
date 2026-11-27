@@ -219,7 +219,7 @@ overlap in a layout you aren't looking at.
 **Note on the "More options" button** (the status-bar ⋮ that mirrors the
 File/View/Access menus): its visibility is *not* a function of the
 breakpoint. It keys off `kUsesCompactChrome` in
-[mainwindow.cpp](../lib/core/mainwindow.cpp) — a build-time platform check
+[mainwindow_p.h](../lib/core/mainwindow_p.h) — a build-time platform check
 — because whether `QMenuBar` is a dependable route to those menus is a
 property of the platform, not of which dashboard layout is showing. Tying
 it to the breakpoint, as an earlier version did, meant a tablet wide enough

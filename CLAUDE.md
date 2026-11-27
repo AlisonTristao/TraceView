@@ -12,11 +12,13 @@ This file is the map. Read it, then only the files the task needs.
 - Read the `.h` before the `.cpp`. Every header starts with a short comment
   saying what the class is and who it talks to.
 - Never read these whole; grep for the symbol you need:
-  `lib/core/mainwindow.cpp` (~6k lines, see `lib/core/CLAUDE.md` for entry points), `lib/dashboard/widgets/chartwidgets.cpp`,
+  `lib/core/mainwindow.h`, `lib/dashboard/widgets/chartwidgets.cpp`,
   `lib/dashboard/dashboardgrid.cpp`, `lib/protocol/btpbackend.cpp`,
   `lib/core/agentapptools.cpp`.
 - Never read `CHANGELOG.md`. Read only the section you need of
   `CONTRIBUTING.md` or `docs/*.md` (grep the heading).
+- MainWindow is split into `lib/core/mainwindow_<area>.cpp`; open only
+  the area you need (table in `lib/core/CLAUDE.md`).
 - Each big module has its own `CLAUDE.md` (core, dashboard, protocol,
   devices) with a file-by-file map; it loads when you work there.
 

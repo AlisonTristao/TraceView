@@ -6,8 +6,8 @@
 namespace traceview {
 
 // Debug-only global tally of dashboard widget repaints (chart/bar/gauge
-// paintEvent calls), read by MainWindow's Debug > Show statistics FPS
-// readout (see mainwindow.cpp). Nothing here computes a rate itself -- the
+// paintEvent calls), read by DebugChartsWindow's FPS readout
+// (debugchartswindow.cpp). Nothing here computes a rate itself -- the
 // reader samples the running total once a second and diffs it.
 inline QAtomicInteger<quint64>& paintFrameCounter() {
     static QAtomicInteger<quint64> counter{0};
