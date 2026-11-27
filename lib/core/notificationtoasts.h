@@ -12,19 +12,12 @@ class QTimer;
 
 namespace traceview {
 
-// Status messages as small translucent cards floating over the bottom-right
-// corner of the dashboard, instead of text in the status row -- whose label
-// grew with each long message and pushed the row's other widgets around.
-//
-// An overlay child (not a layout item) masked to its cards, so the canvas
-// between and around them stays clickable; the cards themselves are
-// see-through enough that the dashboard still shows behind them. A click on
-// a card's X dismisses it; a click anywhere else on a card asks for the
-// notification panel (cardClicked) and clears the cards -- they are all in
-// the panel. Up to kMaxCards are
-// stacked, newest at the bottom; each fades in, stays for its timeout and
-// fades out. A message identical to the newest card refreshes that card (with
-// a repeat count) instead of stacking a copy.
+// Status messages as translucent cards over the dashboard's bottom-right
+// corner. An overlay masked to its cards, so the canvas around them stays
+// clickable. X dismisses a card; a click elsewhere on it opens the
+// notification panel (cardClicked) and clears the cards. Up to kMaxCards,
+// newest at the bottom, each fading in and out; a repeat of the newest
+// card bumps its count instead of stacking.
 //
 // Everything is painted here, theme colours read at paint time, so a theme
 // switch needs no extra wiring. MainWindow calls setArea() whenever the

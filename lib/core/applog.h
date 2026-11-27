@@ -10,14 +10,9 @@ Q_DECLARE_LOGGING_CATEGORY(lcApp)
 
 namespace traceview {
 
-// App-wide file logger. install() opens one file per run under
-// logDirectory() and installs a Qt message handler so every
-// qCDebug/qCInfo/qCWarning/qCCritical call anywhere in the app -- not just
-// the ones this file adds -- is appended to it, flushed after every line.
-// That immediacy is the point: this exists because a serial connect
-// failure once left TraceView looking like it had simply frozen, with
-// nothing anywhere to say why, and a crash or hang must not take the log
-// explaining it down too.
+// App-wide file logger: one file per run under logDirectory(), fed by a Qt
+// message handler (every qC* call in the app), flushed after every line so
+// a crash or hang never loses the lines explaining it.
 //
 // Call once, after QCoreApplication::setApplicationName()/
 // setOrganizationName() (logDirectory() depends on them) and before

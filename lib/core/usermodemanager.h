@@ -8,23 +8,12 @@
 
 namespace traceview {
 
-// Gate between the two ways TraceView can be operated: a restricted "user"
-// mode (the default) and an unlocked "developer" mode reached by logging in
-// as one of the registered accounts. A developer login is remembered across
-// launches (QSettings) until logout, so the app reopens in the mode it was
-// left in; it lapses if that account has since been removed. MainWindow
-// reacts to modeChanged() to hide/show the Devices tab, the dashboard
-// edit-mode lock, workspace management, and the screen-size breakpoint
-// toggle -- see its own modeChanged wiring for what exactly that covers.
+// User mode (default) vs Developer mode, reached by logging in. The login
+// is remembered across launches until logout or until the account is
+// removed. MainWindow::applyUserMode() reacts to modeChanged().
 //
-// Accounts themselves DO persist (QSettings, app-wide, not per .tvproj)
-// since they represent who is allowed to operate this installation, not
-// state belonging to any one project. Passwords are never stored in the
-// clear -- only a salted SHA-256 hash. The very first account ("admin",
-// see the .cpp) is seeded automatically the first time no accounts exist
-// at all -- the same fixed default on every TraceView install/device,
-// not a per-machine setup step -- so login always works out of the box;
-// change its password (or add other accounts) via Manage Users.
+// Accounts are app-wide (QSettings), not per project; passwords are stored
+// as salted SHA-256. A default "admin" account is seeded when none exist.
 class UserModeManager : public QObject {
     Q_OBJECT
 

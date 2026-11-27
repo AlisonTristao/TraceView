@@ -38,21 +38,12 @@ public:
     explicit BleTransport(QObject* parent = nullptr);
     ~BleTransport() override;
 
-    // Starts an asynchronous connection to `target` -- see Device::bleAddress's
-    // own comment. A platform address (a MAC, or a UUID on backends that
-    // identify peripherals that way -- isPlatformAddress()) is dialed
-    // directly. Anything else is the robot's advertised NAME, the BLE
-    // counterpart of a TCP hostname: a short scan finds the one BTP
-    // peripheral advertising it (bleNameMatches()) and dials its address. Two
-    // robots answering to the same name fail the attempt rather than picking
-    // one -- connecting to the wrong robot, silently, is the one outcome a
-    // name lookup must never have. Returns false for an empty target. The
-    // connection itself starts once the Bluetooth permission is granted (see
-    // blepermission.h); a denial is reported through errorOccurred(). Any
-    // existing controller is torn down first, so calling this again (a new
-    // target, or a retry of the same one) always starts a clean attempt --
-    // and a name is looked up again on every attempt, so a robot whose
-    // address changed is still found.
+    // Connects asynchronously, from scratch every call. A platform address
+    // (MAC, or UUID on some backends) is dialed directly; anything else is
+    // the robot's advertised name, found by a short scan on every attempt.
+    // Two robots with that name fail the attempt rather than risk the wrong
+    // one. Waits for the Bluetooth permission (blepermission.h); a denial
+    // comes through errorOccurred(). False for an empty target.
     bool open(const QString& target);
 
     // True when `target` parses as a MAC or a UUID, i.e. is dialed without a

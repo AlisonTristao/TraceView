@@ -415,13 +415,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     QTimer::singleShot(5000, this, &MainWindow::maybeCheckForUpdatesOnStartup);
 #endif
 
-    // m_chromeTopBar/m_statusRow exist before buildMenus()/buildRibbon() run
-    // because both of those still build widgets (m_optionsButton,
-    // m_screenSizeButton, m_fullscreenButton) that get appended into one or the other the moment each is
-    // constructed -- the same incremental-assembly style the old
-    // statusBar()->addWidget() call sites used. QWidget(this) here is just a
-    // temporary owner; both get reparented into m_appShell's layout once
-    // that's assembled further down (see this constructor's tail).
+    // Built before buildMenus()/buildRibbon(), which append buttons to them.
+    // Reparented into m_appShell at the end of the constructor.
     m_chromeTopBar = new QWidget(this);
     auto* chromeTopBarLayout = new QHBoxLayout(m_chromeTopBar);
     chromeTopBarLayout->setContentsMargins(kRibbonPageMarginH, kRibbonPageMarginV, kRibbonPageMarginH,
@@ -498,16 +493,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     buildLayersPanel();
     buildPropertiesPanel();
 
-    // Canvas fills the whole row below the ribbon; the layers/properties
-    // panels float on top of it instead of sharing the row via layout, so
-    // docking one never shrinks the canvas -- and, since DashboardGrid
-    // stores every item's position/size as a fraction of the canvas area
-    // (see dashboardgrid.h), a shrink would otherwise reflow/resize every
-    // widget on the dashboard along with it. Positioned directly by
-    // m_dockController (see paneldockcontroller.h) rather than a
-    // QDockWidget, which always reserves real layout space for a docked
-    // widget and spans the full window height (menu bar to status bar),
-    // not just the canvas.
+    // The canvas fills the row; the side panels float over it (placed by
+    // m_dockController), so docking one never shrinks the canvas, which
+    // would resize every widget (positions are canvas fractions). A
+    // QDockWidget would take layout space and the full window height.
     m_contentRow = new QWidget(this);
     auto* contentLayout = new QHBoxLayout(m_contentRow);
     m_contentLayout = contentLayout;
@@ -656,16 +645,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     refreshDeviceStatusLabel();  // starts empty ("No devices configured")
     refreshPropertiesPanelDevices();
 
-    // m_dashboardScrollArea now wraps m_dashboardGrid directly -- the device
-    // frame moved up to emolder the WHOLE app (m_appShell below), not just
-    // this canvas (see m_devicePreviewFrame's own comment in mainwindow.h).
-    // widgetResizable keeps the grid's width following the viewport (no
-    // horizontal scrollbar is ever wanted here) while letting the grid's own
-    // minimumHeight (see applyBreakpointViewport()'s canvas-height-multiplier
-    // handling) exceed the viewport's -- so a Small/Medium canvas grown past
-    // its device's own screen scrolls INSIDE that screen, the way scrolling
-    // a too-tall page works on an actual phone, instead of the device itself
-    // growing (that's now fixed size -- see DevicePreviewFrame).
+    // widgetResizable: the grid's width follows the viewport (never a
+    // horizontal scrollbar) while its minimumHeight may exceed it, so a
+    // Small/Medium canvas taller than the device scrolls inside the device
+    // frame, as on a phone.
     m_dashboardScrollArea = new QScrollArea(m_contentRow);
     m_dashboardScrollArea->setWidget(m_dashboardGrid);
     m_dashboardScrollArea->setWidgetResizable(true);
@@ -688,13 +671,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_subscriptionsTable->setObjectName("subscriptionsWorkspace");
     m_subscriptionsTable->setRootIsDecorated(false);
     m_subscriptionsTable->setAlternatingRowColors(false);
-    // A single column: every row (heading, subscription, empty state) is
-    // one spanned, centered string -- see refreshSubscriptionsTable(). A
-    // second column existed only for the old right-aligned-name/left-
-    // aligned-rate layout, whose "meeting point" depended on Qt's Stretch
-    // mode splitting two columns exactly 50/50 (not guaranteed) and, even
-    // then, wasn't the same thing as the combined text actually being
-    // centered. One column has no boundary to land off-true.
+    // One column: every row is one centered string (refreshSubscriptionsTable()).
     m_subscriptionsTable->setColumnCount(1);
     m_subscriptionsTable->setHeaderHidden(true);
     m_subscriptionsTable->setFrameShape(QFrame::NoFrame);
@@ -711,13 +688,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // own LogViewer, added here on demand -- see m_openLogTabs.
     contentLayout->addWidget(m_contentStack);
 
-    // Reparented rather than added to contentLayout: their geometry is set
-    // directly by m_dockController (wired below via an event filter on
-    // m_contentRow) so they overlay the canvas instead of squeezing it, and
-    // can be dragged by their header to any edge or off into a floating
-    // window. The layers panel is 1/3 the width of the properties panel by
-    // default, since it only needs to fit short layer names -- see each
-    // panel's preferredThickness().
+    // Not in contentLayout: m_dockController places them over the canvas;
+    // their header drags them to an edge or into a floating window.
     m_layersPanel->setParent(m_contentRow);
     m_propertiesPanel->setParent(m_contentRow);
     m_contentRow->installEventFilter(this);
@@ -783,15 +755,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     centralLayout->addWidget(m_devicePreviewFrame, /*stretch=*/1);
     setCentralWidget(central);
 
-    // Ribbon::currentTabChanged is only connected inside buildRibbon(),
-    // *after* its fixed tabs are added -- so the currentChanged(0) QTabBar
-    // fires the moment the first tab is added (Dashboard) never reaches
-    // onRibbonTabChanged(), and m_dashboardTabActive would otherwise stay
-    // false (and editingActive() with it) until the user switches tabs away
-    // and back at least once. Everything onRibbonTabChanged()/
-    // updatePanelVisibility() touch (m_contentStack, m_dockController,
-    // m_devicesGrid, m_layersPanel/m_propertiesPanel) exists by this point,
-    // so drive it once here to pick up the actual initial tab.
+    // currentTabChanged is connected after the first tab was added, so the
+    // initial tab never reached onRibbonTabChanged(): run it once now that
+    // everything it touches exists.
     onRibbonTabChanged(ribbon->currentIndex());
 
     // Workspace navigation and manual preview size stay at the right of the footer.
@@ -1347,25 +1313,9 @@ void MainWindow::updateSubscriptionsWorkspace() {
                                         ? formatRateMillihz(state.effectiveRateMillihz)
                                         : (state.awaitingResult ? tr("Pending") : tr("Not granted"));
             const auto status = statuses.constFind(key);
-            // One spanned, centered column -- same pattern the heading and
-            // empty-state rows already use -- rather than a right-aligned
-            // name meeting a left-aligned rate across two Stretch columns.
-            // That layout only looked centered when both columns landed at
-            // exactly the same width, which Qt's Stretch mode doesn't
-            // guarantee for two columns; worse, even at a true 50/50 split,
-            // "meets in the middle" isn't "centered" once the name and the
-            // rate text differ much in length, so the combined block still
-            // read as pulled toward whichever side had more text. A single
-            // centered string sidesteps both: there's no column boundary to
-            // land off-true, and the block centers on its own actual width.
-            //
-            // Name and sample rate only, nothing else -- no raw source/topic
-            // hex (falls back to a plain placeholder instead of `raw` when
-            // the catalog hasn't named this topic, rather than surfacing the
-            // ID codes in the row itself) and no "requested: ..." half,
-            // which doubled the row's length for a number this compact view
-            // isn't meant to carry. `raw` and the requested rate still live
-            // in the tooltip (see `detail` below) for whoever needs them.
+            // One centered string: name and sample rate only (a placeholder
+            // when the catalog has no name). The raw ids and the requested
+            // rate go in the tooltip (`detail`).
             auto* row = new QTreeWidgetItem(
                 m_subscriptionsTable,
                 {tr("%1: %2").arg(names.value(key, tr("Unknown topic")), granted)});
@@ -1662,16 +1612,9 @@ void MainWindow::updateAccessMenu() {
         });
 
         QAction* logoutAction = m_accessMenu->addAction(tr("&Exit Developer Mode"));
-        // Deferred to the next event-loop turn rather than called straight
-        // from here -- same hazard WorkspaceStrip::emitDeferred() already
-        // guards against (see its own comment): logout() emits
-        // modeChanged() synchronously, which reaches back into this very
-        // function via MainWindow::applyUserMode() -> updateAccessMenu() ->
-        // m_accessMenu->clear(), deleting logoutAction while its own
-        // triggered() handler is still on the call stack (this menu is also
-        // a submenu of the "More options" button, so that stack can run
-        // through its popup handling too). Scheduling the call lets that
-        // frame unwind first.
+        // Deferred: logout() reaches updateAccessMenu() synchronously, which
+        // clears this menu and would delete logoutAction inside its own
+        // triggered() handler.
         connect(logoutAction, &QAction::triggered, this, [this] {
             QMetaObject::invokeMethod(
                 this, [] { UserModeManager::instance().logout(); }, Qt::QueuedConnection);
@@ -1770,14 +1713,9 @@ void MainWindow::applyUserMode(UserModeManager::UserMode mode) {
     // User mode only: the breakpoint this screen calls for.
     // applyBreakpointViewport() drops the preview frame when it changes.
     applyAutoBreakpoint();
-    // Both of these run unconditionally, for the same reason: they are
-    // otherwise only reached via DashboardGrid::breakpointChanged, which
-    // setBreakpoint() suppresses when handed the breakpoint already active.
-    // Leaving Developer mode while previewing Small, on a window narrow
-    // enough that auto-detection picks Small too, is exactly that case --
-    // the breakpoint doesn't change, no signal fires, and without these the
-    // device frame would stay up (and the canvas +/- buttons stay visible)
-    // in User mode.
+    // Run directly: breakpointChanged does not fire when the breakpoint is
+    // unchanged (leaving a Small preview on a Small-wide window), and the
+    // device frame and canvas +/- buttons must still go.
     applyBreakpointViewport();
     syncBreakpointChrome();
 }
@@ -1802,26 +1740,17 @@ void MainWindow::applyAutoBreakpoint() {
 
 DashboardBreakpoint MainWindow::detectBreakpoint(DashboardBreakpoint current,
                                                  int hysteresisPx) const {
-    // Before the window's first show(), m_dashboardScrollArea hasn't been
-    // laid out yet and its viewport can report 0 width (or something else
-    // meaningless) -- keep `current` instead of snapping to Small on nothing;
-    // resizeEvent() re-runs auto-detection once real geometry exists.
-    // Same while the canvas is hidden behind another tab (the app opens on
-    // Home): a hidden page's layout never runs, so its viewport keeps a tiny
-    // placeholder width that would read as a phone screen.
+    // Before the first show, or while the canvas is hidden behind another
+    // tab, the viewport's width is meaningless (it would read as a phone):
+    // keep `current`; resizeEvent() detects again later.
     const int availableWidth = m_dashboardScrollArea->viewport()->width();
     if (availableWidth <= 0 || !m_dashboardScrollArea->isVisible()) {
         return current;
     }
 
     DashboardBreakpoint breakpoint = current;
-    // Dead band (hysteresisPx) around each threshold, measured against
-    // `current` -- see applyAutoBreakpoint()'s doc comment in mainwindow.h.
-    // With a zero dead band this is a plain threshold lookup, whatever
-    // `current` is. The three cases below chain rather than looking each
-    // threshold up independently, so a resize that jumps clean across both
-    // thresholds in one event (e.g. straight from Large to Small) still
-    // lands on the right breakpoint instead of getting stuck one step short.
+    // The cases chain so a jump across both thresholds in one resize
+    // (Large straight to Small) lands on the right breakpoint.
     switch (current) {
         case DashboardBreakpoint::Small:
             if (availableWidth > kSmallBreakpointMaxViewportWidth + hysteresisPx) {
@@ -1849,18 +1778,10 @@ DashboardBreakpoint MainWindow::detectBreakpoint(DashboardBreakpoint current,
 }
 
 void MainWindow::loadDashboardJson(const QJsonObject& json, DashboardLoadBreakpoint policy) {
-    // The "breakpoint" a dashboard's JSON carries is whatever a developer
-    // last had selected while editing that workspace -- never what's wanted
-    // here. A freshly opened project starts on the breakpoint this device's
-    // own screen calls for, in either mode; switching workspaces keeps
-    // whatever was already showing, so a Developer-mode manual pick survives
-    // until the screen-size button is clicked again or Developer mode is
-    // left. User mode always tracks the real screen on top of either.
-    //
-    // The target is written into the JSON *before* fromJson() rather than
-    // set afterwards: fromJson() emits breakpointChanged for whatever it
-    // loads, so letting it apply the stored value first would briefly swap
-    // the device frame and chrome to that breakpoint and back.
+    // The JSON's "breakpoint" is whatever a developer last had selected, so
+    // it is ignored: a new project opens on this screen's breakpoint, a
+    // workspace switch keeps the current one. Written into the JSON before
+    // fromJson(), which would otherwise flash the stored breakpoint first.
     const DashboardBreakpoint current = m_dashboardGrid->currentBreakpoint();
     DashboardBreakpoint target = policy == DashboardLoadBreakpoint::DeviceDefault
                                      ? detectBreakpoint(current, 0)
@@ -1944,17 +1865,9 @@ Ribbon* MainWindow::buildRibbon() {
     m_ungroupAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_G));
     connect(m_ungroupAction, &QAction::triggered, m_dashboardGrid, &DashboardGrid::ungroupSelected);
 
-    // Two independent QUndoStacks (dashboard widgets, devices) share one
-    // Undo/Redo pair via QUndoGroup: m_undoGroup tracks which stack is
-    // "active" (flipped in onRibbonTabChanged() to match the visible tab),
-    // and createUndoAction()/createRedoAction() on the *group* wire up
-    // triggered/enabled state (and a dynamic "Undo <command text>" label)
-    // from whichever stack that is -- no manual canUndo()/canRedo() syncing,
-    // and Ctrl+Z always acts on what's actually on screen instead of always
-    // hitting the dashboard regardless of tab. m_devicesGrid doesn't exist
-    // yet at this point (built after buildRibbon() returns, see the
-    // constructor) -- its stack joins the group there, same reasoning as
-    // m_removeDeviceAction's own connect() right after that construction.
+    // The dashboard and devices undo stacks share one Undo/Redo pair through
+    // m_undoGroup; onRibbonTabChanged() activates the visible tab's stack.
+    // The devices stack joins in the constructor, after m_devicesGrid exists.
     m_undoGroup = new QUndoGroup(this);
     m_undoGroup->addStack(m_dashboardGrid->undoStack());
     m_undoAction = m_undoGroup->createUndoAction(this, tr("Undo"));
@@ -2036,13 +1949,8 @@ Ribbon* MainWindow::buildRibbon() {
     m_togglePanelsButton->setIconSize(QSize(kRibbonIconSize, kRibbonIconSize));
     connect(m_togglePanelsButton, &QToolButton::toggled, this, &MainWindow::onTogglePanelsClicked);
 
-    // Screen-size breakpoint toggle -- Developer-mode-only (hidden/shown by
-    // applyUserMode(), same as the lock below): lets a developer preview and
-    // arrange each of the three per-screen-size layouts (see
-    // dashboarditem.h) independently. In User mode the breakpoint instead
-    // follows the real screen automatically (see applyAutoBreakpoint()) and
-    // this button plays no part. Lives at the right of the status row and
-    // remains available during View as user without ending the developer session.
+    // Developer mode only (applyUserMode()): picks which of the three
+    // per-screen-size layouts to preview and edit. Stays during View as user.
     m_screenSizeButton = new QToolButton(this);
     m_screenSizeButton->setObjectName("screenSizeButton");
     m_screenSizeButton->setAutoRaise(true);
@@ -2072,16 +1980,9 @@ Ribbon* MainWindow::buildRibbon() {
 
     m_screenSizeButton->setMenu(m_screenSizeMenu);
 
-    // Canvas height +/- -- Small/Medium only (hidden for Large, see
-    // updateCanvasHeightButtons()): grows/shrinks that breakpoint's canvas
-    // past the device viewport's own height one step at a time
-    // (DashboardGrid::growCanvasHeight()/shrinkCanvasHeight()), for an
-    // arrangement that needs more room than even the phone/tablet preview
-    // frame (DevicePreviewFrame, applied via applyBreakpointViewport())
-    // gives it. Neither button has a DashboardGrid signal to react to, so
-    // each click also re-runs applyBreakpointViewport() itself, right here,
-    // to resize the frame -- MainWindow's QScrollArea then shows a
-    // scrollbar once the frame is actually taller than the viewport.
+    // Canvas height +/-, Small/Medium only: grows the canvas past the device
+    // screen one step at a time. No grid signal follows, so each click runs
+    // applyBreakpointViewport() itself.
     m_canvasShrinkButton = new QToolButton(dashboardPage);
     m_canvasShrinkButton->setAutoRaise(true);
     m_canvasShrinkButton->setFixedSize(kRibbonButtonSize, kRibbonButtonSize);
@@ -2840,14 +2741,8 @@ void MainWindow::updateCanvasHeightButtons() {
     }
     const ThemePalette& palette = ThemeManager::instance().currentTheme();
     const DashboardBreakpoint breakpoint = m_dashboardGrid->currentBreakpoint();
-    // Growing/shrinking the canvas only means anything for a preview
-    // breakpoint (see DashboardGrid::growCanvasHeight()) -- hide both
-    // buttons on Large instead of leaving them uselessly clickable. Also
-    // gated by editingActive() rather than just Developer mode: it's an
-    // edit to the arrangement, same as dragging/resizing a widget, so it
-    // stays locked behind the edit-mode padlock even while already logged
-    // in as developer (unlike the screen-size button itself, which only
-    // switches which layout is *shown*, not editable).
+    // Preview breakpoints only, and behind the edit padlock: it edits the
+    // arrangement, like dragging a widget.
     const bool canvasHeightAdjustable = isPreviewBreakpoint(breakpoint) && editingActive();
     m_canvasShrinkButton->setIcon(makeMinusIcon(palette.textPrimary));
     m_canvasGrowButton->setIcon(makePlusIcon(palette.textPrimary));
@@ -2931,13 +2826,8 @@ void MainWindow::updateChromeVisibility() {
     DialogPresenter::setEmbedded(compact);
     const bool isDeveloper =
         UserModeManager::instance().mode() == UserModeManager::UserMode::Developer;
-    // Fullscreen hides the native menu bar to maximize screen space, for a
-    // reason entirely independent of compactChromeActive() -- but the two
-    // must not fight over the same widget: entering fullscreen while compact
-    // chrome is already active must not "restore" a menu bar that was never
-    // meant to be there once fullscreen ends, and leaving fullscreen while
-    // still in a preview must not bring one back either. Either reason is
-    // enough to keep it down; only when NEITHER applies does it come back.
+    // Fullscreen and compact chrome both hide the menu bar; it comes back
+    // only when neither applies.
     const bool fullscreen = m_fullscreenButton && m_fullscreenButton->isChecked();
     // Hide the whole tab row so its height returns to the dashboard in User
     // mode. Centralize this with fullscreen to avoid restoring it on exit.
@@ -3133,13 +3023,8 @@ void MainWindow::onRibbonTabChanged(int index) {
         }
     }
 
-    // Swaps the whole content area between the canvas, the Devices grid and
-    // whichever log tab is now current; the Dashboard tab keeps showing the
-    // canvas in both its modes, only Devices/a log tab swap away from it
-    // (m_dashboardTabActive above already goes false here on its own, so
-    // edit mode/panels don't need any extra handling for those). Log tabs
-    // are matched by their ribbon page pointer rather than by index -- see
-    // m_openLogTabs.
+    // The content area shows the canvas, the Devices grid or the current log
+    // tab (matched by ribbon page, see m_openLogTabs).
     QWidget* activeContent = m_subscriptionsWorkspaceActive
                                  ? static_cast<QWidget*>(m_subscriptionsTable)
                                  : static_cast<QWidget*>(m_dashboardScrollArea);
@@ -3366,18 +3251,9 @@ void MainWindow::showEvent(QShowEvent* event) {
 
 void MainWindow::moveEvent(QMoveEvent* event) {
     QMainWindow::moveEvent(event);
-    // Ignore moves before the first applyFloatingPositions() -- any floating
-    // panel is still sitting wherever its constructor left it, so there's
-    // nothing meaningful to carry along yet.
-    //
-    // WindowNoState is the guard for "this is a user dragging the window",
-    // which is the only move trackWindowMoved() is meant to follow. A
-    // maximize or fullscreen transition also emits moveEvent, with a delta
-    // that jumps the window to the screen corner -- following that dragged
-    // floating panels off-screen, and the transition back doesn't produce a
-    // symmetric delta to undo it (onFullscreenToggled() restores the window
-    // state, not by moving). A window can't be dragged while
-    // maximized or fullscreen anyway, so nothing legitimate is lost here.
+    // Floating panels follow only a user dragging the window (WindowNoState):
+    // a maximize/fullscreen move jumps to the screen corner and its way back
+    // is no symmetric move, so following it pushed panels off-screen.
     if (m_floatingPanelsPositioned && windowState() == Qt::WindowNoState) {
         m_dockController->trackWindowMoved(event->pos() - event->oldPos());
     }
@@ -3955,20 +3831,10 @@ void MainWindow::applyDeviceTarget(DeviceConnection* connection, const Device& r
         connection->connectVia(parent, hubChannelSourceId(device.id), device.peerSourceId,
                                channelKeyFor(device.peerPassword));
 
-        // Tell the hub where this child's downstream traffic goes. Nothing on
-        // the wire can carry that: a BTP header has no destination field, and
-        // TELEMETRY/TERMINAL carry none in their payload either, so the dongle
-        // has to be told out of band (bally_dongle's HubRegistry). Until this
-        // call existed it was a human typing "hub -bind" into the dongle's
-        // console, and forgetting it did not produce an error -- a child's
-        // COMMAND_REQUEST was executed ON THE DONGLE and its keystrokes typed
-        // into the dongle's own shell, so a freshly added robot looked
-        // connected while commanding the wrong machine.
-        //
-        // Issued on every applyDeviceTarget(), which is also every
-        // reattachHubChildren() -- and HubBinder re-issues its whole table on
-        // each new session on top of that, because the dongle's copy is
-        // RAM-only.
+        // Tells the hub where this child's traffic goes: a BTP header has no
+        // destination, so the dongle learns it out of band (its HubRegistry).
+        // Unbound, a child's commands run on the dongle itself. HubBinder
+        // re-sends the table on each session (the dongle keeps it in RAM).
         if (parent != nullptr && device.peerSourceId != 0) {
             if (auto* parentBackend = qobject_cast<BtpBackend*>(parent->backend())) {
                 parentBackend->bindHubChild(hubChannelSourceId(device.id), device.peerSourceId);
@@ -4208,14 +4074,10 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
         [this, name = device.name](const QString& text, int timeoutMs, StatusSeverity severity) {
             postStatus(text, timeoutMs, severity, name);
         });
-    // The robot's own LOG records are notifications too: behind the bell, and
-    // a card when the pop-up preferences say so (notify()). They are not
-    // written to the app log -- the device's log panel has them. DEBG is too
-    // chatty for that, and CMDO is a command's output, whose result already
-    // has a card of its own. Lines with timestamp and sequence 0 are not the
-    // robot's: they are CommandClient's own (a command timing out or failing,
-    // see BtpBackend), which already post their card through statusMessage --
-    // carding them here too showed every such event twice.
+    // Robot LOG records become notifications (not app log lines; the
+    // device's log panel has them). Skipped: DEBG (too chatty), CMDO (the
+    // command result has its own card), and timestamp/sequence 0 lines,
+    // CommandClient's own, already carded through statusMessage.
     connect(backend, &Backend::logReceived, this,
             [this, name = device.name](quint64 timestampUs, quint32, quint32, quint32 sequence,
                                        quint8 severity, const QString& message) {
@@ -4272,13 +4134,8 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     connect(backend, &Backend::catalogChanged, this, &MainWindow::updateSubscriptionsWorkspace);
     connect(backend, &Backend::subscriptionsChanged, this, &MainWindow::updateSubscriptionsWorkspace);
     connect(backend, &Backend::statusReceived, this, &MainWindow::updateSubscriptionsWorkspace);
-    // A manifest exchange completing/updating is when catalogTopics() first
-    // has (or changes) the readable names chart/gauge config editors resolve
-    // sourceId/topicId against -- refresh their cached DeviceOption list
-    // rather than only doing so on device add/remove/rename. Also tells
-    // DevicesGrid so this device's config dialog, if it's open (e.g. right
-    // after clicking Connect), picks up the catalog once it actually arrives
-    // instead of only on next open -- see DevicesGrid::notifyCatalogChanged().
+    // A new catalog refreshes the config editors' device options and an
+    // open device dialog (DevicesGrid::notifyCatalogChanged()).
     connect(backend, &Backend::catalogChanged, this, [this, id = device.id]() {
         refreshPropertiesPanelDevices();
         m_devicesGrid->notifyCatalogChanged(id);
@@ -4367,15 +4224,9 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                     runtime->handleDeviceInfo(info);
                 }
             });
-    // Hooked for every device, not just the ones that turn out to be hubs:
-    // whether this device publishes hub.peers is only knowable once its
-    // manifest arrives, which is long after this runs. The slot's first act
-    // is to drop everything it isn't watching (see onHubPeerFieldSample) --
-    // a hash lookup per sample on devices that never become a hub.
-    //
-    // Backend::fieldSample carries no device id (its binding's source_id is
-    // the *robot's*, which for a hub child is not this device's id), so the
-    // lambda supplies it.
+    // Every device, since whether it publishes hub.peers is known only after
+    // its manifest; non-hubs cost a hash lookup per sample. fieldSample has
+    // no device id, so the lambda adds it.
     connect(backend, &Backend::fieldSample, this,
             [this, id = device.id](const TelemetryFieldBinding& binding, quint64 timestampUs,
                                    double value) {
@@ -5707,13 +5558,9 @@ bool MainWindow::loadProjectFile(const QString& path) {
         WorkspaceManager::instance().fromJson(workspacesSection);
     }
 
-    // Devices load first: each chart/gauge widget resolves its "Device"
-    // config against m_deviceConnections the moment it's created below, and
-    // that resolution never gets retried once a device connects later (see
-    // MainWindow::refreshWidgetSubscription) -- so a widget created before
-    // its device exists is permanently stuck with no subscription.
-    // Absent in projects saved before device persistence existed --
-    // fromJson(QJsonObject()) on an empty section just clears the list.
+    // Devices first: a widget resolves its device when created and never
+    // retries. Old projects have no devices section; fromJson() of an empty
+    // object clears the list.
     m_loadingProject = true;
     m_devicesGrid->fromJson(ProjectStore::instance().section("devices"));
     m_loadingProject = false;
@@ -5925,24 +5772,12 @@ void MainWindow::onFullscreenToggled(bool checked) {
         // mode preview left running through the fullscreen toggle).
         updateChromeVisibility();
 #if defined(Q_OS_WIN)
-        // WORKAROUND, Windows only. Fullscreen is not a real window state on
-        // Windows: Qt fakes it by stripping the frame and stretching the
-        // window over the monitor. Leaving it for a maximized window, Qt's
-        // Windows backend (QWindowsWindow::setWindowState_sys) first puts the
-        // window back at its small "normal" rectangle and only then maximizes
-        // it -- inside this one setWindowState() call, whatever order the
-        // calls here are made in. The window was visibly small for a moment
-        // and Windows animated it growing back.
-        //
-        // So for the duration of the call, nativeEvent() swaps that small
-        // rectangle for the maximized one captured on the way in (part 2),
-        // and afterwards Windows is handed back the real restore rectangle,
-        // which the swap had overwritten (part 3).
-        //
-        // No restoreGeometry() here either: Qt already restores the right
-        // geometry on its own, and calling it on top moved the window a
-        // second time -- for a maximized window, into a "maximized" state
-        // with the normal size.
+        // WORKAROUND, Windows only: leaving fullscreen for a maximized
+        // window, Qt (QWindowsWindow::setWindowState_sys) first shows the
+        // small normal rectangle and then maximizes, a visible flash. During
+        // the call nativeEvent() swaps in the maximized rectangle (part 2),
+        // and the real restore rectangle is put back after (part 3). No
+        // restoreGeometry(): on top of Qt's own it moves the window again.
         const bool toMaximized = m_wasMaximized && m_maximizedFrame.isValid();
         m_leavingFullscreenToMaximized = toMaximized;
         setWindowState(m_wasMaximized ? Qt::WindowMaximized : Qt::WindowNoState);
@@ -5966,13 +5801,9 @@ void MainWindow::onFullscreenToggled(bool checked) {
     }
     setUpdatesEnabled(true);
     updateRibbonIcons();
-    // The transition just moved/resized the window without moveEvent
-    // carrying floating panels along (see moveEvent()'s own comment). That's
-    // the right call for the panels' own positions, but a panel that was
-    // already near a screen edge can end up unreachable once the window
-    // jumps -- and, entering fullscreen, sitting under the now-fullscreen
-    // window. Deferred one turn so the window-state change has actually
-    // landed and screen geometry reads true.
+    // The window jumped without carrying the floating panels (moveEvent()),
+    // so one near an edge may now be off-screen or under it: clamped next
+    // turn, once the screen geometry reads true.
     QMetaObject::invokeMethod(
         this, [this] { m_dockController->clampFloatingPanelsToScreen(); },
         Qt::QueuedConnection);

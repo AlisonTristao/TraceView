@@ -24,22 +24,11 @@ class DockResizeGrip;
 // relative to m_contentRow.
 enum class DockEdge { Left, Right, Top, Bottom, Floating };
 
-// Owns the custom drag-and-drop docking behavior shared by LayersPanel/
-// PropertiesPanel: both panels always overlay the canvas (m_contentRow's
-// layout is never touched, so DashboardGrid never resizes because of this --
-// see MainWindow's original positionOverlayPanels() comment for why that
-// matters), but can now be dragged to any of m_contentRow's four edges or
-// pulled off entirely into a floating window, and resized once there. This
-// intentionally does not use QMainWindow/QDockWidget: that always reserves
-// layout space for a docked widget, which is exactly the canvas-resize
-// behavior this is meant to avoid.
-//
-// Each DockablePanelHeader (see dockablepanelheader.h) only reports raw
-// mouse-drag events; this class is the one place that turns a drag into an
-// edge decision, drives the drop-zone indicator, and applies geometry -- so
-// that logic exists once instead of once per panel. DockResizeGrip is the
-// same idea applied to resizing: one grip per panel reports raw drag deltas,
-// this class decides what they mean (docked thickness vs. floating size).
+// Docking for LayersPanel/PropertiesPanel: they overlay the canvas (never in
+// its layout, so the dashboard never resizes), dock to any of its four
+// edges or float in their own window. Not QDockWidget, which takes layout
+// space. DockablePanelHeader and DockResizeGrip report raw drags; this
+// class decides the edge, drives the drop indicator and applies geometry.
 class PanelDockController : public QObject {
     Q_OBJECT
 
@@ -69,35 +58,18 @@ public:
     // geometry applied yet -- see applyFloatingPositions().
     void restoreState();
 
-    // Positions every currently-floating panel from its saved geometry,
-    // which is stored (see saveState()) as an offset from m_window's
-    // top-left rather than raw screen coordinates -- so a panel dragged out
-    // over a second monitor still opens in the same place relative to
-    // TraceView next time, even if the window ends up on a different
-    // monitor, or the monitor layout changed since. Separate from
-    // restoreState() because it needs m_window's real on-screen position,
-    // which doesn't exist yet at construction time (restoreState() runs
-    // before the window is shown): call this once, from MainWindow's first
-    // showEvent(), instead.
+    // Places the floating panels from their saved offset to m_window's
+    // top-left (so they follow the window across monitors). Needs the
+    // window's real position: call once from the first showEvent().
     void applyFloatingPositions();
 
-    // Shifts every currently-floating panel by delta, the same amount
-    // m_window itself just moved by -- call from MainWindow::moveEvent() so
-    // a floating panel stays visually anchored to the window while it's
-    // being dragged live, including across monitors, instead of being left
-    // behind at its old screen position. Since both the panel and m_window
-    // move by the same delta, the offset saveState() persists (panel
-    // geometry relative to m_window's top-left) doesn't change -- no need to
-    // re-save here.
+    // Moves the floating panels with the window (from moveEvent()). The
+    // saved offset does not change.
     void trackWindowMoved(QPoint delta);
 
-    // Pulls every floating panel back inside whichever screen it's nearest
-    // to, if it isn't fully on one already. Call after any programmatic
-    // window-geometry change that trackWindowMoved() deliberately doesn't
-    // follow (a fullscreen toggle, a restoreGeometry()) -- those can leave a
-    // panel stranded at coordinates no monitor covers, with no drag left to
-    // bring it back. A no-op for panels already fully on-screen, so it's
-    // safe to call unconditionally.
+    // Pulls each floating panel fully onto its nearest screen. For geometry
+    // changes trackWindowMoved() does not follow (fullscreen,
+    // restoreGeometry()); a no-op for panels already on screen.
     void clampFloatingPanelsToScreen();
 
     // Puts every registered panel back at the edge/thickness passed to its

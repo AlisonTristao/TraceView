@@ -23,22 +23,10 @@ namespace traceview {
 // too much into the canvas.
 inline constexpr int kPropertiesPanelWidth = 380;
 
-// Editable properties of the currently selected dashboard widget. Two
-// sections, stacked vertically:
-// - Common fields (type, display name, user-defined key) identical for
-//   every widget kind, in a QFormLayout at the top — unchanged behavior.
-// - Below a divider, the selected type's own settings: whichever
-//   WidgetConfigEditor its WidgetTypeInfo::configEditorFactory builds (see
-//   dashboard/widgetregistry.h), hosted in a QScrollArea so a type with a
-//   lot of settings (e.g. a chart's series table) can grow without pushing
-//   the common fields off-panel. Types with no factory registered just
-//   leave that area empty.
-//
-// Dumb like Ribbon — MainWindow feeds it state via
-// setAvailableTypes()/setSelection() and reacts to the *ChangeRequested
-// signals by calling into DashboardGrid; this widget never touches
-// DashboardGrid directly. Header/drag-to-dock behavior lives in
-// DockablePanel, this class only owns the fields below it.
+// Properties of the selected dashboard widget: the common fields (type,
+// name, key) on top, then the type's own WidgetConfigEditor in a scroll
+// area. MainWindow feeds it (setSelection()) and applies its
+// *ChangeRequested signals; it never touches DashboardGrid.
 class PropertiesPanel : public DockablePanel {
     Q_OBJECT
 
