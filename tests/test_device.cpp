@@ -38,6 +38,7 @@ private slots:
     void fromJsonRejectsMissingId();
     void fromJsonDefaultsMissingOptionalFields();
     void roundTripsHubChannelByPeerSourceIdNotChannelIndex();
+    void hubBindingTableReportsStaleParent();
     void hubChannelPasswordIsOmittedUnlessCachingWasOptedInto();
     void projectWithoutHubFieldsLoadsAsUnconfiguredRatherThanGuessing();
     void linkStateSeparatesPortOpenFromSessionLive();
@@ -633,6 +634,20 @@ void TestDevice::manualLinksAreNotResolved() {
     tcp.transportType = TransportType::Tcp;
     tcp.tcpHost = "192.168.4.1";
     QCOMPARE(resolveLinkByName("Robo2", tcp, {}).tcpHost, QStringLiteral("192.168.4.1"));
+}
+
+void TestDevice::hubBindingTableReportsStaleParent() {
+    traceview::HubBindingTable table;
+    // First bind: nothing to withdraw; re-binding on the same hub neither.
+    QCOMPARE(table.rebind("child", "hubA"), QString());
+    QCOMPARE(table.rebind("child", "hubA"), QString());
+    // Moved to another hub: the old one must drop its binding.
+    QCOMPARE(table.rebind("child", "hubB"), QStringLiteral("hubA"));
+    // Removed or no longer on a hub link: withdraw from the current hub, once.
+    QCOMPARE(table.rebind("child", QString()), QStringLiteral("hubB"));
+    QCOMPARE(table.rebind("child", QString()), QString());
+    // A child never bound has nothing to withdraw.
+    QCOMPARE(table.rebind("other", QString()), QString());
 }
 
 QTEST_MAIN(TestDevice)

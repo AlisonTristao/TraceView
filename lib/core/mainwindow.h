@@ -418,6 +418,9 @@ private:
     // The TCP/BLE/serial/USB half of applyDeviceTarget(): dials `connection`
     // at `device`'s own (already resolved) transport fields.
     void dialDirectTarget(DeviceConnection* connection, const Device& device);
+    // Records where `childId`'s hub binding now lives (empty: nowhere) and
+    // withdraws it from the hub it was on before, if any.
+    void updateHubBinding(const QString& childId, const QString& parentId);
     // Makes link `index` (0 = primary) the one `deviceId` dials: records it
     // as the device's activeLink, rebuilds the connection when the transport
     // type changes, dials it, and re-points widgets/subscriptions at the new
@@ -766,6 +769,8 @@ private:
     // means "still looking for the robot"); removed when the user
     // disconnects, so the retry loop leaves it alone.
     QHash<QString, DeviceLink> m_autoResolvedLinks;
+    // Where each hub child's binding was sent (see updateHubBinding()).
+    HubBindingTable m_hubBindings;
     QTimer* m_deviceLinkCycleTimer = nullptr;
 #ifdef TRACEVIEW_ENABLE_BLE
     // Backs the device dialog's BLE scan. Created per scan, deleted on stop.

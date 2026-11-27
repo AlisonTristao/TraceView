@@ -3969,14 +3969,30 @@ void MainWindow::applyDeviceTarget(DeviceConnection* connection, const Device& r
         // reattachHubChildren() -- and HubBinder re-issues its whole table on
         // each new session on top of that, because the dongle's copy is
         // RAM-only.
-        if (parent != nullptr) {
+        if (parent != nullptr && device.peerSourceId != 0) {
             if (auto* parentBackend = qobject_cast<BtpBackend*>(parent->backend())) {
                 parentBackend->bindHubChild(hubChannelSourceId(device.id), device.peerSourceId);
             }
+            updateHubBinding(device.id, device.parentDeviceId);
+        } else {
+            updateHubBinding(device.id, QString());
         }
         return;
     }
+    updateHubBinding(device.id, QString());
     dialDirectTarget(connection, device);
+}
+
+void MainWindow::updateHubBinding(const QString& childId, const QString& parentId) {
+    const QString stale = m_hubBindings.rebind(childId, parentId);
+    if (stale.isEmpty()) {
+        return;
+    }
+    if (DeviceConnection* oldParent = m_deviceConnections.value(stale)) {
+        if (auto* backend = qobject_cast<BtpBackend*>(oldParent->backend())) {
+            backend->unbindHubChild(hubChannelSourceId(childId));
+        }
+    }
 }
 
 void MainWindow::dialDirectTarget(DeviceConnection* connection, const Device& device) {
@@ -4674,6 +4690,7 @@ void MainWindow::onDeviceRemoved(const QString& id) {
     dropLinkProbes(id);
     m_deviceLinkSignatures.remove(id);
     m_autoResolvedLinks.remove(id);
+    updateHubBinding(id, QString());
     delete m_scriptRuntimes.take(id);
     DeviceConnection* connection = m_deviceConnections.take(id);
     updateSubscriptionsWorkspace();

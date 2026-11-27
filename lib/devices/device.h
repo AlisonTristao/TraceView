@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QHash>
 #include <QJsonObject>
 #include <QString>
 #include <QVector>
@@ -376,6 +377,27 @@ private:
     int m_active = 0;
     qint64 m_attemptStartMs = -1;
     bool m_failed = false;
+};
+
+// Which hub each child's binding was sent to, so it can be withdrawn when the
+// child is removed, moves to another hub or stops using its hub link. Without
+// this the old parent kept re-sending a dead binding on every session.
+class HubBindingTable {
+public:
+    // Records that `childId` is now bound on `parentId` (empty: on no hub).
+    // Returns the hub whose binding must be withdrawn, or an empty string.
+    QString rebind(const QString& childId, const QString& parentId) {
+        const QString previous = m_parentByChild.value(childId);
+        if (parentId.isEmpty()) {
+            m_parentByChild.remove(childId);
+        } else {
+            m_parentByChild.insert(childId, parentId);
+        }
+        return previous == parentId ? QString() : previous;
+    }
+
+private:
+    QHash<QString, QString> m_parentByChild;
 };
 
 // The source_id a hub child speaks as (not the robot's: Device::peerSourceId).
