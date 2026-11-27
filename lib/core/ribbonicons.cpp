@@ -72,13 +72,6 @@ QIcon makePanelsIcon(const QColor& color, bool visible) {
         kRibbonIconSize);
 }
 
-QIcon makeWorkspaceIcon(const QColor& color) {
-    return loadTintedIcon(":/icons/ribbon/workspace.svg", color, kRibbonIconSize);
-}
-
-QIcon makeTrashIcon(const QColor& color, int size) {
-    return loadTintedIcon(":/icons/ribbon/trash.svg", color, size);
-}
 
 QIcon makeFolderIcon(const QColor& color) {
     return loadTintedIcon(":/icons/ribbon/folder.svg", color, kRibbonIconSize);

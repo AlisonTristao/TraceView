@@ -15,7 +15,6 @@ public:
     // `updatedFrom` non-empty adds "Updated from vX to vY".
     explicit SplashScreen(const QString& updatedFrom = QString(), QWidget* parent = nullptr);
 
-    void setMessage(const QString& message);
     // Closes the splash once `window` has been shown.
     void finish(QWidget* window);
 };

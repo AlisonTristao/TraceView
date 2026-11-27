@@ -158,8 +158,6 @@ void DashboardGrid::setDeviceConnected(const QString& deviceId, bool connected) 
             it.value()->setConnected(connected);
         }
     }
-
-    emit deviceConnectionStateChanged(deviceId, connected);
 }
 
 void DashboardGrid::setBindingResolver(BindingResolver resolver) {

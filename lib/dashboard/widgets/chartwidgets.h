@@ -58,9 +58,6 @@ public:
     QJsonObject viewConfigWith(const QString& id, const QVariant& value) const override;
     void setViewConfig(const QJsonObject& view) override;
 
-    const ChartViewOptions& viewState() const {
-        return m_view;
-    }
 
     // The style this chart draws in: its own, or the app-wide one
     // (AppSettings::chartStyleId()) while its gear menu says "App default".
@@ -216,12 +213,6 @@ protected:
 class DummyLineChartWidget : public ChartWidgetBase {
 public:
     explicit DummyLineChartWidget(QWidget* parent = nullptr);
-
-    // The A/B range markers, in samples before the newest one (0 = the
-    // right edge). NaN until the markers are first shown.
-    double rangeMarker(int which) const {
-        return m_markerAgo[which];
-    }
 
 protected:
     ChartViewFeatures viewFeatures() const override;

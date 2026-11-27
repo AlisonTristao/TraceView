@@ -40,12 +40,9 @@ public:
     // Device::tcpFallbackHost, edited in the field under the TCP row.
     void setTcpFallbackHost(const QString& host);
     QString tcpFallbackHost() const;
-    // Stops a running search (the dialog is closing).
-    void stopSearch();
 
 signals:
     void linksEdited(const QVector<DeviceLink>& links);
-    void robotNameChanged(const QString& name);
     void refreshPortsRequested();
     void scanBleRequested(bool start);
 

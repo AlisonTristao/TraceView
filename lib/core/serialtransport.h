@@ -57,9 +57,8 @@ public:
     // byte is exchanged. False when the port's ids are unknown.
     virtual bool isDonglePort(const QString& portName) const = 0;
 
-    // The terminator writeCommand() appends -- a global, port-level setting
-    // (Run ribbon tab), not per-widget (docs/PROTOCOL.md "Outbound: control
-    // commands"). Defaults to Lf, matching the inbound frame terminator.
+    // The terminator appended to control commands sent into the console
+    // (set from Device::lineTerminator). Defaults to Lf.
     LineTerminator lineTerminator() const {
         return m_lineTerminator;
     }

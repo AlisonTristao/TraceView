@@ -78,9 +78,6 @@ public:
     quint64 receivedBlocks() const {
         return m_receivedBlocks;
     }
-    const AudioStreamView& audioView() const {
-        return m_audio;
-    }
 
     // Frequency label for an axis tick: "500", "2k", "12.5k".
     static QString frequencyLabel(double hz);

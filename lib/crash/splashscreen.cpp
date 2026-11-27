@@ -79,12 +79,6 @@ SplashScreen::SplashScreen(const QString& updatedFrom, QWidget* parent)
 #endif
 }
 
-void SplashScreen::setMessage(const QString& message) {
-    if (auto* label = findChild<QLabel*>(QStringLiteral("splashMessage"))) {
-        label->setText(message);
-    }
-    QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
-}
 
 void SplashScreen::finish(QWidget* window) {
     if (window) {

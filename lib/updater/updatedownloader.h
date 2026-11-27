@@ -27,7 +27,6 @@ public:
     void download(const QUrl& assetUrl, const QString& assetName, const QUrl& checksumsUrl);
 
 signals:
-    void progress(qint64 received, qint64 total);
     // filePath is a copy of the verified asset under a TraceViewUpdate
     // temp directory, named assetName -- the caller (UpdateInstaller) owns
     // it from here.

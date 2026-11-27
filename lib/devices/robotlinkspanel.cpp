@@ -125,7 +125,6 @@ RobotLinksPanel::RobotLinksPanel(const QString& robotName, const QVector<DeviceL
             return;
         }
         refreshRows();  // the Automatic entries show what the name resolves to
-        emit robotNameChanged(text.trimmed());
     });
     nameRow->addWidget(m_nameCombo, 1);
 
@@ -453,12 +452,6 @@ void RobotLinksPanel::setAvailableParentDevices(const QVector<QPair<QString, QSt
 void RobotLinksPanel::setAvailableHubPeers(const QVector<HubPeer>& peers) {
     for (const HubPeer& peer : peers) {
         addRobotNameCandidate(peer.name);
-    }
-}
-
-void RobotLinksPanel::stopSearch() {
-    if (m_searchButton->isChecked()) {
-        m_searchButton->setChecked(false);
     }
 }
 

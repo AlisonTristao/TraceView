@@ -45,7 +45,6 @@ struct SceneBinding {
     QString fieldName;
 };
 SceneBinding parseSceneBinding(const QJsonObject& json);
-QJsonObject sceneBindingToJson(const SceneBinding& binding);
 
 // The Scene widget: hosts one SceneRenderer, feeds it the telemetry its
 // inputs are bound to and paints it at the dashboard's render rate (Settings

@@ -147,8 +147,7 @@ public:
     void setConfig(const QJsonObject& config) override;
 
 signals:
-    void pressedRequested();
-    // A fully-formed outbound command, ready for SerialManager::writeCommand().
+    // A fully-formed outbound command (SerialWidgetBridge sends it).
     void sendRequested(const QByteArray& command);
 
 protected:

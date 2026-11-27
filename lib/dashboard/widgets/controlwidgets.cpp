@@ -239,7 +239,7 @@ PushButtonWidget::PushButtonWidget(QWidget* parent) : StyledControlWidget(parent
     connect(m_longPressTimer, &QTimer::timeout, this,
             [this]() { sendCommand(m_config.longPressCommand); });
 
-    connect(m_button, &QAbstractButton::clicked, this, &PushButtonWidget::pressedRequested);
+
     connect(m_button, &QAbstractButton::pressed, this, &PushButtonWidget::onButtonPressed);
     connect(m_button, &QAbstractButton::released, this, &PushButtonWidget::onButtonReleased);
 

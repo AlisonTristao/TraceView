@@ -34,10 +34,6 @@ static_assert(quint8(TelemetryFieldType::UInt8) == quint8(btp::WireType::Uint8) 
                   quint8(TelemetryFieldType::Enum16) == quint8(btp::WireType::Enum16),
               "TelemetryFieldType must mirror btp::WireType");
 
-// Width in bytes of one element of `type` (0 for an undefined type).
-inline int telemetryFieldTypeWidth(TelemetryFieldType type) {
-    return int(btp::wire_type_width(quint8(type)));
-}
 
 // telemetry.md section 4. PACKED_LE gives numeric fields, UTF8 a whole-topic
 // text document, OPAQUE_BYTES whole-topic raw bytes for a consumer that knows

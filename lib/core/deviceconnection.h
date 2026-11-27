@@ -74,8 +74,8 @@ public:
     // Non-null only when transportType == TransportType::Serial; nullptr
     // otherwise. Concretely a SerialManager on desktop or an
     // AndroidUsbSerialTransport on Android (see core/serialtransport.h).
-    // Callers that need serial-only extras (writeCommand(),
-    // lineTerminator()) must check for null first -- see
+    // Callers that need serial-only extras (lineTerminator()) must check for
+    // null first -- see
     // SerialWidgetBridge::wireWidget() for the pattern.
     SerialTransport* serialTransport() const {
         return m_serialTransport;
@@ -207,8 +207,7 @@ signals:
     // Rich asynchronous phase for UI/platform consumers. The boolean signal
     // above remains for existing dashboard consumers.
     void connectionPhaseChanged(traceview::ConnectionPhase phase);
-    // Emitted when the transport refuses bytes produced by the backend.
-    void writeRejected(const QString& reason);
+
     void availabilityChanged(bool available);
     // Mirrors Backend::deviceIdentified so callers don't have to reach
     // through backend() themselves.

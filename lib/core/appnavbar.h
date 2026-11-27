@@ -36,7 +36,6 @@ public:
     QToolButton* homeButton() const { return m_home; }
     QToolButton* dashboardButton() const { return m_dashboard; }
     QToolButton* robotsButton() const { return m_robots; }
-    QToolButton* notificationsButton() const { return m_notifications; }
 
 signals:
     void homeRequested();

@@ -112,7 +112,7 @@ void UpdateDownloader::downloadAsset(const QString& expectedHash) {
     auto writeOk = std::make_shared<bool>(true);
 
     QNetworkReply* reply = m_manager->get(QNetworkRequest(m_assetUrl));
-    connect(reply, &QNetworkReply::downloadProgress, this, &UpdateDownloader::progress);
+
     auto drain = [reply, file, hash, writeOk]() {
         const QByteArray chunk = reply->readAll();
         if (chunk.isEmpty()) {

@@ -635,10 +635,4 @@ void DeviceLinksTable::setAvailableHubPeers(const QVector<HubPeer>& peers) {
     }
 }
 
-void DeviceLinksTable::stopBleScan() {
-    if (m_scanBleButton->isChecked()) {
-        m_scanBleButton->setChecked(false);
-    }
-}
-
 }  // namespace traceview

@@ -188,7 +188,6 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     connect(m_backend, &Backend::bytesToWrite, this, [this](const QByteArray& data) {
         if (!m_transport->write(data)) {
             const QString reason = tr("transport rejected %1 bytes").arg(data.size());
-            emit writeRejected(reason);
             m_backend->onTransportWriteRejected(reason);
         }
     });

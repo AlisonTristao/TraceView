@@ -123,7 +123,6 @@ public:
     // Appends (row < 0) or inserts a page entry; returns its row.
     int addPage(const QString& title, const QString& iconId, int row = -1);
     void setCompact(bool compact);
-    bool isCompact() const { return m_compact; }
 
 private:
     void refreshIcons();

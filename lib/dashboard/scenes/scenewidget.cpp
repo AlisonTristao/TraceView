@@ -56,22 +56,6 @@ SceneBinding parseSceneBinding(const QJsonObject& json) {
     return binding;
 }
 
-QJsonObject sceneBindingToJson(const SceneBinding& binding) {
-    QJsonObject json;
-    json[QLatin1String("deviceId")] = binding.deviceId;
-    json[QLatin1String("sourceId")] = traceview::formatHexId(binding.sourceId, 8);
-    json[QLatin1String("topicId")] = traceview::formatHexId(binding.topicId, 4);
-    if (!binding.topicName.isEmpty()) {
-        json[QLatin1String("topicName")] = binding.topicName;
-    }
-    if (binding.fieldId >= 0) {
-        json[QLatin1String("fieldId")] = binding.fieldId;
-        if (!binding.fieldName.isEmpty()) {
-            json[QLatin1String("fieldName")] = binding.fieldName;
-        }
-    }
-    return json;
-}
 
 SceneWidget::SceneWidget(QWidget* parent) : DashboardWidget(parent) {
     setFocusPolicy(Qt::ClickFocus);

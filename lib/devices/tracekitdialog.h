@@ -66,7 +66,6 @@ public:
     // A page of the caller's, in the side list before Actions; it stays
     // enabled when the device is disconnected. Returns its index.
     int addPage(QWidget* page, const QString& title, const QString& iconId);
-    void showPage(int index);
 
 protected:
     // Icon-only side list on a phone-narrow width (same threshold as Settings).

@@ -309,11 +309,7 @@ signals:
     // chartDataCleared) -- MainWindow drops the retained history of the
     // fields it plots too, or it would come back on the next rebuild.
     void widgetDataCleared(DashboardWidget* widget);
-    // Fires from setDeviceConnected() only when the remembered state for
-    // `deviceId` actually flips. SerialWidgetBridge forwards it to the
-    // multi-tab serial monitors so each tab's connection dot stays live --
-    // the per-cell header dot is handled inline in setDeviceConnected().
-    void deviceConnectionStateChanged(const QString& deviceId, bool connected);
+
     // Fires whenever the active breakpoint changes -- via setBreakpoint()
     // directly, or a fromJson() load applying whatever breakpoint that
     // project last saved. MainWindow uses this to keep the screen-size

@@ -31,11 +31,6 @@ public:
     // Replaces every row (the simple view above the table edited the links).
     // Does not emit linksChanged().
     void setLinks(const QVector<DeviceLink>& links);
-    // The (id, name) hubs offered, and the robots last reported -- shared with
-    // the simple view so it offers the same lists.
-    const QVector<QPair<QString, QString>>& availableParents() const {
-        return m_parents;
-    }
 
     void setAvailablePorts(const QVector<SerialPortOption>& ports);
     void setAvailableUsbDevices(const QVector<UsbDeviceOption>& devices);
@@ -46,8 +41,6 @@ public:
     // first hub row's) and that list, offered in those rows' robot-id combo.
     QString hubParentForPeers() const;
     void setAvailableHubPeers(const QVector<HubPeer>& peers);
-    // Stops a running BLE scan (the dialog is closing).
-    void stopBleScan();
 
 signals:
     void linksChanged();

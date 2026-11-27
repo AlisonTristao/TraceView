@@ -131,7 +131,6 @@ signals:
     void generalPreferencesChanged();
     void terminalPreferencesChanged();
     void connectionPreferencesChanged();
-    void updatePreferencesChanged();
     void agentPreferencesChanged();
     // Its own signal rather than dashboardPreferencesChanged(): charts only
     // need a repaint, not the resubscribe that one triggers.
