@@ -172,8 +172,9 @@ void MainWindow::updateGridPrecisionButton() {
     for (QAction* action : m_gridPrecisionMenu->actions()) {
         action->setChecked(action->data().toInt() == precision);
     }
-    // Same padlock gate as the canvas +/- buttons, on every layout.
-    m_gridPrecisionButton->setVisible(editingActive());
+    // Always shown, padlock or not: changing the precision moves nothing on
+    // the canvas (it only sets where widgets snap next), and it asks first.
+    m_gridPrecisionButton->setVisible(true);
 }
 
 void MainWindow::onGridPrecisionSelected(int precision) {
