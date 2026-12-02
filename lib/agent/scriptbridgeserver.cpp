@@ -195,8 +195,11 @@ void ScriptBridgeServer::handleLine(QTcpSocket* socket, const QByteArray& line) 
             replyError(socket, id, QStringLiteral("subscribe needs \"device\" and \"topic\""));
             return;
         }
+        // "rate" [Hz], optional: 0 or absent = the bridge's default
+        const double rateHz = qBound(0.0, request.value("rate").toDouble(0.0), 1000.0);
         QStringList fields;
-        const QString error = m_backend->subscribe(device, topic, &fields);
+        const QString error =
+            m_backend->subscribe(device, topic, &fields, static_cast<quint32>(rateHz * 1000.0 + 0.5));
         if (!error.isEmpty()) {
             replyError(socket, id, error);
             return;

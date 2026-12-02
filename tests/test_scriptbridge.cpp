@@ -21,7 +21,7 @@ public:
             {"topics", QJsonArray{QJsonObject{{"name", "controle"},
                                               {"fields", QJsonArray{"t", "theta1"}}}}}}};
     }
-    QString subscribe(const QString& device, const QString& topic, QStringList* fields) override {
+    QString subscribe(const QString& device, const QString& topic, QStringList* fields, quint32) override {
         if (device != QLatin1String("furuta") || topic != QLatin1String("controle")) {
             return QStringLiteral("no such topic");
         }

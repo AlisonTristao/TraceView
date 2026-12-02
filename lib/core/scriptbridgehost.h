@@ -37,7 +37,8 @@ public:
     }
 
     QJsonArray listDevices() const override;
-    QString subscribe(const QString& device, const QString& topic, QStringList* fields) override;
+    QString subscribe(const QString& device, const QString& topic, QStringList* fields,
+                      quint32 rateMillihz) override;
     void unsubscribe(const QString& device, const QString& topic) override;
     void sendCommand(const QString& device, const QString& text, int waitMs,
                      CommandDone done) override;
@@ -52,6 +53,8 @@ private:
         quint64 handle = 0;
         quint32 sourceId = 0;
         quint16 topicId = 0;
+        quint32 rateMillihz = 0;          // asked by the clients (the largest); 0 = default
+        quint32 sentRateMillihz = 0;      // rate of the subscription in force
         QStringList fieldNames;           // manifest order
         QHash<quint16, QString> byField;  // fieldId -> name
         QJsonObject pending;              // the sample being assembled

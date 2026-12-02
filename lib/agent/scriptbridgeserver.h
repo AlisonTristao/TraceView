@@ -31,7 +31,10 @@ public:
     // Starts (or adds a reference to) the device subscription of `topic`;
     // `fields` gets its field names in manifest order. Empty on success, else
     // why not. Samples then arrive through ScriptBridgeServer::publishSample().
-    virtual QString subscribe(const QString& device, const QString& topic, QStringList* fields) = 0;
+    // rateMillihz: the rate asked of the robot (0 = the bridge's default, 1 kHz). An on-event topic is resent
+    // at the subscribed rate when nothing new happened, so a client should ask for the rate it needs.
+    virtual QString subscribe(const QString& device, const QString& topic, QStringList* fields,
+                              quint32 rateMillihz) = 0;
     // Drops one reference taken by subscribe().
     virtual void unsubscribe(const QString& device, const QString& topic) = 0;
     // Sends `text` to the device as a command. `done(ok, outputOrError)` runs

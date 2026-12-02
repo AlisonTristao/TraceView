@@ -121,22 +121,29 @@ QString ScriptBridgeHost::resolve(Topic& topic) {
         topic.pending = QJsonObject();
         attach(backend);
     }
-    if (topic.handle == 0 || topic.sourceId != found->sourceId || topic.topicId != found->topicId) {
+    const quint32 rate = topic.rateMillihz != 0U ? topic.rateMillihz : kBridgeRateMillihz;
+    if (topic.handle == 0 || topic.sourceId != found->sourceId || topic.topicId != found->topicId ||
+        topic.sentRateMillihz != rate) {
         topic.sourceId = found->sourceId;
         topic.topicId = found->topicId;
-        topic.handle = backend->updateSubscriber(topic.handle, topic.sourceId, topic.topicId,
-                                                 kBridgeRateMillihz);
+        topic.handle = backend->updateSubscriber(topic.handle, topic.sourceId, topic.topicId, rate);
+        topic.sentRateMillihz = rate;
     }
     return {};
 }
 
 QString ScriptBridgeHost::subscribe(const QString& device, const QString& topicName,
-                                    QStringList* fields) {
+                                    QStringList* fields, quint32 rateMillihz) {
     const QString key = topicKey(device, topicName);
     const bool existed = m_topics.contains(key);
     Topic& topic = m_topics[key];
     topic.deviceName = device;
     topic.topicName = topicName;
+    if (!existed || topic.refs == 0) {
+        topic.rateMillihz = rateMillihz;
+    } else if (topic.rateMillihz != 0U && (rateMillihz == 0U || rateMillihz > topic.rateMillihz)) {
+        topic.rateMillihz = rateMillihz;  // the largest asked (0 = default, the largest of all)
+    }
     const QString error = resolve(topic);
     if (!error.isEmpty()) {
         if (!existed) {
