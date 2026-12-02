@@ -101,6 +101,9 @@ signals:
     // arrives, e.g. a block of an audio stream.
     void arraySample(const traceview::TelemetryFieldBinding& binding, quint64 timestampUs,
                      const QVector<float>& values);
+    // Every fieldSample()/arraySample() of one sample of (sourceId, topicId)
+    // has been emitted (TelemetryFieldRouter::sampleDecoded()).
+    void sampleComplete(quint32 sourceId, quint16 topicId, quint64 timestampUs);
     // One complete UTF8 telemetry document. Unlike fieldSample(), textual
     // telemetry is identified by its topic as a whole (it has no field id).
     void textSample(quint32 sourceId, quint16 topicId, quint64 timestampUs,

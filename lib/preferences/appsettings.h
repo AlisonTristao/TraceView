@@ -69,6 +69,12 @@ public:
     // through without asking. Deliberately not in the update_settings tool's
     // list: only the user can grant it, never the assistant itself.
     bool agentAutoApprove() const;
+    // The script bridge: a TCP port on 127.0.0.1 where external programs
+    // (a C controller, MATLAB, Python) read live telemetry and send commands
+    // -- see docs/SCRIPT_BRIDGE.md. Off by default; on means reading and
+    // controlling. Port 1024..65535, default 5170.
+    bool scriptBridgeEnabled() const;
+    int scriptBridgePort() const;
 
     int frameLogCapacity() const;
     int notificationHistoryCapacity() const;
@@ -112,6 +118,8 @@ public:
     void setVerboseSerialLogging(bool enabled);
     void setAgentBridgeEnabled(bool enabled);
     void setAgentAutoApprove(bool enabled);
+    void setScriptBridgeEnabled(bool enabled);
+    void setScriptBridgePort(int port);
     void setFrameLogCapacity(int entries);
     void setNotificationHistoryCapacity(int entries);
     void setNotificationPopups(NotificationPopups popups);
