@@ -37,6 +37,7 @@ class TestTelemetryFieldRouter : public QObject {
 private slots:
     void twoSubscribersBothReceiveTheSameField();
     void timestampTravelsUnmodified();
+    void sampleDecodedFollowsTheLastField();
     void unknownSchemaIsCountedAndNotDelivered();
     void malformedPayloadIsCountedAndNotDelivered();
     void utf8TopicPublishesWholeText();
@@ -90,6 +91,37 @@ void TestTelemetryFieldRouter::timestampTravelsUnmodified() {
     router.onTelemetrySample(protocolTestSample(0x0102030405060708ULL));
 
     QCOMPARE(observedTimestamp, quint64(0x0102030405060708ULL));
+}
+
+void TestTelemetryFieldRouter::sampleDecodedFollowsTheLastField() {
+    TelemetryCatalog catalog;
+    registerBallySoftwareCatalog(catalog, kSourceId);
+    TelemetryFieldRouter router(&catalog);
+
+    // The script bridge emits a sample whole on sampleDecoded(): it must come
+    // once, after every fieldSample() of that sample, with its ids and time.
+    QStringList events;
+    connect(&router, &TelemetryFieldRouter::fieldSample, &router,
+            [&](const TelemetryFieldBinding& binding, quint64, double) {
+                events.append(QStringLiteral("field %1").arg(binding.fieldId));
+            });
+    connect(&router, &TelemetryFieldRouter::sampleDecoded, &router,
+            [&](quint32 sourceId, quint16 topicId, quint64 timestampUs) {
+                QCOMPARE(sourceId, kSourceId);
+                QCOMPARE(topicId, quint16(0x0001));
+                QCOMPARE(timestampUs, quint64(4242));
+                events.append(QStringLiteral("done"));
+            });
+
+    router.onTelemetrySample(protocolTestSample(4242));
+    QCOMPARE(events, QStringList({"field 1", "field 2", "done"}));
+
+    // A sample that fails to decode is not "done".
+    events.clear();
+    TelemetrySample bad = protocolTestSample(1);
+    bad.payload = QByteArray::fromHex("0102");
+    router.onTelemetrySample(bad);
+    QVERIFY(events.isEmpty());
 }
 
 void TestTelemetryFieldRouter::unknownSchemaIsCountedAndNotDelivered() {

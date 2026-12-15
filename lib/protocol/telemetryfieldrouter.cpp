@@ -130,6 +130,7 @@ void TelemetryFieldRouter::onTelemetrySample(const TelemetrySample& sample) {
             emit arraySample(binding, sample.timestampUs, values);
         }
     }
+    emit sampleDecoded(sample.sourceId, sample.topicId, sample.timestampUs);
 }
 
 }  // namespace traceview

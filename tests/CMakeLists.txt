@@ -32,6 +32,10 @@ add_traceview_test(test_autochartconfig traceview_dashboard)
 # docs/MCP.md): argument validation, the JSON-RPC session, and the stdio relay
 # talking to a real AgentBridgeServer over a uniquely named local socket.
 add_traceview_test(test_agent traceview_agent)
+# The script bridge's TCP server (lib/agent, see docs/SCRIPT_BRIDGE.md):
+# hello, ping, list, subscribe/stream, commands with and without an id, and
+# subscriptions released when a client goes.
+add_traceview_test(test_scriptbridge traceview_agent)
 # The scalar-sample dispatcher (one connection per Backend, a hash lookup per
 # sample) and the shared repaint tick of the telemetry-fed widgets.
 add_traceview_test(test_topicsampledispatcher traceview_dashboard)

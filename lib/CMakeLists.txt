@@ -828,6 +828,8 @@ add_library(traceview_agent STATIC
     agent/mcpsession.h
     agent/mcpstdiorelay.cpp
     agent/mcpstdiorelay.h
+    agent/scriptbridgeserver.cpp
+    agent/scriptbridgeserver.h
     agent/toolregistry.cpp
     agent/toolregistry.h
 )
@@ -921,6 +923,8 @@ add_library(traceview_ui STATIC
     core/ribbonicons.h
     core/ribbontabbar.cpp
     core/ribbontabbar.h
+    core/scriptbridgehost.cpp
+    core/scriptbridgehost.h
     core/serialwidgetbridge.cpp
     core/serialwidgetbridge.h
     core/usermodemanager.cpp

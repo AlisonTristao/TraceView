@@ -50,6 +50,10 @@ signals:
     // seq and rate). `binding.elementIndex` is 0.
     void arraySample(const traceview::TelemetryFieldBinding& binding, quint64 timestampUs,
                      const QVector<float>& values);
+    // After the last fieldSample()/arraySample() of one PACKED_LE/TLV_LE
+    // sample: lets a consumer that wants the sample whole (the script bridge)
+    // emit it now instead of waiting for the next one.
+    void sampleDecoded(quint32 sourceId, quint16 topicId, quint64 timestampUs);
     // Whole-body UTF8 telemetry (telemetry.md section 12.2). Text topics do
     // not have field identities: the stable binding is (source, topic), and
     // the body after schema_version is the complete replacement document.

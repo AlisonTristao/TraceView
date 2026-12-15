@@ -45,6 +45,7 @@ A new MainWindow method goes in the file of its area; declare it in
 | `hubtransport.h` | A child device multiplexed over a parent dongle's connection |
 | `nearbyrobots.h` | Robots seen on any link, merged by name (Home page) |
 | `serialwidgetbridge.h` | Wires control, serial monitor and robot log widgets to their device |
+| `scriptbridgehost.h` | Script bridge's app side: device/topic names, subscriptions, commands (docs/SCRIPT_BRIDGE.md) |
 
 ## Windows, panels, chrome
 | File | What |

@@ -67,6 +67,7 @@ class TraceKitDialog;
 class PanelDockController;
 class PropertiesPanel;
 class Ribbon;
+class ScriptBridgeHost;
 class SerialWidgetBridge;
 class SettingsPage;
 class UpdateChecker;
@@ -89,6 +90,9 @@ class MainWindow : public QMainWindow {
     // The AI assistant tools (core/agentapptools.h) act through the same
     // private operations the menus and panels use.
     friend class AgentAppTools;
+    // The script bridge (core/scriptbridgehost.h) reads the devices, their
+    // connections and the terminal/log feed.
+    friend class ScriptBridgeHost;
 
 public:
     explicit MainWindow(QWidget* parent = nullptr);
@@ -272,6 +276,9 @@ private:
     // Starts or stops m_agentBridge to match Settings > Connections > AI
     // assistants, or keeps it on for a run started with --agent-bridge.
     void syncAgentBridge();
+    // Starts, restarts (port change) or stops m_scriptBridge to match
+    // Settings > Connections > Scripts.
+    void syncScriptBridge();
     // Opens IconPickerDialog for `id` and stores the pick in WorkspaceManager.
     // Returns false when the user cancelled.
     bool pickWorkspaceIcon(const QString& id);
@@ -944,6 +951,10 @@ private:
     // Each device's recent terminal output and log lines, for an assistant
     // to read a robot's answers (read_terminal/read_device_log).
     DeviceFeedBuffer m_agentFeed;
+    // The local TCP port external programs read telemetry from and send
+    // commands through (agent/scriptbridgeserver.h, docs/SCRIPT_BRIDGE.md);
+    // only exists while Settings > Connections > Scripts has it on.
+    ScriptBridgeHost* m_scriptBridge = nullptr;
 
     // One subscription reference held for a dashboard item of a workspace
     // that isn't showing, keyed by "<workspaceId>/<itemId>". `backend` is a

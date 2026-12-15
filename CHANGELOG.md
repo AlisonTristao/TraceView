@@ -7,6 +7,14 @@ release flow.
 
 ## [Unreleased]
 
+### Added
+
+- **Script bridge** (Settings > Connections > Scripts): a TCP port on
+  127.0.0.1 where a program on this computer (a controller in C, MATLAB,
+  Python) receives every sample of the topics it subscribes to and sends
+  commands to the devices, one JSON line per message with no batching, for
+  closed loops through TraceView. Off by default; see docs/SCRIPT_BRIDGE.md.
+
 ### Fixed
 
 - **Robots on TCP**: frames bigger than 4096 octets (a robot on TCP sends up

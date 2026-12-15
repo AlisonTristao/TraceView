@@ -36,6 +36,7 @@
 #include "agent/agentbridgeserver.h"
 #include "agent/toolregistry.h"
 #include "agentapptools.h"
+#include "core/scriptbridgehost.h"
 #include "backend/backend.h"
 #ifdef TRACEVIEW_ENABLE_BLE
 #include "blediscoveryservice.h"
@@ -543,6 +544,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         QCoreApplication::arguments().contains(QString::fromLatin1(kAgentBridgeArgument));
     connect(&AppSettings::instance(), &AppSettings::agentPreferencesChanged, this,
             &MainWindow::syncAgentBridge);
+    connect(&AppSettings::instance(), &AppSettings::agentPreferencesChanged, this,
+            &MainWindow::syncScriptBridge);
 
     // Building the startup dashboard blocks the event loop, so a cover goes
     // up first and the load only starts once that cover has been painted
@@ -571,6 +574,46 @@ void MainWindow::finishStartup() {
     // Only now: a tool call before this would edit the placeholder dashboard
     // the startup one is about to replace.
     syncAgentBridge();
+    syncScriptBridge();
+}
+
+void MainWindow::syncScriptBridge() {
+    if (m_startupOverlay) {
+        return;  // finishStartup() calls back once the devices are set up
+    }
+    const AppSettings& settings = AppSettings::instance();
+    const quint16 port = quint16(settings.scriptBridgePort());
+    if (m_scriptBridge &&
+        (!settings.scriptBridgeEnabled() || m_scriptBridge->server()->port() != port)) {
+        delete m_scriptBridge;
+        m_scriptBridge = nullptr;
+        if (!settings.scriptBridgeEnabled()) {
+            postStatus(tr("Script bridge is off."), 3000);
+            return;
+        }
+    }
+    if (!settings.scriptBridgeEnabled() || m_scriptBridge) {
+        return;
+    }
+    m_scriptBridge = new ScriptBridgeHost(this);
+    QString error;
+    if (!m_scriptBridge->start(port, &error)) {
+        delete m_scriptBridge;
+        m_scriptBridge = nullptr;
+        postStatus(tr("Script bridge could not start on port %1: %2").arg(port).arg(error), 6000,
+                   StatusSeverity::Warning);
+        return;
+    }
+    postStatus(tr("Script bridge listening on 127.0.0.1:%1.").arg(port), 4000);
+    connect(m_scriptBridge->server(), &ScriptBridgeServer::clientConnected, this,
+            [this](const QString& peer) {
+                postStatus(tr("Script connected to the bridge: %1").arg(peer), 4000,
+                           StatusSeverity::Success);
+            });
+    connect(m_scriptBridge->server(), &ScriptBridgeServer::clientDisconnected, this,
+            [this](const QString& peer) {
+                postStatus(tr("Script disconnected from the bridge: %1").arg(peer), 3000);
+            });
 }
 
 void MainWindow::syncAgentBridge() {
@@ -612,6 +655,9 @@ void MainWindow::syncAgentBridge() {
 }
 
 MainWindow::~MainWindow() {
+    // First: it reads the devices and their connections (as a friend).
+    delete m_scriptBridge;
+    m_scriptBridge = nullptr;
     // The dashboard's widgets are deleted later, as QObject children, i.e.
     // after this class's own members are gone -- so their destroyed()
     // handlers (which drop a subscription reference, see
