@@ -37,6 +37,7 @@ Requests carry an optional `"id"` (number or string), echoed in the answer.
 | `{"id":1,"op":"ping"}` | `{"id":1,"ok":true}` |
 | `{"id":2,"op":"list"}` | `{"id":2,"ok":true,"devices":[{"name":"furuta","connected":true,"topics":[{"name":"controle","fields":["t","theta1",...]}]}]}` |
 | `{"id":3,"op":"subscribe","device":"furuta","topic":"controle"}` | `{"id":3,"ok":true,"fields":["t","theta1",...]}` |
+| `{"id":3,"op":"subscribe","device":"furuta","topic":"controle","rate":100}` | same, asking the robot for 100 Hz (default 1 kHz; an on-event topic is resent at this rate even with nothing new, so ask for what you need) |
 | `{"id":4,"op":"unsubscribe"}` | `{"id":4,"ok":true}` (drops every subscription of this client) |
 | `{"id":5,"op":"command","device":"furuta","text":"furuta -status","wait_ms":500}` | after `wait_ms`: `{"id":5,"ok":true,"output":"..."}` |
 | `{"id":6,"op":"command","device":"furuta","text":"..."}` | right away: `{"id":6,"ok":true}` |
