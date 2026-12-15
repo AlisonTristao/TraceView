@@ -11,15 +11,8 @@
 
 namespace traceview {
 
-// Owns one QSerialPort. Purely a bytes-in/bytes-out transport: no frame
-// parsing and no routing to widgets happens here -- see protocol/
-// btpsession.h (BtpSession) for BTP framing and core/serialwidgetbridge.h
-// for the raw control/terminal wiring. As of the multi-device connection
-// refactor, one instance is owned per Device by core/deviceconnection.h
-// (DeviceConnection) rather than a single MainWindow-owned instance shared
-// by the whole app -- each device's port/baud/line-terminator is configured
-// independently (Devices tab, DeviceConfigDialog), not from a single global
-// Run ribbon bar.
+// Owns one QSerialPort: bytes in, bytes out, no parsing. One per Device,
+// owned by its DeviceConnection.
 class SerialManager : public SerialTransport {
     Q_OBJECT
 

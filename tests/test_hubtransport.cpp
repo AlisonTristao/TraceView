@@ -12,17 +12,11 @@
 
 using namespace traceview;
 
-// Topico 26: a Device that connects THROUGH another Device instead of through
-// a port. This is what makes the dongle a hub -- one cable, one serial
-// connection, and a separate Device per robot behind its radio, each talking
-// end to end with its own robot.
-//
-// The acceptance criterion of the topico is deliberately hardware-free: two
-// HubTransports over one parent, each receiving only the frames whose
-// source_id is its own. That is exactly what this file establishes, plus the
-// two properties that keep it honest -- that nothing is re-encoded on the way
-// out, and that a saved project addresses a robot by source_id rather than by
-// the dongle's volatile channel index.
+// A Device that connects through another Device: one serial link to the
+// dongle and one Device per robot behind its radio. Two HubTransports over
+// one parent each get only the frames of their own source_id; nothing is
+// re-encoded on the way out; a saved project addresses a robot by source_id,
+// never the dongle's channel index.
 
 namespace {
 
@@ -322,8 +316,7 @@ void TestHubTransport::reattachingDuringParentStateChangeNotifiesChildren() {
     }
 }
 
-// The topico's stated acceptance criterion, and the reason the hub needs no
-// routing table: every child sees every frame the parent decoded, and the
+// Why the hub needs no routing table: every child sees every frame the parent decoded, and the
 // entire demux is one comparison against source_id. Telemetry, log, terminal,
 // manifest and command result all sort the same way, because what defines a
 // channel is which two ends are talking, never what kind of message it is.

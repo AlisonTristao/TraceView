@@ -18,8 +18,6 @@
     <file alias="icons/ribbon/lock-unlocked.svg">ribbon/lock-unlocked.svg</file>
     <file alias="icons/ribbon/panels-visible.svg">ribbon/panels-visible.svg</file>
     <file alias="icons/ribbon/panels-hidden.svg">ribbon/panels-hidden.svg</file>
-    <file alias="icons/ribbon/workspace.svg">ribbon/workspace.svg</file>
-    <file alias="icons/ribbon/trash.svg">ribbon/trash.svg</file>
     <file alias="icons/ribbon/folder.svg">ribbon/folder.svg</file>
     <file alias="icons/ribbon/screen-phone.svg">ribbon/screen-phone.svg</file>
     <file alias="icons/ribbon/screen-tablet.svg">ribbon/screen-tablet.svg</file>

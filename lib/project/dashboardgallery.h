@@ -17,18 +17,10 @@ struct GalleryEntryInfo {
     int widgets = 0;
 };
 
-// The dashboards TraceView keeps inside the app itself, as opposed to the
-// .tvproj files a developer opens/saves wherever they like. Each entry is an
-// ordinary .tvproj living in the app's data directory (so exporting one is
-// just copying the file), named after the file's base name.
-//
-// One entry can be marked as the startup dashboard. With none marked -- or
-// the marked one missing -- the app starts on the example compiled into the
-// binary (kBuiltInExamplePath), which can never be edited or removed, so
-// there is always something to open, even on a fresh install.
-//
-// No UI here; see core/dashboardgallerydialog.h for the Developer-mode
-// management window and MainWindow::openStartupDashboard() for startup.
+// Dashboards kept inside the app: ordinary .tvproj files in the app data
+// directory, named by base name. One may be the startup dashboard; without
+// it the app opens the built-in example (kBuiltInExamplePath), which cannot
+// be edited or removed. UI: core/dashboardgallerydialog.h.
 class DashboardGallery {
 public:
     static const QString kBuiltInExamplePath;
@@ -64,10 +56,8 @@ public:
     static GalleryEntryInfo info(const QString& name);
     static GalleryEntryInfo infoForPath(const QString& path);
 
-    // The icon lives in the entry's own file ("gallery": {"icon": ...}), so
-    // it travels with an export. An empty id removes it (and the section,
-    // once empty). Refuses the built-in example. When the entry is the open
-    // project its in-memory copy follows, so the next Save keeps the icon.
+    // Stored in the entry's file ("gallery": {"icon": ...}); empty removes
+    // it. Refuses the built-in example. Updates the open project too.
     static bool setIcon(const QString& name, const QString& iconId, QString* error = nullptr);
     static bool setIconForPath(const QString& path, const QString& iconId,
                                QString* error = nullptr);

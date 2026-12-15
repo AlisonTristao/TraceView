@@ -11,17 +11,9 @@
 
 using namespace traceview;
 
-// TAREFAS_TCP_BLE_ANDROID.txt T21-T24: bally_OS seals almost everything it
-// sends back over a direct TCP session with channel-B key E --
-// RobotTcpLink::seal()/reply_seal() (MANIFEST_DATA/SUBSCRIBE_RESULT/
-// UNSUBSCRIBE_RESULT), CommandProcessor::send_result(..., protocol_tcp_)
-// (COMMAND_RESULT) and TelemetryPublisher::bind_tcp_target()/
-// TerminalResponder::bind_tcp_target() (TELEMETRY/TERMINAL_OUT) -- all
-// confirmed by reading utils/BallyRobot/BallyRobot.cpp (bally_OS) before
-// writing this. The one exception is HELLO/HELLO_RESULT, always cleartext by
-// design (BTP/src/node.cpp's route_decoded() sends the session reply with an
-// explicit seal=nullptr -- "the handshake bootstraps the session before any
-// key").
+// bally_OS seals everything it sends over a direct TCP session with key E
+// (MANIFEST_DATA, SUBSCRIBE/UNSUBSCRIBE_RESULT, COMMAND_RESULT, TELEMETRY,
+// TERMINAL_OUT), except HELLO/HELLO_RESULT, which come before any key.
 //
 // BtpBackend::setDirectEndpointKey() is what lets a direct session open
 // those sealed replies WITHOUT adopting setHubEndpoint()'s hub-child side

@@ -8,7 +8,7 @@ layout is resolution-independent and stays visually identical (relative to
 the canvas) across window resizes, with no clamping or reflow needed.
 `DashboardGrid` is the only place that converts those fractions to pixels
 (`itemRect()`); a per-breakpoint logical division count (`kGridSpecs` in
-dashboardgrid.cpp: 24 columns × 40 rows per screen on a phone, 48 × 60 on a
+dashboardgrid_p.h: 24 columns × 40 rows per screen on a phone, 48 × 60 on a
 tablet, 60 × 40 on a notebook) only drives grid-dot painting, drag/resize
 snap granularity and default/minimum widget sizes; it is not part of the
 persisted model. (Small/Medium `y`/`height` are in pages rather than 0-1 —
@@ -92,7 +92,7 @@ that area empty.
 Dragging/resizing snaps to the grid on release. Overlapping another widget is
 allowed — only going out of grid bounds is rejected, snapping the widget back
 to its last valid position (`DashboardGrid::isPlacementValid` in
-[dashboardgrid.cpp](../lib/dashboard/dashboardgrid.cpp)). A brand-new widget
+[dashboardgrid_layout.cpp](../lib/dashboard/dashboardgrid_layout.cpp)). A brand-new widget
 (**Add Widget**) or a pasted one still prefers a genuinely empty spot when
 one exists (`DashboardGrid::isPlacementFree`, used only for that automatic
 placement), falling back to a spot that may overlap when the canvas is full.
@@ -110,7 +110,7 @@ selected widget's stacking position, each undoable like every other grid
 edit: **To Front** / **Forward** / **Backward** / **To Back**
 (`DashboardGrid::bringSelectedToFront`/`bringSelectedForward`/
 `sendSelectedBackward`/`sendSelectedToBack` in
-[dashboardgrid.cpp](../lib/dashboard/dashboardgrid.cpp), via a new
+[dashboardgrid_edit.cpp](../lib/dashboard/dashboardgrid_edit.cpp), via a new
 `ChangeZOrderCommand`).
 
 A **Layers** panel (`LayersPanel`,
@@ -136,7 +136,7 @@ fractions. A brand-new item is seeded identically across all three until a
 developer moves/resizes it in one breakpoint specifically — that edit only
 ever touches the breakpoint being shown at the time (see `applyMove()`/
 `applyResize()` in
-[dashboardgrid.cpp](../lib/dashboard/dashboardgrid.cpp), and note that undo/
+[dashboardgrid_edit.cpp](../lib/dashboard/dashboardgrid_edit.cpp), and note that undo/
 redo always targets the breakpoint a move/resize was originally made in,
 not whichever one happens to be on screen when Undo is pressed later).
 
@@ -212,14 +212,14 @@ threshold settles instead of flickering between two layouts.
 
 **Known limitation**: pasting an item only repositions the geometry of the
 breakpoint currently on screen (see `pasteItem()` in
-[dashboardgrid.cpp](../lib/dashboard/dashboardgrid.cpp)); in the other two
+[dashboardgrid_edit.cpp](../lib/dashboard/dashboardgrid_edit.cpp)); in the other two
 it keeps whatever position the copied original had, so a pasted item can
 overlap in a layout you aren't looking at.
 
 **Note on the "More options" button** (the status-bar ⋮ that mirrors the
 File/View/Access menus): its visibility is *not* a function of the
 breakpoint. It keys off `kUsesCompactChrome` in
-[mainwindow.cpp](../lib/core/mainwindow.cpp) — a build-time platform check
+[mainwindow_p.h](../lib/core/mainwindow_p.h) — a build-time platform check
 — because whether `QMenuBar` is a dependable route to those menus is a
 property of the platform, not of which dashboard layout is showing. Tying
 it to the breakpoint, as an earlier version did, meant a tablet wide enough
@@ -364,7 +364,7 @@ lives in its own module under
   Also
   resizable much smaller than other kinds (`minHeaderlessColumns`/
   `minHeaderlessRows` in `kGridSpecs`,
-  [dashboardgrid.cpp](../lib/dashboard/dashboardgrid.cpp), picked via
+  [dashboardgrid_p.h](../lib/dashboard/dashboardgrid_p.h), picked via
   `DashboardCell::hasHeader()` — see "Editing a layout" above), since there's
   no header height to stay legible above:
   - **Push Button** (`push_button`) — a momentary action button.

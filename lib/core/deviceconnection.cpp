@@ -42,20 +42,10 @@ struct BtpSessionAxes {
     btp::TransportLimits encodeProfile;
 };
 
-// One entry per TransportType, and the pair is written out per transport
-// rather than derived from the profile precisely because HubChannel breaks
-// the correspondence that held while there were only two transports.
-//
-// HubChannel encodes under the ESP-NOW profile even though its own link is a
-// serial cable, and that is the point: a child device's frames are going to
-// end up on a radio, so they are built to fit a radio datagram from the very
-// start. The hub then relays them without re-fragmenting -- it never has to,
-// because they already fit. Encoding under the Serial profile instead would
-// let a 4056-octet payload through, which the hub would have to cut into
-// twenty ESP-NOW fragments with no retransmission behind them.
-//
-// PreFramed for the same reason UsbHid is: the layer below hands over exactly
-// one frame's octets at a time, already unwrapped from the cable's COBS.
+// Written out per transport, not derived from the profile: HubChannel
+// encodes under ESP-NOW though its link is a cable, because its frames end
+// up in radio datagrams and the hub relays them without re-fragmenting.
+// It is PreFramed because the parent hands over one unwrapped frame at a time.
 BtpSessionAxes toBtpSessionAxes(TransportType type) {
     switch (type) {
         case TransportType::Serial:
@@ -65,28 +55,15 @@ BtpSessionAxes toBtpSessionAxes(TransportType type) {
         case TransportType::HubChannel:
             return {BtpSession::Framing::PreFramed, btp::kEspNowTransport};
         case TransportType::Tcp:
-            // btp::kTcpTransport already exists in the BTP library (added
-            // alongside the TCP contract -- see TAREFAS_TCP_BLE_ANDROID.txt
-            // T03), but this repo's FetchContent still pins tag v2.45.0
-            // (root CMakeLists.txt), which predates it. Standing in with the
-            // Serial profile until that pin moves is deliberate: it
-            // under-provisions TCP's intended frame budget (4056 vs 8152
-            // octets) rather than referencing a symbol this build doesn't
-            // have. Revisit once the BTP dependency is bumped.
+            // Sends under the Serial profile, not btp::kTcpTransport: the
+            // robot's stream decoder (bally_OS StreamFraming) stops at 4096
+            // octets. Receiving still takes the robot's 8192-octet TCP frames
+            // (btpReceiveLimits()).
             return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
         case TransportType::Ble:
-            // Same reasoning and same placeholder as Tcp just above: rule
-            // 19 of TAREFAS_TCP_BLE_ANDROID.txt mandates COBS on BLE too
-            // (fragmentation-and-transports.md section 8), and
-            // BleTransport (T28-T30) forwards raw GATT notification bytes
-            // exactly as TcpTransport forwards raw socket bytes -- neither
-            // transport bounds a frame itself, so BtpSession's own
-            // CobsStream decoder has to. btp::kBleTransport now exists for
-            // real (T34, added to the BTP library alongside bally_OS's own
-            // BLE work), but this repo still pins the v2.45.0 tag (root
-            // CMakeLists.txt), which predates it -- same kSerialTransport
-            // stand-in TCP uses meanwhile, revisit together with Tcp's case
-            // once the BTP dependency is bumped.
+            // COBS on BLE too (fragmentation-and-transports.md section 8):
+            // neither transport bounds a frame. Serial profile, as for TCP;
+            // the robot's own BLE frames (512) are well inside it.
             return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
     }
     return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
@@ -139,16 +116,9 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             break;
         case TransportType::Tcp:
             m_tcpTransport = new TcpTransport(this);
-            // DeviceConnection's own m_retryTimer already retries every
-            // transport uniformly (see attemptReconnect()) -- TcpTransport's
-            // internal reconnect exists for its standalone/testing use and
-            // must be off here. Left enabled, a drop would race two
-            // independent retry loops: TcpTransport reopening the socket on
-            // its own timer and emitting connectionStateChanged(true)
-            // directly, without DeviceConnection ever having left
-            // Disconnected for PreparingTransport first -- the phase-gated
-            // lambda a few lines below would then discard that transition
-            // silently (connected but m_connectionPhase never advances).
+            // m_retryTimer retries every transport. TcpTransport's own
+            // reconnect would race it, and its connect would skip
+            // PreparingTransport and be dropped by the phase gate below.
             m_tcpTransport->setReconnectEnabled(false);
             connect(m_tcpTransport, &TcpTransport::recoveryChanged, this,
                     &DeviceConnection::onRecoveryChanged);
@@ -175,13 +145,9 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_bleTransport;
             break;
 #else
-            // Without TRACEVIEW_ENABLE_BLE, no BleTransport type even
-            // exists to construct. DeviceConfigDialog does not offer Ble as
-            // a selectable transport in that configuration for exactly this
-            // reason. m_transport stays null -- nothing calls
-            // connectTo()/connectToBle()/attemptReconnect() for a Ble
-            // device in this build, so the connect() calls just below see a
-            // null sender and no-op (Qt warns, does not crash).
+            // No BleTransport in this build (DeviceConfigDialog does not
+            // offer Ble): m_transport stays null and the connects below
+            // no-op.
             break;
 #endif
     }
@@ -198,16 +164,11 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
         }
     }
 
-    // Same wiring MainWindow::MainWindow() used to do once for the whole
-    // app -- see core/mainwindow.cpp before the multi-device refactor. All
-    // four connections are against the common Transport base (transport.h)
-    // now, so this is identical regardless of which concrete transport
-    // `transportType` picked above.
+    // Against the Transport base, the same for every transport.
     connect(m_transport, &Transport::dataReceived, m_backend, &Backend::feedBytes);
     connect(m_backend, &Backend::bytesToWrite, this, [this](const QByteArray& data) {
         if (!m_transport->write(data)) {
             const QString reason = tr("transport rejected %1 bytes").arg(data.size());
-            emit writeRejected(reason);
             m_backend->onTransportWriteRejected(reason);
         }
     });
@@ -265,18 +226,11 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             reportConnected(false);
         }
     });
-    // A dead session on a live transport: close it and let the retry timer
-    // below reopen it, which restarts the handshake through
-    // onTransportConnectionChanged(). Closing is what makes attemptReconnect()
-    // eligible at all -- it returns early while the transport is still
-    // connected, which is exactly the state a failed handshake leaves behind.
-    //
-    // Ready counts too, not only NegotiatingBtp: a session can also die after
-    // it was established (the dongle rebooting back to BTP/1 CONSOLE, a
-    // rejected write), and a port left open under a dead session is a device
-    // -- and every hub child riding it -- that looks connected and never
-    // talks again. Never for a hub child: closing it would only detach it
-    // from a parent that is fine.
+    // A dead session on a live transport (failed handshake, or a dongle back
+    // in console mode after Ready): close it so the retry timer reopens it
+    // and the handshake restarts. Otherwise the device and its hub children
+    // look connected and never talk. Never for a hub child, whose parent is
+    // fine.
     connect(m_backend, &Backend::sessionRecoveryNeeded, this, [this] {
         if (m_transportType != TransportType::HubChannel && m_shouldBeConnected &&
             (m_connectionPhase == ConnectionPhase::NegotiatingBtp ||
@@ -378,12 +332,8 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedHost.isEmpty() && port != 0;
 
-    // Told before the link can come up, same reasoning as connectVia()'s own
-    // setHubEndpoint() call: a sealed reply from the robot could in principle
-    // arrive as early as the first bytes after connect. Unlike connectVia(),
-    // this never touches this backend's identity or its outbound sealing --
-    // see BtpBackend::setDirectEndpointKey()'s own comment for why a direct
-    // TCP session must not become a hub child.
+    // Before the link comes up: a sealed reply may arrive with the first
+    // bytes. Not setHubEndpoint() (see BtpBackend::setDirectEndpointKey()).
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
         btpBackend->setDirectEndpointKey(endpointKey);
     }
@@ -437,11 +387,7 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedAddress.isEmpty();
 
-    // Same reasoning as connectToTcp()'s own call: told before the link can
-    // come up, since a sealed reply from the robot could arrive as early as
-    // the first notification after HELLO. A direct BLE session is not a hub
-    // child either, for the same reason a direct TCP session isn't -- see
-    // BtpBackend::setDirectEndpointKey()'s own comment.
+    // As in connectToTcp().
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
         btpBackend->setDirectEndpointKey(endpointKey);
     }
@@ -488,13 +434,6 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
 
 void DeviceConnection::connectVia(DeviceConnection* parentConnection, quint32 selfSourceId,
                                   quint32 peerSourceId, const QByteArray& endpointKey) {
-    // The HubChannel counterpart of connectTo(), and separate from it for the
-    // reason transport.h gives for keeping open() off the Transport
-    // interface: a hub channel's target is a parent device plus a source_id,
-    // which has no honest spelling as the (port name, baud rate) pair the
-    // other two share. Squeezing it into that shape would be a stringly-typed
-    // muddle, so this is the specific call for the transport this connection
-    // knows it built.
     if (m_hubTransport == nullptr) {
         return;
     }
@@ -611,14 +550,10 @@ void DeviceConnection::reportConnected(bool connected) {
         }
     }
     if (!connected) {
-        // A listener of the emit above may already have started the next
-        // attempt from inside it (MainWindow -> applyDeviceTarget() ->
-        // connectTo*() -> attemptReconnect(): attempt in progress, phase
-        // PreparingTransport). Overwriting that with Disconnected orphaned
-        // the attempt: an attempt that then failed WITHOUT ever connecting
-        // (an mDNS lookup for a robot still booting) was ignored by the
-        // phase-gated error handler, m_attemptInProgress stayed true, and
-        // attemptReconnect() refused every later retry -- forever.
+        // A listener of the emit above may have started the next attempt
+        // already (applyDeviceTarget() -> attemptReconnect()). Overwriting
+        // its phase with Disconnected would orphan it: a failure would be
+        // ignored and every later retry refused.
         if (m_attemptInProgress && m_connectionPhase == ConnectionPhase::PreparingTransport) {
             return;
         }

@@ -27,20 +27,6 @@ namespace traceview {
 
 namespace {
 
-// Renders one topic as an indented, JSON-like block -- e.g.:
-//
-//   motor_state
-//     source: 0x11223344
-//     topic: 0x0101
-//     schema_version: 1
-//     encoding: PACKED_LE
-//     fields:
-//       velocity [id=0x0003]: float32 (m/s)
-//       position [id=0x0004]: float32
-//
-// Deliberately not actual JSON (no braces/quotes/commas): this is a
-// read-only display meant to be scanned, not copy-pasted and parsed, so
-// that punctuation would only add noise.
 // Stand-in for QFormLayout::setRowVisible(), which only exists from Qt 6.4 --
 // Ubuntu 22.04's packaged Qt is 6.2. Hides/shows the label and field of a row,
 // descending into a field that is itself a layout (e.g. a combo box paired
@@ -75,12 +61,7 @@ QString catalogTopicBlock(const CatalogTopicInfo& topic) {
     } else {
         lines << QStringLiteral("  fields:");
         for (const CatalogTopicField& field : topic.fields) {
-            // fieldId shown alongside the name always, not only when the
-            // name is missing: the manifest's human-readable name is a
-            // convenience TELEMETRY.md asks devices to provide, not a
-            // guarantee it's stable or unambiguous, so the numeric id this
-            // field is actually addressed by on the wire stays visible for
-            // cross-checking either way.
+            // Always show the fieldId: names are not guaranteed unique.
             QString line = QString("    %1 [id=0x%2]: %3")
                                .arg(field.name.isEmpty() ? QObject::tr("(unnamed)") : field.name)
                                .arg(field.fieldId, 4, 16, QChar('0'))
@@ -112,12 +93,9 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     // the connection's fields below. There is no description to edit: the
     // card shows what the device reports about itself instead.
 
-    // Connection group -- every way to reach this device, as one table (row 1
-    // is the primary link, the rest Device::extraLinks, tried in that order;
-    // see DeviceLinksTable), then what is the DEVICE's rather than any one
-    // link's: the channel-B password (the robot's key -- the same for TCP,
-    // BLE and a hub channel), the command line terminator, and this device's
-    // own id for the dongle's "hub -bind".
+    // The links table, then what belongs to the device rather than a link:
+    // the password (the robot's key), the line terminator and its own id for
+    // "hub -bind".
     auto* connectionGroup = new QGroupBox(tr("Connection"), this);
     auto* connectionLayout = new QVBoxLayout(connectionGroup);
 
@@ -182,11 +160,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_peerPasswordRowIndex = m_connectionLayout->rowCount();
     m_connectionLayout->addRow(tr("Password:"), m_peerPasswordEdit);
 
-    // Off by default, and that default is the point: a project file is
-    // something people mail to each other and commit, so it must not become a
-    // secrets file by accident. Opting in is per device, for the case where
-    // the project lives on one machine and retyping every password on every
-    // open buys nothing.
+    // Off by default (see Device::cachePeerPassword).
     m_cachePasswordCheck =
         new QCheckBox(tr("Save this password in the project file"), connectionGroup);
     m_cachePasswordCheck->setChecked(m_device.cachePeerPassword);
@@ -195,10 +169,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_cachePasswordRowIndex = m_connectionLayout->rowCount();
     m_connectionLayout->addRow(QString(), m_cachePasswordCheck);
 
-    // Values match traceview::LineTerminator's ordinals (core/serialtransport.h)
-    // -- Device::lineTerminator stores that same ordinal as a plain int since
-    // this module can't depend on that enum's header (see device.h). Only
-    // meaningful over a serial console, so shown only when a Serial row exists.
+    // LineTerminator ordinals; shown only with a Serial row.
     m_lineTerminatorCombo = new QComboBox(connectionGroup);
     m_lineTerminatorCombo->addItem(tr("None"), 0);
     m_lineTerminatorCombo->addItem(tr("LF (\\n)"), 1);
@@ -212,11 +183,8 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_lineTerminatorRowIndex = m_connectionLayout->rowCount();
     m_connectionLayout->addRow(tr("Terminator:"), m_lineTerminatorCombo);
 
-    // This device's OWN identity on the wire, not the robot's -- the value
-    // `hub -bind <this>, <robot source_id>` needs on the dongle's shell.
-    // Read-only and derived, never typed: the hub keys its bind table on it,
-    // so it has to be stable across relaunches (hubChannelSourceId()'s own
-    // comment, devices/device.h). Shown only when a Hub row exists.
+    // This device's own wire id (hubChannelSourceId()), read-only. Shown
+    // only with a Hub row.
     m_childSourceIdLabel = new QLabel(connectionGroup);
     m_childSourceIdLabel->setText(
         QStringLiteral("0x%1").arg(hubChannelSourceId(m_device.id), 8, 16, QLatin1Char('0')).toUpper());
@@ -238,11 +206,8 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_otaAddressEdit->setToolTip(
         tr("Hostname or IP of the device's recovery, for firmware uploads. Usually left "
            "blank: the OTA tab then uses the address the device reports, or its TCP host."));
-    // The device announces its own OTA hostname in the source_info block (key
-    // "ota_endpoint", commands.md 3.12). This offers it as a one-click fill --
-    // never a silent overwrite, since the field is persisted config and the
-    // user may have set a proxy/IP/mirror on purpose. Hidden until a reported
-    // endpoint exists and differs from what's typed.
+    // Offers the reported "ota_endpoint" as a one-click fill, never a silent
+    // overwrite. Hidden unless it differs from what is typed.
     m_useReportedOtaButton = new QToolButton(otaGroup);
     m_useReportedOtaButton->setText(tr("Use reported"));
     m_useReportedOtaButton->setToolTip(tr("Fill in the address the device reported for itself."));
@@ -263,18 +228,9 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
         otaGroup);
     otaLayout->addRow(QString(), otaNote);
 
-    // Read-only: this is the last HELLO_RESULT the device sent, not
-    // something a user should be able to type over (see Device::btpVersion/
-    // btpId's own comments in devices/device.h). Empty until a session has
-    // actually been established at least once. Placed in the right column,
-    // between OTA and "Reported catalog", rather than stacked into the left
-    // column: keeps the left column (the connection settings) short and
-    // roughly the same height as the right one.
+    // Read-only, from the last HELLO_RESULT.
     auto* reportedGroup = new QGroupBox(tr("Reported by device"), this);
-    // Connect/disconnect state, not something HELLO_RESULT reports, but it's
-    // still the device talking rather than a setting to edit -- grouped here
-    // instead of its own row in Connection above, which only made that group
-    // taller for one word of text.
+    // Connection state, grouped with what the device reports.
     m_statusLabel =
         new QLabel(m_device.connected ? tr("Connected") : tr("Disconnected"), reportedGroup);
     m_btpVersionEdit = new QLineEdit(m_device.btpVersion, reportedGroup);
@@ -283,11 +239,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_btpIdEdit = new QLineEdit(m_device.btpId, reportedGroup);
     m_btpIdEdit->setReadOnly(true);
     m_btpIdEdit->setPlaceholderText(tr("(not connected yet)"));
-    // The device's MANIFEST_DATA source_info block (BTP's docs/commands.md
-    // section 3.12): firmware version, chip, running partition, a configured
-    // name/description -- one "label: value" line each. A QLabel rather than a
-    // form row per entry because the set is dynamic and arrives after the
-    // dialog is built; selectable so an operator can copy a version string.
+    // source_info, one "label: value" line each; selectable for copying.
     m_reportedInfoLabel = new QLabel(reportedGroup);
     m_reportedInfoLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_reportedInfoLabel->setWordWrap(true);
@@ -298,14 +250,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     reportedLayout->addRow(tr("Info:"), m_reportedInfoLabel);
     setReportedInfo(m_device.reportedInfo);
 
-    // What the device's own manifest (MANIFEST_DATA) announced -- every
-    // (source, topic, schema_version) its Backend's TelemetryCatalog
-    // currently holds, each with the human-readable name TELEMETRY.md
-    // section 3 requires alongside the numeric topic_id, and its field list
-    // nested underneath (see catalogTopicBlock() above). Read-only, same as
-    // "Reported by device" above; lives in its own scrolling right column
-    // (see the columns QHBoxLayout below) instead of a fixed max height, so
-    // a device with many topics doesn't push the dialog's buttons down.
+    // The catalog the device announced, read-only, scrolling on its own.
     auto* catalogGroup = new QGroupBox(tr("Reported catalog"), this);
     m_catalogList = new QPlainTextEdit(catalogGroup);
     m_catalogList->setReadOnly(true);
@@ -315,11 +260,8 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     setCatalogTopics({});
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    // A footer page action, not Ok/Apply -- this must not close the dialog. It
-    // lets the port/baud/etc. above be applied and a (re)connect attempted
-    // right away, with "Reported by device"/"Reported catalog" refreshing in
-    // place as the result comes back, instead of requiring OK-then-reopen for
-    // every port guess.
+    // Applies and connects without closing; the reported sections refresh
+    // in place.
     auto* connectButton = new QPushButton(tr("Connect"), this);
     connectButton->setToolTip(
         tr("Apply the settings above and (re)connect now, without closing this dialog."));
@@ -327,12 +269,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-    // Two columns: the connection settings on the left, OTA plus everything
-    // the device itself reports on the right -- OTA sits above "Reported by
-    // device"/"Reported catalog" instead of under the connection group,
-    // which keeps the left column (and so the dialog) from growing too tall.
-    // The connection group stretches to the full column height, so both
-    // columns end at the same line.
+    // Left: connection. Right: OTA, then what the device reports.
     auto* leftColumn = new QVBoxLayout;
     leftColumn->addWidget(connectionGroup, /*stretch=*/1);
 
@@ -373,10 +310,7 @@ Device DeviceConfigDialog::result() const {
     device.name = title.isEmpty() || title == m_device.robotName ||
                           (m_device.robotName.isEmpty() && title == m_device.name)
                       ? device.robotName : title;
-    // Row 1 of the connections table is the primary link (the Device's own
-    // transport fields); the rest become extraLinks. An empty table leaves a
-    // default, unconfigured primary -- same "never connects" state a fresh
-    // device starts in.
+    // Row 1 is the primary link, the rest extraLinks. Empty: unconfigured.
     QVector<DeviceLink> links = m_linksTable->links();
     // The legacy primary slot has no enabled flag. Put the first enabled
     // link there, or leave it unconfigured when every transport is disabled.

@@ -12,11 +12,6 @@ void BtpHandshake::feedRawBytes(const QByteArray& data) {
     if (!m_established) {
         return;
     }
-    // "BTP/1 CONSOLE\r\n" is what the dongle emits, in the clear and after
-    // its last frame, whenever it leaves protocol mode -- inactivity
-    // watchdog, SESSION_CLOSE, or a human typing at the bench. Nothing else
-    // here would catch it: the transport is still open and BtpSession has no
-    // watchdog.
     static const QByteArray kConsoleLine = QByteArrayLiteral("BTP/1 CONSOLE\r\n");
     m_consoleWatchBuffer.append(data);
     const bool seen = m_consoleWatchBuffer.contains(kConsoleLine);

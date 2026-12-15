@@ -70,30 +70,22 @@ DiagramBlockConfigDialog::DiagramBlockConfigDialog(const QString& blockLabel,
     setWindowTitle(tr("Configure %1").arg(blockLabel));
     resize(560, 520);
 
-    // A dropdown instead of a permanent hint label -- keeps the dialog's
-    // fixed real estate for what actually changes (the code and its output),
-    // with the API reference a click away rather than always taking up
-    // space.
+    // API reference in a dropdown, leaving the space to code and output.
     auto* helpMenu = new QMenu(this);
     auto* helpAction = new QWidgetAction(helpMenu);
     helpAction->setDefaultWidget(buildHelpMenuContent(helpMenu));
     helpMenu->addAction(helpAction);
 
     auto* helpButton = new QToolButton(this);
-    // A Lucide chevron as the button's icon instead of QToolButton's native
-    // menu-indicator glyph: that indicator is a separate subcontrol the
-    // app-wide stylesheet (theme/stylesheet.cpp) doesn't position, and every
-    // attempt to fix its placement with ::menu-indicator rules still left it
-    // a couple pixels off-center vertically. Right-to-left puts the icon
-    // after the text.
+    // A Lucide chevron instead of the native menu indicator, which the
+    // stylesheet cannot centre. Right-to-left puts it after the text.
     helpButton->setText(tr("Help"));
     helpButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     helpButton->setLayoutDirection(Qt::RightToLeft);
     helpButton->setIconSize(QSize(kChevronSize, kChevronSize));
     helpButton->setPopupMode(QToolButton::InstantPopup);
     helpButton->setMenu(helpMenu);
-    // Suppresses the native indicator now that the chevron is the icon --
-    // otherwise the button would show two.
+    // Hide the native indicator (the chevron replaces it).
     helpButton->setStyleSheet("QToolButton::menu-indicator { image: none; width: 0px; }");
 
     // The help dropdown sits at the right end of the header.

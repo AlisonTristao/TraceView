@@ -27,12 +27,8 @@ namespace mdns_detail {
 // honoring that bit.
 QByteArray buildQuery(const QString& hostname);
 
-// Parses one received mDNS message (query OR response -- unsolicited
-// multicast traffic includes both) and returns every A-record answer it
-// contains, keyed by lower-cased owner name. Empty if the message has no
-// answers, is truncated, or isn't a well-formed DNS message at all --
-// MdnsResolver treats all of those the same way (nothing usable here),
-// there's no need for the caller to distinguish them.
+// Every A-record answer in one mDNS message (query or response), keyed by
+// lower-cased name. Empty if there are none or it is malformed.
 QHash<QString, QHostAddress> parseAAnswers(const QByteArray& message);
 
 // Builds one mDNS query for the PTR records of a DNS-SD service type
@@ -68,21 +64,12 @@ bool usableInterface(const QNetworkInterface& iface);
 
 }  // namespace mdns_detail
 
-// Minimal one-shot Multicast DNS (RFC 6762) A-record resolver, entirely in
-// Qt/C++ over a raw UDP multicast socket -- doesn't touch the OS resolver
-// (QHostInfo/getaddrinfo) at all. Exists because the *.local names bally_OS
-// advertises via mDNS (OTAUpdater::ensure_mdns) routinely fail to resolve on
-// Windows: unlike macOS/most Linux distros, Windows has no mDNS responder
-// built in, so getaddrinfo("robot1.local") just returns "host not found"
-// unless something like Apple's Bonjour happens to be installed. Talking
-// the multicast wire protocol ourselves (RFC 6762 section 5: query
-// 224.0.0.251:5353, listen on the same group/port for the answer) works
-// regardless of what's installed on the machine.
+// One-shot mDNS (RFC 6762) A-record resolver over a raw UDP socket, without
+// the OS resolver: Windows has no mDNS responder unless Bonjour is
+// installed, so *.local names fail there.
 //
-// The query goes out of EVERY up, multicast-capable IPv4 interface, not the
-// one the OS would pick: that one is the lowest route metric, and on a PC
-// with a VPN or overlay (Tailscale, ZeroTier, Hyper-V's switch) it is that
-// adapter, where no robot will ever answer -- the robot is on the Wi-Fi.
+// Queries go out of every multicast-capable IPv4 interface, not just the
+// OS's choice, which on a PC with a VPN (Tailscale, Hyper-V) is the wrong one.
 class MdnsResolver : public QObject {
     Q_OBJECT
 
@@ -94,12 +81,8 @@ public:
     // of a normal DNS/IP path.
     static bool isMdnsHostname(const QString& hostname);
 
-    // Sends one mDNS A-record query for `hostname` and waits a few seconds
-    // for a matching answer, multicast on the local network. Resolves to
-    // exactly one of resolved()/resolveFailed() for this requestId. A
-    // second resolve() for a requestId that's still pending replaces it
-    // (matches OtaClient's own "abort and replace" convention for its own
-    // requests).
+    // Ends in exactly one resolved()/resolveFailed() for this requestId. A
+    // second call for a pending requestId replaces it.
     void resolve(const QString& requestId, const QString& hostname);
 
 signals:
@@ -126,10 +109,8 @@ private:
     QTimer* m_timeoutTimer;
     QHash<QString, PendingQuery> m_pending;  // requestId -> query
     QSet<QString> m_joined;                  // QNetworkInterface::name() of the joined ones
-    // refreshInterfaces()'s last answer and when it was taken: enumerating
-    // the adapters is a slow system call on Windows (GetAdaptersAddresses),
-    // and a query is sent up to three times per lookup, every few seconds
-    // for a robot that stays offline -- all on the UI thread.
+    // Cached: enumerating adapters is slow on Windows and runs on the UI
+    // thread several times per lookup.
     QList<QNetworkInterface> m_interfaces;
     qint64 m_interfacesFetchedMs = -1;
 };

@@ -24,6 +24,8 @@ constexpr char kManifestCacheSkipOnHelloKey[] = "connections/manifestCacheSkipOn
 constexpr char kVerboseSerialLoggingKey[] = "connections/verboseSerialLogging";
 constexpr char kAgentBridgeEnabledKey[] = "connections/agentBridgeEnabled";
 constexpr char kAgentAutoApproveKey[] = "connections/agentAutoApprove";
+constexpr char kScriptBridgeEnabledKey[] = "connections/scriptBridgeEnabled";
+constexpr char kScriptBridgePortKey[] = "connections/scriptBridgePort";
 constexpr char kFrameLogCapacityKey[] = "diagnostics/frameLogCapacity";
 constexpr char kNotificationHistoryCapacityKey[] = "diagnostics/notificationHistoryCapacity";
 constexpr char kNotificationPopupsKey[] = "notifications/popups";
@@ -294,6 +296,31 @@ void AppSettings::setAgentAutoApprove(bool enabled) {
     emit agentPreferencesChanged();
 }
 
+bool AppSettings::scriptBridgeEnabled() const {
+    return stored(kScriptBridgeEnabledKey, false).toBool();
+}
+
+void AppSettings::setScriptBridgeEnabled(bool enabled) {
+    if (enabled == scriptBridgeEnabled()) {
+        return;
+    }
+    store(kScriptBridgeEnabledKey, enabled);
+    emit agentPreferencesChanged();
+}
+
+int AppSettings::scriptBridgePort() const {
+    return value(kScriptBridgePortKey, 5170, 1024, 65535);
+}
+
+void AppSettings::setScriptBridgePort(int port) {
+    port = qBound(1024, port, 65535);
+    if (port == scriptBridgePort()) {
+        return;
+    }
+    store(kScriptBridgePortKey, port);
+    emit agentPreferencesChanged();
+}
+
 void AppSettings::setVerboseSerialLogging(bool enabled) {
     store(kVerboseSerialLoggingKey, enabled);
     emit connectionPreferencesChanged();
@@ -340,7 +367,6 @@ void AppSettings::setNotificationAutoDeleteSeconds(int seconds) {
 
 void AppSettings::setUpdateAutoCheckEnabled(bool enabled) {
     store(kUpdateAutoCheckEnabledKey, enabled);
-    emit updatePreferencesChanged();
 }
 
 void AppSettings::setUpdateLastCheckEpochMs(qint64 epochMs) {

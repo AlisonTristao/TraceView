@@ -38,10 +38,8 @@ void TelemetrySeriesBuffer::trim() {
     if (excess <= 0) {
         return;
     }
-    // One removal rather than a loop of single ones. In the append path the
-    // excess is always 1 and the two are equivalent, but setCapacity() can
-    // shrink the window by thousands at once -- and the cache has to be
-    // invalidated here too, since that path doesn't go through append().
+    // One removal: setCapacity() may shrink by thousands. Invalidates the
+    // cache too.
     m_samples.remove(0, excess);
     m_valuesDirty = true;
 }

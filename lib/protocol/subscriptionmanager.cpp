@@ -27,35 +27,19 @@ constexpr quint8 kStatusSuccess = 0x00;
 constexpr int kSubscribeResultSize = 28;    // 12 ref + 1 + 1 + 2 + 4 + 4 + 4
 constexpr int kUnsubscribeResultSize = 16;  // 12 ref + 1 + 1 + 2
 
-// How early a lease is renewed. Half the granted lease leaves a full lease
-// period of margin for one lost SUBSCRIBE/SUBSCRIBE_RESULT round trip before
-// the source would drop the subscription (commands.md section 4).
+// Renew at half the granted lease, leaving margin for a lost round trip
+// (commands.md section 4).
 constexpr quint32 kMinRenewIntervalMs = 500;
 constexpr int kLeaseTimerIntervalMs = 1000;
 
-// Nothing else ever clears TopicState::inFlightSequence except a correlated
-// SUBSCRIBE_RESULT (handleSubscribeResult()) -- renewDueSubscriptions() itself
-// skips a topic while one is in flight, so a single lost SUBSCRIBE or
-// SUBSCRIBE_RESULT over a lossy radio link wedges that topic in "pending"
-// forever with no self-heal.
-//
-// A robot running its motors is the known noisy case (BallyRobot.h's own
-// kStatusPeriodUs comment: "near the motors ESP-NOW loses frames"), and it is
-// exactly when a renewal is most likely to get lost. The margin this class
-// has to work with is the OTHER half of the lease (kMinRenewIntervalMs's
-// comment above): a renewal fires at half the granted lease, but the ORIGINAL
-// grant does not actually expire at the source until the full lease elapses --
-// so there is a real window to retry in before the subscription is truly
-// gone, not just one shot. Short enough that several attempts fit in that
-// window (a burst of 2-3 consecutive lost frames near the motors, not just
-// one, still recovers before expiry) while staying well above any real
-// round-trip time.
+// A SUBSCRIBE with no reply by then is retried; otherwise one lost frame
+// (common over ESP-NOW near running motors) would leave the topic pending
+// forever. Short enough for several retries within the second half of the
+// lease, well above any real round trip.
 constexpr qint64 kSubscribePendingTimeoutMs = 1500;
 
-// An UNSUBSCRIBE_RESULT that never arrives must not leave its sequence in
-// m_pendingUnsubscribes until the session ends: the local state was already
-// released when the request went out, so the entry is only bookkeeping and
-// is forgotten once a reply can no longer plausibly arrive.
+// After this, a missing UNSUBSCRIBE_RESULT's bookkeeping entry is forgotten
+// (local state was released when the request went out).
 constexpr qint64 kUnsubscribePendingTimeoutMs = 10000;
 
 // A ByteView over a QByteArray, for the btp::messages decoders.
@@ -79,11 +63,8 @@ SubscriptionManager::SubscriptionManager(BtpSession* session, ProtocolRouter* ro
     connect(router, &ProtocolRouter::controlFrameReceived, this,
             &SubscriptionManager::onControlFrameReceived);
 
-    // Private per-process wire identity, the same construction ManifestClient
-    // and SerialWidgetBridge already use: SUBSCRIBE_RESULT correlates only by
-    // the (source_id, boot_id, sequence) triple echoed back from the request
-    // envelope (commands.md section 1), so this does not have to
-    // be the identity BtpHandshake used for HELLO.
+    // Private request identity: SUBSCRIBE_RESULT echoes (source_id, boot_id,
+    // sequence) back (commands.md section 1), so it need not match HELLO's.
     m_clientSourceId = QRandomGenerator::global()->generate() | 1u;
     m_clientBootId = QRandomGenerator::global()->generate() | 1u;
 
@@ -167,8 +148,7 @@ void SubscriptionManager::syncTopic(quint64 key) {
     const quint32 desired = desiredRateFor(key);
 
     if (desired == 0) {
-        // Last consumer of this topic is gone -- this is the only place an
-        // UNSUBSCRIBE is ever sent (topico 17 PASSO 5).
+        // Last consumer gone: the only place an UNSUBSCRIBE is sent.
         topic.deferredForBootId = false;
         if (topic.subscriptionId != 0) {
             sendUnsubscribe(topic);
@@ -194,10 +174,8 @@ void SubscriptionManager::syncTopic(quint64 key) {
 }
 
 void SubscriptionManager::sendSubscribe(TopicState& topic, quint32 rateMillihz) {
-    // section 4 marks target_boot_id non-zero, and only MANIFEST_DATA tells
-    // this client which boot a source is on (TelemetryCatalog::sourceBootId,
-    // populated by ManifestClient). Until then the request is held back
-    // rather than sent with a zero/guessed boot -- onCatalogUpdated() retries.
+    // target_boot_id must be non-zero and only MANIFEST_DATA tells the boot:
+    // hold the request until then (onCatalogUpdated() retries).
     const quint32 bootId = m_catalog ? m_catalog->sourceBootId(topic.sourceId) : 0;
     if (bootId == 0) {
         topic.deferredForBootId = true;
@@ -265,9 +243,7 @@ void SubscriptionManager::sendControl(quint16 objectId, const QByteArray& payloa
 
     QByteArray outPayload = payload;
     if (isEndpoint) {
-        // Channel B: a robot behind the hub, not the dongle itself -- refuse
-        // rather than send a SUBSCRIBE/UNSUBSCRIBE in the clear when no key
-        // is configured (same fail-closed contract as RadioSeal::seal_e).
+        // Channel B to a robot: never send in the clear without a key.
         if (m_endpointKey.isEmpty()) {
             return;
         }
@@ -318,10 +294,8 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
                                      &result) != btp::MessageError::Ok) {
         return;
     }
-    // Correlation is the full (request_source_id, request_boot_id,
-    // reply_to_sequence) triple -- reply_to_sequence alone is not unique
-    // (commands.md section 1). Matches whichever identity sendControl() sent
-    // under: the private one, or the hub-channel endpoint one.
+    // Correlate on the full (source, boot, sequence) triple (commands.md
+    // section 1), under whichever identity sendControl() used.
     const quint32 expectedSourceId = m_endpointSourceId != 0 ? m_endpointSourceId : m_clientSourceId;
     const quint32 expectedBootId = m_endpointSourceId != 0 ? m_endpointBootId : m_clientBootId;
     if (result.request.request_source_id != expectedSourceId ||
@@ -362,12 +336,8 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
         topic.grantedLeaseMs = grantedLease;
         topic.renewAtMs = QDateTime::currentMSecsSinceEpoch() + renewIntervalFor(grantedLease);
         if (effectiveRate != 0 && effectiveRate < requested) {
-            // The source clamped the request to its own schema maximum. Never
-            // assume the requested rate from here on: everything the UI shows
-            // comes from effectiveRateMillihz. Only notify when this pair is
-            // new -- otherwise every lease renewal (every ~renewIntervalFor(),
-            // by default ~7.5 s) would re-post the same notification for as
-            // long as the topic stays limited.
+            // Clamped to the schema maximum; the UI shows effectiveRateMillihz.
+            // Notify only for a new pair, not on every renewal.
             if (requested != topic.lastLimitNotifiedRequestedMillihz ||
                 effectiveRate != topic.lastLimitNotifiedEffectiveMillihz) {
                 topic.lastLimitNotifiedRequestedMillihz = requested;
@@ -384,10 +354,8 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
         topic.effectiveRateMillihz = 0;
         topic.grantedLeaseMs = 0;
         topic.renewAtMs = 0;
-        // Clear the remembered request so a later change (a new consumer, a
-        // reconnect, a manifest update) retries instead of assuming the
-        // rejected rate is still pending. Nothing retries on its own: a
-        // rejection repeated verbatim would only be rejected again.
+        // Forget the request so a later change retries it. No automatic
+        // retry: the same request would be rejected again.
         topic.sentRateMillihz = 0;
         emit subscriptionRejected(topic.sourceId, topic.topicId, status, errorCode);
     }
@@ -411,10 +379,8 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
 }
 
 void SubscriptionManager::handleUnsubscribeResult(const BtpFrame& frame) {
-    // The 16-octet UNSUBSCRIBE_RESULT (request reference + status) is
-    // btp::decode_unsubscribe_result. Only the reference triple is used here --
-    // the status does not matter (removing an absent subscription is defined
-    // as SUCCESS).
+    // Only the request reference matters: removing an absent subscription is
+    // SUCCESS anyway.
     btp::ControlResult result{};
     if (btp::decode_unsubscribe_result(asBytes(frame.payload),
                                        static_cast<std::size_t>(frame.payload.size()),
@@ -434,10 +400,7 @@ void SubscriptionManager::handleUnsubscribeResult(const BtpFrame& frame) {
     }
     const quint64 key = pending.value().key;
     m_pendingUnsubscribes.erase(pending);
-    // The local state was already released when the UNSUBSCRIBE went out
-    // (removing a subscription that is already gone is defined as
-    // SUCCESS/NONE, so a failed/duplicated one changes nothing here); this
-    // only garbage-collects the topic entry.
+    // Local state was released on send; this only drops the topic entry.
     dropTopicIfIdle(key);
     emit subscriptionsChanged();
 }
@@ -449,11 +412,8 @@ void SubscriptionManager::handleStatus(const BtpFrame& frame) {
     }
     m_lastStatus = report;
     if (report.statusVersion >= 2) {
-        // A v2 message is a full snapshot of the emitter's tracked topics, so
-        // it replaces the map wholesale (a topic nobody subscribes to anymore
-        // simply stops being reported). A v1 message carries no per-topic
-        // information at all and therefore leaves the map untouched rather
-        // than clearing it.
+        // v2 is a full snapshot and replaces the map; v1 has no topics and
+        // leaves it untouched.
         m_topicStatuses.clear();
         for (const StatusTopicRecord& record : report.topics) {
             m_topicStatuses.insert(makeKey(record.sourceId, record.topicId), record);
@@ -527,14 +487,8 @@ void SubscriptionManager::renewDueSubscriptions(qint64 nowMs) {
             if (nowMs - topic.subscribeSentAtMs < kSubscribePendingTimeoutMs) {
                 continue;  // still within the round-trip's normal budget
             }
-            // Give up on the stale sequence rather than leave it in
-            // m_pendingSubscribes forever: a very late reply for it would
-            // otherwise sit unmatched anyway (handleSubscribeResult() only
-            // acts on an entry it finds there), so dropping it first just
-            // avoids an ever-growing map. Retrying is safe unconditionally --
-            // SubscriptionTable::handle_subscribe() on the source treats a
-            // second SUBSCRIBE from the same requester/topic as a renewal of
-            // the same slot, whether or not the first one actually landed.
+            // Drop the stale sequence and retry. Safe either way: the source
+            // treats a repeated SUBSCRIBE as a renewal of the same slot.
             m_pendingSubscribes.remove(topic.inFlightSequence);
             topic.inFlightSequence = 0;
             const quint32 desired = desiredRateFor(key);
@@ -561,9 +515,7 @@ void SubscriptionManager::renewDueSubscriptions(qint64 nowMs) {
 }
 
 void SubscriptionManager::onSessionEstablished() {
-    // Every subscription_id belonged to the session that just ended, so none
-    // of them can be renewed or unsubscribed anymore -- they are dropped
-    // silently and re-requested below (topico 17 PASSO 6).
+    // Grants belonged to the old session: drop them and re-subscribe below.
     m_pendingSubscribes.clear();
     m_pendingUnsubscribes.clear();
     for (auto it = m_topics.begin(); it != m_topics.end(); ++it) {
@@ -631,10 +583,8 @@ void SubscriptionManager::onPeerRebooted(quint32 sourceId) {
         return;
     }
 
-    // Any SUBSCRIBE/UNSUBSCRIBE still in flight for those topics carried the
-    // old boot's identity and can never be correlated now -- forget them so a
-    // late SUBSCRIBE_RESULT is ignored rather than mistaken for the reply to
-    // the request syncTopic() is about to send.
+    // In-flight requests addressed the old boot: forget them so a late reply
+    // is not taken for the new request's.
     for (const quint32 seq : m_pendingSubscribes.keys()) {
         if (affected.contains(m_pendingSubscribes.value(seq))) {
             m_pendingSubscribes.remove(seq);
@@ -662,9 +612,7 @@ void SubscriptionManager::onPeerReconnected(quint32 sourceId) {
         if (it.value().sourceId != sourceId || subscriberCountFor(it.key()) == 0) {
             continue;
         }
-        // A result for a request sent before the link went down is no longer a
-        // useful acknowledgement for the reassertion below. Forget its
-        // correlation so the new request owns the topic's in-flight state.
+        // A reply to a request from before the outage no longer counts.
         it.value().inFlightSequence = 0;
         affected.append(it.key());
     }

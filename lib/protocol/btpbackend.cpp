@@ -25,11 +25,8 @@ namespace traceview {
 
 namespace {
 
-// BTP/docs/commands.md section 1's `object_id` namespaces -- object_id
-// values within MessageType::Terminal. Mirrors t_dongle_develop's
-// SerialSession::kTerminalInObjectId/kTerminalOutObjectId (lib/SerialSession/
-// SerialSession.h); each side of the wire defines its own copy of these
-// normatively-fixed constants, same as topico 13 did on the dongle.
+// object_ids within MessageType::Terminal (BTP docs/commands.md section 1).
+// Each side of the wire keeps its own copy of these fixed constants.
 constexpr quint16 kTerminalInObjectId = 0x0001;
 constexpr quint16 kTerminalOutObjectId = 0x0002;
 
@@ -38,13 +35,9 @@ constexpr quint16 kTerminalOutObjectId = 0x0002;
 constexpr quint16 kControlManifestRequest = 0x0003;
 constexpr quint16 kControlSessionClose = 0x000A;
 
-// CONTROL responses the HUB itself can answer in the clear, from its own
-// ManifestCache / SubscriptionRegistry -- not end to end from the robot
-// (bally_dongle SerialMux::handleManifestRequest, and handleUnsubscribeRequest
-// when a child's bind was lost across a dongle reboot). On a keyed hub channel
-// these legitimately arrive unsealed and must NOT be dropped as a downgrade --
-// see onSessionFrameReceived(). Robot DATA (telemetry, command results) is
-// never on this list: an unsealed one there really is a downgrade.
+// CONTROL answers the hub itself sends in the clear from its own caches (not
+// end to end from the robot). On a keyed hub channel they are not a
+// downgrade (onSessionFrameReceived()). Robot data never is on this list.
 constexpr quint16 kControlManifestData = 0x0004;
 constexpr quint16 kControlSubscribeResult = 0x0006;
 constexpr quint16 kControlUnsubscribeResult = 0x0008;
@@ -81,48 +74,32 @@ bool isSessionHandshakeResponse(const BtpFrame& frame) {
 constexpr quint8 kCloseReasonClientShutdown = 0x02;
 constexpr quint32 kCloseDrainTimeoutMs = 500;
 
-// How long the session may sit with no PC->dongle frame before the keepalive
-// steps in. Comfortably under the negotiated 30s watchdog (and still 3x under
-// the 15s an un-updated dongle would negotiate), so a single lost keepalive
-// is never fatal. See BtpBackend::sendSessionKeepalive().
+// Idle time before a keepalive. Well under the negotiated 30 s watchdog (and
+// 3x under an older dongle's 15 s), so one lost keepalive is never fatal.
 constexpr int kKeepaliveIntervalMs = 5000;
 
-// A DIRECT TCP/BLE session talks to the robot itself, which answers every
-// keepalive (see sendSessionKeepalive()), so the watchdog can be short: a
-// robot that powers off or reboots leaves a TCP socket open with no FIN, and
-// at 30 s the app looked connected long after the robot was gone. The
-// negotiated timeout is the minimum of both HELLOs, so advertising 5 s here
-// is enough; 1.5 s keepalives leave room for two to be lost.
+// Direct TCP/BLE: the robot answers every keepalive, so the watchdog can be
+// short. A robot that powers off leaves the TCP socket open with no FIN.
+// Negotiated as the minimum of both HELLOs; 1.5 s keepalives allow two lost.
 constexpr quint32 kDirectSessionTimeoutMs = 5000;
 constexpr int kDirectKeepaliveIntervalMs = 1500;
 
-// The keepalive is a MANIFEST_REQUEST for a source_id that cannot exist: the
-// dongle answers a small NOT_FOUND that ManifestClient already discards
-// without touching the catalog, so the exchange renews the watchdog and
-// nothing else. 0 is not usable here -- it is the enumeration wildcard.
+// The dongle keepalive is a MANIFEST_REQUEST for a source_id that cannot
+// exist: a small NOT_FOUND that ManifestClient discards. Not 0, the
+// enumeration wildcard.
 constexpr quint32 kKeepaliveSentinelSource = 0xFFFFFFFFu;
 
-// After a child's catalog has arrived, m_childCatalogRetryTimer does not stop
-// -- it slows to this and keeps re-asking. It is the hub.peers-independent
-// backstop for a robot reboot: even if the hub.peers subscription never
-// resolved, a re-request every 20s eventually returns a MANIFEST_DATA whose
-// described_boot_id is the new one, which the sourceDescribed handler turns
-// into a re-subscribe. The frame is tiny and this is one robot.
+// After the catalog arrived, the child retry timer slows to this and keeps
+// asking: a backstop for a robot reboot that hub.peers missed (the new
+// described_boot_id triggers a re-subscribe).
 constexpr int kChildCatalogBackstopMs = 20000;
 
-// While the robot is online (per hub.peers) but its catalog still has not
-// arrived after this many MANIFEST_REQUESTs, the status bar says so -- the
-// difference between "still coming" and "something is wrong upstream".
+// Robot online but no catalog after this many requests: say so in the status.
 constexpr int kChildCatalogAttemptsBeforeWarning = 6;
 
-// Retry cadence once the warning threshold is hit but no catalog has EVER
-// arrived. Slower than the 5s fast path (so a robot whose ManifestResponder is
-// genuinely wedged is not hammered) but far faster than kChildCatalogBackstopMs
-// -- that 20s rate is only defensible once a catalog has actually been seen
-// at least once and the timer is purely a reboot backstop. The common reason
-// the first catalog is late is a startup race: the child connected before the
-// dongle had primed this robot's manifest, so it just needs to keep asking at
-// a sane rate until the hub's cache fills a few seconds later.
+// Retry cadence past the warning when no catalog ever arrived: slower than
+// the 5 s fast path, faster than the backstop. Usually a startup race with
+// the hub's own manifest prime.
 constexpr int kChildCatalogNeverArrivedRetryMs = 8000;
 
 quint32 randomNonZero() {
@@ -137,9 +114,7 @@ QString formatRateMillihz(quint32 millihz) {
     return QString::number(millihz / 1000.0, 'g', 4) + " Hz";
 }
 
-// Same "name, falling back to the hex pair" rule MainWindow's status bar
-// summary uses -- so a rate-limited/rejected notification reads "robot.sensors"
-// instead of a bare id pair whenever the schema for it has already arrived.
+// The topic name if its schema is known, else the hex id pair.
 QString topicLabelFor(const QVector<TelemetryTopicSchema>& schemas, quint32 sourceId,
                       quint16 topicId) {
     for (const TelemetryTopicSchema& schema : schemas) {
@@ -152,10 +127,7 @@ QString topicLabelFor(const QVector<TelemetryTopicSchema>& schemas, quint32 sour
         .arg(topicId, 4, 16, QChar('0'));
 }
 
-// Human-readable mirrors of TELEMETRY.md's wire enums, for
-// BtpBackend::catalogTopics() (CatalogTopicInfo::encoding/CatalogTopicField::
-// type are display strings, not the wire codes -- see telemetry/
-// catalogtopicinfo.h).
+// Display strings of the wire enums, for catalogTopics().
 QString encodingLabel(TelemetryEncoding encoding) {
     switch (encoding) {
         case TelemetryEncoding::Invalid:
@@ -246,61 +218,34 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
             m_terminalSourceId(randomNonZero()),
             m_terminalBootId(randomNonZero()),
             m_sessionStartMode(sessionStartMode) {
-    // BTP v1 client stack (topico 14): raw bytes -> BtpSession (COBS decode,
-    // or direct btp::decode() when the link is already pre-framed -- see
-    // btpsession.h -- plus envelope/CRC validation and reassembly either
-    // way) -> ProtocolRouter (dispatch by MessageType) ->
-    // TelemetryFieldRouter (schema decode, fan out by field).
-    // m_telemetryCatalog starts empty and is populated dynamically by
-    // m_manifestClient's MANIFEST_REQUEST/MANIFEST_DATA exchange (topico 16)
-    // -- nothing here assumes which source_id/schema is on the other end in
-    // advance.
+    // bytes -> BtpSession -> ProtocolRouter -> TelemetryFieldRouter. The
+    // catalog starts empty; ManifestClient fills it from the wire.
     m_btpSession = new BtpSession(framing, encodeProfile, this);
     m_protocolRouter = new ProtocolRouter(this);
     m_telemetryCatalog = new TelemetryCatalog();
     m_telemetryFieldRouter = new TelemetryFieldRouter(m_telemetryCatalog, this);
-    // Only watches for the dongle's "BTP/1 CONSOLE" line now -- see
-    // btphandshake.h's class comment. HELLO/HELLO_RESULT is m_node->connect(),
-    // driven from onReadyForHello() below.
+    // Watches for the CONSOLE line; HELLO is onReadyForHello().
     m_btpHandshake = new BtpHandshake(this);
-    // No more boot-time "informe data/hora" prompt to wait on (StartupConfig,
-    // removed): once a session is up, this asks the dongle's own clock and
-    // corrects it over the same COMMAND_REQUEST channel a human's "dongle
-    // set_clock" shell command already used.
     m_clockSync = new ClockSync(m_btpSession, m_protocolRouter, this);
-    // topico 17: every open chart/gauge is a *consumer* of a topic; this is
-    // what turns all of them into a single SUBSCRIBE per (source, topic) at
-    // the highest rate any of them asked for, and into an UNSUBSCRIBE only
-    // when the last one closes.
     m_subscriptionManager =
         new SubscriptionManager(m_btpSession, m_protocolRouter, m_telemetryCatalog, this);
 
-    // m_node -- see the class comment for what it does and does not manage.
-    // transport must be set BEFORE emplace() (Node's own constructor reads
-    // cfg.transport to size its receiver); source_id/boot_id only need to be
-    // correct by begin() (deferred to the first onTransportConnectionChanged
-    // (true), by when setHubEndpoint() -- if this becomes a hub child -- has
-    // already run), so they are left at their NodeConfig default (0) here.
+    // `transport` before emplace(): Node sizes its receiver from it.
+    // source_id/boot_id are only read by begin(), on the first connect.
     transport = encodeProfile;
-    m_node.emplace(*this, kNodeReassemblyTimeoutMs);
+    m_node = std::make_unique<BackendNode>(*this, kNodeReassemblyTimeoutMs);
     connect(m_btpSession, &BtpSession::frameBytesReceived, this, &BtpBackend::onRawFrameForNode);
-    // MANIFEST_REQUEST/MANIFEST_DATA go through m_node since BTP 2.48.0 (its
-    // on_manifest() + manifest cache) -- ManifestClient keeps the parse and
-    // the catalog bookkeeping. See its class comment.
     m_manifestClient = new ManifestClient(*m_node, m_telemetryCatalog, this);
     m_nodeTickTimer = new QTimer(this);
     m_nodeTickTimer->setInterval(kNodeTickIntervalMs);
     connect(m_nodeTickTimer, &QTimer::timeout, this, &BtpBackend::onNodeTick);
     m_nodeTickTimer->start();
 
-    // Hub-channel control widgets (topico 28's missing half): a real
-    // COMMAND_REQUEST/COMMAND_RESULT client, inert until configure() names a
-    // target -- see CommandClient's own header comment.
+    // Inert until configure() names a target.
     m_commandClient = new CommandClient(*m_node, this);
     connect(m_commandClient, &CommandClient::statusMessage, this, &Backend::statusMessage);
-    // A command and its result, into this device's log panel (not its
-    // terminal -- see CommandClient). Robot-side identity, timestamp and
-    // sequence 0: the line is TraceView's own, not a LOG frame from the robot.
+    // Into the device's log panel, with zero identity/timestamp: the line is
+    // TraceView's own, not a robot LOG frame.
     connect(m_commandClient, &CommandClient::logLine, this,
             [this](quint8 severity, const QString& text) {
                 const quint32 robot = m_peerSourceId != 0 ? m_peerSourceId : m_sessionPeerSourceId;
@@ -313,27 +258,19 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
     connect(m_hubBinder, &HubBinder::statusMessage, this, &Backend::statusMessage);
 
     connect(m_btpSession, &BtpSession::bytesToWrite, this, &Backend::bytesToWrite);
-    // Hub role (topico 26): every frame this session decodes is also offered,
-    // as raw octets, to whatever child devices are attached. Forwarded
-    // unconditionally and with no filtering here -- which frames belong to
-    // which child is decided by source_id, by each HubTransport, so this
-    // backend needs to know nothing about how many children exist or whether
-    // any does. With no child attached the signal simply has no receiver.
+    // Hub parent: every frame goes to all attached children unfiltered; each
+    // HubTransport picks its own by source_id.
     connect(m_btpSession, &BtpSession::frameBytesReceived, this,
             &BtpBackend::hubFrameBytesReceived);
 
-    // Session keepalive: a repeating timer restarted by every outbound BTP
-    // frame (below), so it only fires when the link has actually been idle for
-    // kKeepaliveIntervalMs. Started on sessionEstablished, stopped on failure
-    // and on transport loss.
+    // Restarted by every outbound frame, so it fires only when idle. Runs
+    // while a session is established.
     m_keepaliveTimer = new QTimer(this);
     m_keepaliveTimer->setSingleShot(false);
     m_keepaliveTimer->setInterval(kKeepaliveIntervalMs);
     connect(m_keepaliveTimer, &QTimer::timeout, this, &BtpBackend::sendSessionKeepalive);
 
-    // Hub child: keep re-asking for the robot's catalog until it arrives (see
-    // m_childCatalogRetryTimer's own comment). Same cadence as the keepalive;
-    // the request frame is tiny.
+    // Hub child: see m_childCatalogRetryTimer.
     m_childCatalogRetryTimer = new QTimer(this);
     m_childCatalogRetryTimer->setSingleShot(false);
     m_childCatalogRetryTimer->setInterval(kKeepaliveIntervalMs);
@@ -342,10 +279,8 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
             m_childCatalogRetryTimer->stop();
             return;
         }
-        // Keeps running even after the catalog arrived (slowed to
-        // kChildCatalogBackstopMs on sourceDescribed): the backstop for a
-        // robot reboot the hub.peers watch did not catch. Only
-        // onTransportConnectionChanged(false) stops it.
+        // Keeps running after the catalog arrived (see
+        // kChildCatalogBackstopMs) until the transport goes down.
         m_manifestClient->requestCatalogFor(m_peerSourceId);
         if (!m_childCatalogReceived) {
             ++m_childCatalogAttempts;
@@ -357,15 +292,9 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
                             .arg(m_peerSourceId, 8, 16, QChar('0')).toUpper(),
                         8000, StatusSeverity::Warning);
                 }
-                // Give up the fast cadence: a robot that has ignored this
-                // many requests is not answering the next one any sooner, and
-                // hammering it (and the hub serving from its cache) every few
-                // seconds forever is what stalls the link. But the full 20s
-                // backstop is only honest once a catalog has actually been
-                // seen -- before that, the usual cause is a startup race with
-                // the hub's own manifest prime, so keep a middle cadence. A
-                // real recovery still re-arms the fast path via
-                // onPeerPresence()/onTransportConnectionChanged().
+                // Leave the fast cadence so the link is not stalled; see
+                // kChildCatalogNeverArrivedRetryMs. onPeerPresence() or a
+                // reconnect re-arms the fast path.
                 m_childCatalogRetryTimer->setInterval(kChildCatalogNeverArrivedRetryMs);
             }
         }
@@ -378,15 +307,10 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
 
     connect(m_btpHandshake, &BtpHandshake::consoleLineDetected, this, &BtpBackend::onConsoleLineDetected);
     connect(m_clockSync, &ClockSync::statusMessage, this, &Backend::statusMessage);
-    // Not a direct connection to ProtocolRouter::onFrameReceived any more:
-    // a sealed (ENCRYPTED) frame has to be opened first, and only this class
-    // knows the endpoint key setHubEndpoint() configured -- see
-    // onSessionFrameReceived()'s own comment.
+    // Through onSessionFrameReceived(), which opens sealed frames first.
     connect(m_btpSession, &BtpSession::frameReceived, this,
             &BtpBackend::onSessionFrameReceived);
-    // Traffic monitor taps. Inbound is forwarded straight off BtpSession, i.e.
-    // before onSessionFrameReceived() opens any seal -- the monitor wants the
-    // frame exactly as it arrived, ciphertext and all.
+    // Traffic monitor taps; inbound frames are still sealed.
     connect(m_btpSession, &BtpSession::frameReceived, this, [this](const BtpFrame& frame) {
         emit frameObserved(FrameDirection::Inbound, frame);
     });
@@ -400,39 +324,30 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
             &Backend::fieldSample);
     connect(m_telemetryFieldRouter, &TelemetryFieldRouter::arraySample, this,
             &Backend::arraySample);
+    connect(m_telemetryFieldRouter, &TelemetryFieldRouter::sampleDecoded, this,
+            &Backend::sampleComplete);
     connect(m_telemetryFieldRouter, &TelemetryFieldRouter::textSample, this,
             &Backend::textSample);
     connect(m_telemetryFieldRouter, &TelemetryFieldRouter::binarySample, this,
             &Backend::binarySample);
-    // topico 16 PASSO 9: a sample whose schema isn't in the catalog yet (or
-    // no longer matches, after a schema change) triggers a targeted
-    // manifest re-request instead of silently dropping forever.
+    // An unknown schema re-requests that source's manifest.
     connect(m_telemetryFieldRouter, &TelemetryFieldRouter::unknownSchema, m_manifestClient,
             &ManifestClient::onUnknownSchema);
-    // A SUBSCRIBE needs its target's boot_id, which only MANIFEST_DATA
-    // supplies -- a subscription requested before the manifest arrived is
-    // held back and released here.
+    // Releases SUBSCRIBEs held back for lack of a boot_id.
     connect(m_manifestClient, &ManifestClient::catalogUpdated, m_subscriptionManager,
             &SubscriptionManager::onCatalogUpdated);
     connect(m_manifestClient, &ManifestClient::catalogUpdated, this, &Backend::catalogChanged);
-    // A hub child never handshakes, so its card's "reported by device" fields
-    // stay empty forever unless the manifest fills them: when the MANIFEST_DATA
-    // that just arrived describes THIS child's own robot, surface it the same
-    // way onNodeConnected() does for a direct device. Only for a
-    // child (m_peerSourceId != 0) -- a console backend's identity is the
-    // dongle's, set by the handshake above, and must not be overwritten by a
-    // robot manifest that merely passed through its catalog.
+    // A hub child has no HELLO_RESULT, so its robot's manifest provides the
+    // card's reported identity. Child only: a console backend's identity is
+    // the dongle's.
     connect(m_manifestClient, &ManifestClient::sourceDescribed, this,
             [this](quint32 sourceId, quint32 bootId, quint32 configRevision) {
                 if (m_peerSourceId == 0 || sourceId != m_peerSourceId) {
                     return;
                 }
-                // The single choke point for "this robot's identity changed":
-                // reached whether the reboot was noticed via hub.peers (which
-                // re-requested the catalog) or only by the backstop poll. The
-                // MANIFEST_DATA has already updated TelemetryCatalog's boot for
-                // this source (ManifestClient::onControlFrameReceived), so
-                // re-SUBSCRIBE now picks up the new boot.
+                // The one place a robot reboot is acted on, however it was
+                // noticed. The catalog already holds the new boot, so
+                // re-SUBSCRIBE uses it.
                 const bool rebooted =
                     m_childPeerBootId != 0 && bootId != 0 && bootId != m_childPeerBootId;
                 m_childPeerBootId = bootId;
@@ -449,20 +364,14 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
                             .arg(sourceId, 8, 16, QChar('0')).toUpper(),
                         5000, StatusSeverity::Success);
                 }
-                // A robot behind a hub negotiates no BTP version (no
-                // HELLO_RESULT), so the closest thing to a "version" it reports
-                // is its manifest's config_revision -- which is also what bumps
-                // when its schema changes, i.e. exactly what an operator wants
-                // to see move.
+                // No HELLO_RESULT behind a hub, so the manifest's
+                // config_revision stands in for the version.
                 emit deviceIdentified(
                     tr("config rev %1").arg(configRevision),
                     QString("0x%1").arg(sourceId, 8, 16, QChar('0')).toUpper());
             });
-    // source_info (commands.md 3.12) for THIS backend's device: the robot for
-    // a child, the dongle itself for the console backend (index 0 of its
-    // target=0 enumeration). A robot's block that merely passed through the
-    // console's catalog is not this device and is ignored -- same test the
-    // sourceDescribed handler above uses, widened to cover the console.
+    // source_info of this backend's own device only: the robot for a child,
+    // the dongle for the console backend (not robots in its enumeration).
     connect(m_manifestClient, &ManifestClient::sourceInfoReported, this,
             [this](quint32 sourceId, const QVector<DeviceInfoRecord>& info) {
                 const quint32 mine = (m_peerSourceId != 0) ? m_peerSourceId : m_sessionPeerSourceId;
@@ -471,9 +380,7 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
                 }
                 emit sourceInfoSeen(sourceId, info);
             });
-    // CRITERIO DE ACEITE "pedido acima do maximo e limitado e informado ao
-    // cliente": the granted rate is surfaced, never silently assumed equal to
-    // what was asked for.
+    // Surface the granted rate; never assume it equals the request.
     connect(m_subscriptionManager, &SubscriptionManager::subscriptionRateLimited, this,
             [this](quint32 sourceId, quint16 topicId, quint32 requested, quint32 effective) {
                 const QString label =
@@ -499,10 +406,7 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
     connect(m_subscriptionManager, &SubscriptionManager::statusReceived, this,
             &Backend::statusReceived);
 
-    // TERMINAL_IN/OUT wiring moved here from the old SerialWidgetBridge
-    // (topico 19): sendTerminalIn() below builds the outbound frame,
-    // onTerminalFrameReceived() below filters the inbound stream down to
-    // just TERMINAL_OUT.
+    // sendTerminalIn() sends, onTerminalFrameReceived() keeps TERMINAL_OUT.
     connect(m_protocolRouter, &ProtocolRouter::terminalFrameReceived, this,
             &BtpBackend::onTerminalFrameReceived);
     connect(m_protocolRouter, &ProtocolRouter::logFrameReceived, this,
@@ -510,6 +414,10 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
 }
 
 BtpBackend::~BtpBackend() {
+    // These children hold m_node by reference; they go before it does (QObject
+    // would delete them only after the members).
+    delete m_manifestClient;
+    delete m_commandClient;
     delete m_telemetryCatalog;
 }
 
@@ -518,12 +426,8 @@ BtpBackend::~BtpBackend() {
 // ---------------------------------------------------------------------------
 
 bool BtpBackend::send(const std::uint8_t* frame, std::size_t frame_size) {
-    // m_node hands over a frame ALREADY fully encoded (identity, seal,
-    // fragment, CRC all ran inside its own btp::Endpoint) -- sendRawFrame()
-    // applies only this session's link framing (COBS wrap, or nothing at all
-    // for a pre-framed session) and never re-encodes, the same contract every
-    // other relayed-verbatim frame on this path already relies on. It also
-    // gets the monitor's frameSent() tap for free.
+    // m_node's frame is fully encoded already; sendRawFrame() only adds the
+    // link framing (and feeds the monitor).
     return m_btpSession->sendRawFrame(
         QByteArray(reinterpret_cast<const char*>(frame), int(frame_size)));
 }
@@ -532,11 +436,8 @@ bool BtpBackend::has_seal() const noexcept { return !m_endpointKey.isEmpty(); }
 
 bool BtpBackend::seal(const btp::Header& header, std::uint16_t payload_size,
                       const std::uint8_t* plaintext, std::uint8_t* out) {
-    // ChannelSeal::seal() takes its header by non-const reference (it
-    // (re-)sets ENCRYPTED itself, for its OTHER callers that have not done so
-    // yet) -- m_node has already set it before calling seal() (NodeConfig's
-    // own contract), so this copy's mutation is a same-value no-op, done on a
-    // copy rather than a const_cast of an object this override does not own.
+    // seal() sets ENCRYPTED on its header; m_node already did, so a copy
+    // avoids a const_cast.
     btp::Header mutableHeader = header;
     const QByteArray sealed = ChannelSeal::seal(
         m_endpointKey, mutableHeader,
@@ -597,18 +498,15 @@ void BtpBackend::manifest_evict(std::uint32_t cached_source_id) {
 }
 
 // ---------------------------------------------------------------------------
-// m_node's shadow receive pipeline. See the class comment.
+// m_node's receive path. See the class comment.
 // ---------------------------------------------------------------------------
 
 void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) {
-    // Re-decoded, not re-encoded: BtpSession already validated these exact
-    // octets once (frameBytesReceived only fires for a frame that decoded).
-    // Serial (the largest ceiling), matching frameBytesReceived's own
-    // contract regardless of this session's encodeProfile -- see
-    // BtpSession::feedBytes()'s comment on why.
+    // Decoded again (never re-encoded) against the same ceiling BtpSession
+    // used.
     btp::DecodedFrame decoded{};
     if (btp::decode(reinterpret_cast<const std::uint8_t*>(raw.constData()),
-                    static_cast<std::size_t>(raw.size()), btp::kSerialTransport,
+                    static_cast<std::size_t>(raw.size()), btpReceiveLimits(),
                     &decoded) != btp::Error::Ok) {
         return;
     }
@@ -640,9 +538,7 @@ void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) 
             m_manifestClient->onManifestRejected(m_node->manifest_outcome());
             break;
         default:
-            // Not m_node's concern -- BtpSession's own separate pipeline
-            // (frameReceived -> onSessionFrameReceived -> ProtocolRouter)
-            // already delivered this frame, if it was deliverable at all.
+            // BtpSession's path already delivered this frame.
             break;
     }
 }
@@ -652,24 +548,13 @@ void BtpBackend::onNodeTick() {
         return;
     }
     m_node->tick(static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch()));
-    // tick() alone (no incoming frame to carry a NodeRx) can still produce an
-    // initiator TimedOut: SessionInitiator::poll() -- what Node::tick() calls
-    // internally -- returns TimedOut once the connect() deadline
-    // (AwaitingResult, i.e. no HELLO_RESULT within kHelloTimeoutMs) or the
-    // negotiated session_timeout_ms (Active, i.e. an established session gone
-    // quiet) has passed, and None otherwise (session.hpp's own comment on
-    // poll()). A peer that never sends a single byte -- not even a malformed
-    // frame -- is NEVER fed through onRawFrameForNode()'s receive() path
-    // (T24 found this the hard way: a TCP server that accepts the connection
-    // and then stays silent left the phase stuck in NegotiatingBtp forever,
-    // because this function used to only ever check for a command timeout),
-    // so this tick()-only path is the ONLY place that outcome can surface.
+    // tick() alone can produce an initiator TimedOut (no HELLO_RESULT within
+    // kHelloTimeoutMs, or an established session gone quiet). A silent peer
+    // never reaches onRawFrameForNode(), so this is the only place to see it.
     if (m_node->initiator_event() == btp::InitiatorEvent::TimedOut) {
         onNodeTimedOut();
     }
-    // The one outcome tick() alone can also produce with no NodeRx to carry
-    // it: a command timing out with no COMMAND_RESULT ever arriving. A no-op
-    // unless m_commandClient actually has one outstanding.
+    // A command timeout also only shows up on tick().
     m_commandClient->notifyOutcome(CommandClient::OutcomeSource::Tick);
 }
 
@@ -695,11 +580,8 @@ void BtpBackend::onReadyForHello() {
     ++m_helloAttempts;
     btp::Hello hello{};
     hello.role = 0x03;  // kRoleDesktop, session-and-terminal.md section 1.5
-    // versions enumerates every envelope version this build's btp::codec can
-    // speak (session-and-terminal.md section 1: "increasing", no gaps
-    // required) so the dongle -- which picks the highest version common to
-    // both sides -- always sees our real ceiling, not a version we happened
-    // to hardcode.
+    // Every version btp::codec speaks, so the peer picks the real highest
+    // common one (session-and-terminal.md section 1).
     hello.version_count = btp::kMaximumProtocolVersion - btp::kMinimumProtocolVersion + 1;
     for (quint8 v = btp::kMinimumProtocolVersion; v <= btp::kMaximumProtocolVersion; ++v) {
         hello.versions[v - btp::kMinimumProtocolVersion] = v;
@@ -708,18 +590,13 @@ void BtpBackend::onReadyForHello() {
     hello.max_inflight_reassemblies = 2;
     hello.max_subscriptions = 8;
     hello.max_dedup_entries = 16;
-    // 30000, matching bally_dongle's SerialSession::LocalLimits default (the
-    // negotiated watchdog is min of the two). The desktop keepalive
-    // (sendSessionKeepalive) refreshes it every ~5s; this window is the
-    // backstop for a desktop that vanished without a SESSION_CLOSE.
+    // 30000 as bally_dongle's default (negotiated as the minimum). The
+    // keepalive refreshes it; this covers a desktop gone without SESSION_CLOSE.
     hello.session_timeout_ms = m_sessionStartMode == SessionStartMode::DirectBtp
                                    ? kDirectSessionTimeoutMs
                                    : 30000;
     for (auto& octet : hello.peer_uuid) {
-        // peer_uuid: opaque, stable-for-this-run, non-zero identity. A
-        // per-process random UUID is enough for topico 15's vertical slice;
-        // persisting a real client identity is out of scope until a topico
-        // actually needs to recognize this desktop across restarts.
+        // peer_uuid: random per run, non-zero.
         octet = static_cast<std::uint8_t>(QRandomGenerator::global()->bounded(1, 256));
     }
     hello.config_revision = 0;  // no manifest of our own
@@ -731,13 +608,8 @@ void BtpBackend::onReadyForHello() {
 }
 
 void BtpBackend::onNodeConnected() {
-    // selected_version is the highest version the dongle found in common with
-    // what our own HELLO advertised (session-and-terminal.md section 2). It
-    // can only be one of the versions we offered -- SessionInitiator does not
-    // enforce that itself (it has no notion of what "our own HELLO" offered
-    // beyond the identity triple), so this is the one check that stays this
-    // class's job. A peer claiming anything else is not honoring the
-    // negotiation, not a version this client can silently go along with.
+    // selected_version must be one we offered (session-and-terminal.md
+    // section 2). SessionInitiator does not check that, so we do.
     const btp::EffectiveLimits& limits = m_node->effective_limits();
     if (limits.selected_version < btp::kMinimumProtocolVersion ||
         limits.selected_version > btp::kMaximumProtocolVersion) {
@@ -755,26 +627,15 @@ void BtpBackend::onNodeConnected() {
     m_sessionEstablished = true;
     m_sessionPeerSourceId = m_node->connected_peer_source_id();
     if (m_sessionStartMode == SessionStartMode::DirectBtp) {
-        // A direct TCP/BLE session HELLOs the robot itself (no dongle in
-        // between), so the peer HELLO_RESULT just identified IS the robot to
-        // address -- unlike a hub child (configured upfront via
-        // setHubEndpoint(), before any HELLO ever happens) this target is
-        // only known now, once the handshake completes. Reuses the exact
-        // same (targetSourceId, catalog, hasEndpointKey) shape
-        // setHubEndpoint() configures CommandClient with, so
-        // BtpBackend::sendCommand() behaves identically for either kind of
-        // session: refuses to send without setDirectEndpointKey()/
-        // setHubEndpoint() having set a key first -- except on a robot's
-        // serial port, which is cleartext by design (setSerialRobotPeer()).
+        // Direct session: the peer is the robot, known only now. Configured
+        // like a hub child's, so sendCommand() needs a key either way, except
+        // on a robot's own serial port (cleartext, setSerialRobotPeer()).
         m_commandClient->configure(m_sessionPeerSourceId, m_telemetryCatalog, [this] {
             return m_cleartextDirectLink || !m_endpointKey.isEmpty();
         });
-        // The HELLO_RESULT names the robot's CURRENT boot. SUBSCRIBE and
-        // COMMAND_REQUEST both address (source, boot), and the catalog only
-        // learns a boot from MANIFEST_DATA -- which ManifestClient skips when
-        // the config revision is unchanged. After a robot reboot every
-        // SUBSCRIBE went out with the old boot and was rejected as
-        // STALE_TARGET_BOOT, so the widgets never got data again.
+        // HELLO_RESULT names the current boot. Record it: MANIFEST_DATA is
+        // skipped when the revision is unchanged, and SUBSCRIBE with an old
+        // boot after a reboot is rejected as STALE_TARGET_BOOT.
         m_telemetryCatalog->registerSourceBootId(m_sessionPeerSourceId,
                                                  m_node->connected_peer_boot_id());
     }
@@ -784,30 +645,21 @@ void BtpBackend::onNodeConnected() {
                                       : kKeepaliveIntervalMs);
     m_keepaliveTimer->start();
     if (m_sessionStartMode == SessionStartMode::DirectBtp) {
-        // The peer IS the robot: ask it for its own catalog, with the cached
-        // revision -- an unchanged robot answers a ~60-byte NOT_MODIFIED and
-        // the topics come from ManifestStore (or, with "skip on HELLO" on and
-        // HELLO_RESULT's revision matching, nothing is asked at all).
+        // Ask the robot for its catalog with the cached revision (or not at
+        // all with "skip on HELLO" and a matching revision).
         m_manifestClient->requestCatalogFor(m_sessionPeerSourceId);
     } else {
         m_manifestClient->onSessionEstablished(m_node->connected_peer_config_revision());
     }
     m_subscriptionManager->onSessionEstablished();
-    // Clock sync is a "dongle -clock" shell command for a hub. A direct
-    // session's peer is the robot itself, which has no such command (and,
-    // keyed, drops the unsealed request anyway) -- same reason a hub child
-    // skips it in onTransportConnectionChanged().
+    // Clock sync is a dongle shell command; robots have none.
     if (m_sessionStartMode != SessionStartMode::DirectBtp) {
         m_clockSync->onSessionEstablished(m_sessionPeerSourceId,
                                           m_node->connected_peer_boot_id());
     }
-    // Re-issued on EVERY session: HubRegistry's table is RAM-only on the
-    // dongle, so a dongle reboot silently empties it while this desktop still
-    // believes its children are routed.
+    // Re-sent on every session: the dongle's table is RAM-only.
     m_hubBinder->onSessionEstablished(m_sessionPeerSourceId, m_node->connected_peer_boot_id());
-    // Devices tab display only -- peerSourceId is the dongle's own BTP
-    // identity (its HELLO_RESULT envelope's source_id), the closest thing to
-    // a "device ID" this protocol reports today.
+    // For display: the peer's source_id stands in for a device ID.
     emit deviceIdentified(
         tr("BTP/%1").arg(limits.selected_version),
         QString("0x%1").arg(m_sessionPeerSourceId, 8, 16, QChar('0')).toUpper());
@@ -821,9 +673,8 @@ void BtpBackend::onNodeConnectFailed(const QString& reason) {
 }
 
 void BtpBackend::onConsoleLineDetected() {
-    // A successful SESSION_CLOSE ends with the dongle's plain-text
-    // BTP/1 CONSOLE line -- confirmation, not a reason to recycle the port,
-    // while an unexpected one (watchdog, a bench human) is exactly that.
+    // After our SESSION_CLOSE the CONSOLE line is confirmation; otherwise
+    // (watchdog, someone at the bench) the session was lost.
     if (m_sessionClosing) {
         m_sessionClosing = false;
         return;
@@ -839,9 +690,7 @@ void BtpBackend::onConsoleLineDetected() {
 
 void BtpBackend::feedBytes(const QByteArray& data) {
     m_btpSession->feedBytes(data);
-    // BtpHandshake needs the same raw bytes BtpSession sees (it only looks
-    // for the plain-text CONSOLE line, see protocol/btphandshake.h);
-    // bytes that are actually COBS framing are harmless noise to it.
+    // Same raw bytes as BtpSession (it only looks for the CONSOLE line).
     m_btpHandshake->feedRawBytes(data);
 }
 
@@ -850,44 +699,27 @@ void BtpBackend::setHubEndpoint(quint32 selfSourceId, quint32 peerSourceId,
     m_selfSourceId = selfSourceId;
     m_peerSourceId = peerSourceId;
     m_endpointKey = endpointKey;
-    // The child speaks as itself, with an identity that survives a restart.
-    // Overwrites the random one the console channel uses, and must: the hub
-    // keys its bind table on this number, so a per-run value would invalidate
-    // the operator's binding on every launch (see hubChannelSourceId()). Must
-    // run before this backend's first connect -- see this method's own
-    // comment in the header -- since m_node->begin() only reads it once.
+    // Stable identity replacing the random one: the hub keys its bind table
+    // on it. Before the first connect (begin() reads it once).
     if (selfSourceId != 0) {
         m_terminalSourceId = selfSourceId;
     }
-    // Every sealed message this backend originates -- SUBSCRIBE/UNSUBSCRIBE
-    // and COMMAND_REQUEST -- speaks as this same (source_id, boot_id) and
-    // draws from this same sequence counter (nextEndpointSequence()), never
-    // each their own: two different messages reusing one AEAD nonce is
-    // exactly what encryption.md section 5.1 forbids.
+    // Every sealed message shares this identity and nextEndpointSequence():
+    // reusing an AEAD nonce is forbidden (encryption.md section 5.1).
     m_subscriptionManager->setEndpointIdentity(
         m_terminalSourceId, m_terminalBootId, endpointKey,
         [this] { return nextEndpointSequence(); });
     m_commandClient->configure(peerSourceId, m_telemetryCatalog,
                                [this] { return !m_endpointKey.isEmpty(); });
-    // Its topics are known before the robot ever answers (or even before the
-    // dongle is plugged in), if a previous session cached them -- the widget
-    // editors can list them offline. No boot_id: SUBSCRIBE still waits for a
-    // live MANIFEST_DATA.
+    // Cached topics, so the widget editors list them offline (no boot_id yet).
     m_manifestClient->primeFromCache(peerSourceId);
 }
 
 void BtpBackend::setDirectEndpointKey(const QByteArray& endpointKey) {
-    // See this method's own comment in btpbackend.h for the full reasoning.
-    // m_selfSourceId/m_peerSourceId/m_terminalSourceId stay whatever they
-    // already are (0 / 0 / the random per-run id m_node's session uses).
+    // Identities stay as they are (see the header).
     m_endpointKey = endpointKey;
-    // A keyed robot drops every unsealed message after the handshake (BTP
-    // 2.46.0), so everything this session originates is sealed with the same
-    // key, as m_terminalSourceId, from the one shared endpoint counter:
-    // SUBSCRIBE/UNSUBSCRIBE here, TERMINAL_IN and the keepalive in
-    // sendTerminalIn()/sendSessionKeepalive(), COMMAND_REQUEST and
-    // MANIFEST_REQUEST through m_node's own has_seal(). Unkeyed, all of it
-    // stays cleartext -- which only an unkeyed robot/simulator will accept.
+    // A keyed robot drops unsealed input after the handshake, so everything
+    // is sealed (see the header). Unkeyed, all stays cleartext.
     if (endpointKey.isEmpty()) {
         m_subscriptionManager->setEndpointIdentity(0, 0, QByteArray(), {});
         return;
@@ -908,12 +740,8 @@ bool BtpBackend::sealsDirectSession() const {
 
 quint32 BtpBackend::nextEndpointSequence() {
     std::uint32_t sequence = 0;
-    // The SAME btp::Endpoint m_node->command() itself reserves from for
-    // COMMAND_REQUEST -- this is what makes the two share one sequence space
-    // (see the header comment). Falls back to a private counter only if
-    // m_node has not begun yet (should not happen in practice: nothing sends
-    // before onTransportConnectionChanged(true) runs), so a sealed send never
-    // simply fails for want of a sequence.
+    // The endpoint m_node->command() uses too. The fallback is only for
+    // before begin(), which nothing should hit.
     if (m_node && m_node->endpoint().reserve_sequence(&sequence)) {
         return sequence;
     }
@@ -925,32 +753,19 @@ void BtpBackend::sendSessionKeepalive() {
         return;  // session dropped between the timer firing and here
     }
 
-    // Console/hub backend only: if the dongle's own catalog never landed
-    // (the one enumeration on sessionEstablished can be lost, and nothing
-    // else re-asks for it), the hub.peers topic MainWindow needs to resolve
-    // its presence watch and its "Source ID" dropdown simply does not exist.
-    // Spend this keepalive tick on a real re-enumeration until at least one
-    // schema is cached; after that it is the cheap sentinel below. A child
-    // backend (m_peerSourceId != 0) has m_childCatalogRetryTimer for this.
+    // Console backend: until the dongle's catalog arrived (the one
+    // enumeration can be lost), each keepalive is a real enumeration, since
+    // MainWindow needs hub.peers. Children have m_childCatalogRetryTimer.
     if (m_peerSourceId == 0 && m_telemetryCatalog->allSchemas().isEmpty()) {
         m_manifestClient->requestFullCatalog();
         return;
     }
 
-    // MANIFEST_REQUEST payload (commands.md section 3.1): target source_id,
-    // target boot_id, known_config_revision -- all uint32_le. Aimed at a
-    // source that cannot exist so the reply is a small NOT_FOUND the
-    // ManifestClient discards untouched; the point is only that the dongle
-    // sees a valid BTP frame and refreshes its watchdog.
-    // A robot on a DIRECT TCP/BLE session does not answer that sentinel:
-    // btp::Node::serve_manifest() silently ignores a request aimed at another
-    // source, so the keepalive got no reply, nothing renewed this end's
-    // watchdog, and every idle direct session died after session_timeout_ms
-    // ("session watchdog: no traffic from the peer"). Aim it at the robot
-    // itself with a boot_id that is NOT its current one instead: it answers
-    // at once with a small STALE_TARGET_BOOT MANIFEST_DATA, which
-    // ManifestClient drops as a non-success without touching the catalog --
-    // the same "rejected and discarded" shape the dongle's NOT_FOUND has.
+    // MANIFEST_REQUEST (commands.md 3.1: source_id, boot_id, revision, all
+    // uint32_le) for a source that cannot exist; the dongle's NOT_FOUND
+    // refreshes the watchdog. A direct robot ignores requests for other
+    // sources, so it gets its own source_id with a wrong boot_id and answers
+    // STALE_TARGET_BOOT, which ManifestClient discards.
     quint32 target = kKeepaliveSentinelSource;
     quint32 targetBoot = 0;
     if (m_sessionStartMode == SessionStartMode::DirectBtp && m_sessionPeerSourceId != 0) {
@@ -1052,16 +867,9 @@ void BtpBackend::unbindHubChild(quint32 childSourceId) {
 }
 
 void BtpBackend::sendCommand(const QByteArray& text) {
-    // No guard here on purpose: CommandClient::send() already no-ops when
-    // m_targetSourceId == 0 (commandclient.cpp), which is exactly the state
-    // it's left in for a plain Console-role session (Serial/UsbHid talking
-    // to the dongle's own shell -- typed commands go through
-    // sendTerminalIn()/the raw console instead, never through here) since
-    // nothing ever calls configure() for that case. A hub child gets
-    // configure()d by setHubEndpoint() up front; a direct TCP/BLE session
-    // gets it from onNodeConnected() once the HELLO_RESULT identifies the
-    // robot. Removing this used to mean "not a hub-channel device" here,
-    // which was true before direct sessions could address a robot too.
+    // No guard: send() no-ops while unconfigured (the console session). Hub
+    // children are configured by setHubEndpoint(), direct sessions in
+    // onNodeConnected().
     m_commandClient->send(QString::fromUtf8(text));
 }
 
@@ -1072,11 +880,8 @@ void BtpBackend::runCommand(const QString& commandLine, CommandResultFn done) {
 void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
     if ((frame.flags & btp::kFlagEncrypted) == 0U) {
         if (sealsDirectSession() && !isSessionHandshakeResponse(frame)) {
-            // Keyed direct TCP/BLE session: the robot seals everything past
-            // the handshake with this same key, so an unsealed frame is a
-            // downgrade or a spoof -- the same rule the keyed hub channel
-            // below applies, without its hub-cache exemptions (there is no
-            // hub on this link).
+            // Keyed direct session: an unsealed frame past the handshake is a
+            // downgrade or a spoof (no hub exemptions here).
             if (!m_unsealedDowngradeReported) {
                 m_unsealedDowngradeReported = true;
                 emit statusMessage(
@@ -1088,14 +893,9 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
         }
         if (m_peerSourceId != 0 && !m_endpointKey.isEmpty() &&
             !isHubPlaintextControlResponse(frame)) {
-            // Keyed hub channel: robot DATA (telemetry, command results) is
-            // sealed end to end, so an unsealed one is a downgrade or a spoof
-            // -- drop it, and say so once per session so a silently missing
-            // plot has an explanation. The hub's OWN control-plane answers
-            // (MANIFEST_DATA / SUBSCRIBE_RESULT / UNSUBSCRIBE_RESULT, served
-            // from its ManifestCache over channel A) are exempt above: they
-            // are legitimately in the clear and dropping them was why a hub
-            // child never got its catalog even with the right password.
+            // Keyed hub channel: unsealed robot data is a downgrade or a
+            // spoof. Drop it and say so once. The hub's own cleartext answers
+            // are exempt above.
             if (!m_unsealedDowngradeReported) {
                 m_unsealedDowngradeReported = true;
                 emit statusMessage(
@@ -1105,10 +905,8 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
             }
             return;
         }
-        // An unsealed frame that survives to here on a hub child is either the
-        // hub's own plaintext control answer (does NOT prove the robot is
-        // alive) or -- on an UNKEYED child -- the robot's data relayed in the
-        // clear (does). Only the latter refreshes the end-to-end liveness clock.
+        // Only robot data refreshes the liveness clock, not the hub's own
+        // cleartext answers.
         if (m_peerSourceId != 0 && m_endpointKey.isEmpty() &&
             !isHubPlaintextControlResponse(frame)) {
             m_lastPeerDataFrameMs = QDateTime::currentMSecsSinceEpoch();
@@ -1142,10 +940,8 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
         m_keyRejected = false;
         emit keyRejected(false);
     }
-    // A frame from the robot that just passed AEAD authentication: proof, at
-    // this end, that the robot is alive and reachable right now. This is the
-    // signal MainWindow::reconcileHubChildPresence trusts over the dongle's
-    // second-hand hub.peers view -- see lastPeerDataFrameMsSinceEpoch().
+    // Authenticated robot frame: proof it is alive
+    // (lastPeerDataFrameMsSinceEpoch()).
     m_lastPeerDataFrameMs = QDateTime::currentMSecsSinceEpoch();
 
     BtpFrame opened = frame;
@@ -1172,9 +968,7 @@ void BtpBackend::onTransportConnectionChanged(bool connected) {
         m_sessionClosing = false;
         m_unsealedDowngradeReported = false;
         m_btpSession->reset();
-        // Latches the wire identity into m_node's btp::Endpoint (resets its
-        // sequence counter to 1) exactly once, ever -- see m_nodeBegun's own
-        // comment for why this must not run again on a later reconnect.
+        // Once ever, see m_nodeBegun.
         if (!m_nodeBegun) {
             source_id = m_terminalSourceId;
             boot_id = m_terminalBootId;
@@ -1182,19 +976,8 @@ void BtpBackend::onTransportConnectionChanged(bool connected) {
             m_nodeBegun = true;
         }
         if (m_peerSourceId != 0) {
-            // A child does NOT hand shake. HELLO negotiates a session, and a
-            // robot on the radio offers none -- it accepts exactly three
-            // CONTROL object_ids over the radio and HELLO is not one of them,
-            // so a handshake here would get silence and the device would never
-            // come up.
-            //
-            // So what the handshake used to trigger is triggered by the link
-            // itself. There is no session to establish, hence nothing to wait
-            // for: ask the robot for its own catalog (not an enumeration --
-            // only a hub can answer that), and let subscriptions re-assert.
-            // ClockSync is deliberately absent: it is a "dongle set_clock"
-            // shell command addressed to a hub, and a robot has no reason to
-            // accept it.
+            // A hub child has no HELLO (see setHubEndpoint()): ask the robot
+            // for its catalog and re-assert subscriptions now. No clock sync.
             m_childCatalogReceived = false;
             m_childCatalogAttempts = 0;
             m_childPeerBootId = 0;
@@ -1206,8 +989,7 @@ void BtpBackend::onTransportConnectionChanged(bool connected) {
             m_subscriptionManager->onSessionEstablished();
             return;
         }
-        // HELLO goes out as soon as the link is usable, on every transport:
-        // there is no ENTER/READY text exchange first, serial included.
+        // HELLO goes out as soon as the link is usable, on every transport.
         m_btpHandshake->onSessionLost();
         m_helloAttempts = 0;
         onReadyForHello();
@@ -1233,9 +1015,7 @@ void BtpBackend::onTransportConnectionChanged(bool connected) {
         if (m_node) {
             m_node->initiator().reset();
         }
-        // Subscriptions are scoped to the session that granted them
-        // (topico 17 PASSO 6): forget the grants, keep the widgets that
-        // wanted them, so reconnecting re-subscribes everything.
+        // Forget grants, keep consumers: reconnecting re-subscribes.
         m_subscriptionManager->onSessionLost();
         // The bindings themselves are kept -- only the dongle's copy of them
         // died with the session, and resendAll() restores it on the next one.
@@ -1256,41 +1036,24 @@ void BtpBackend::onPeerPresence(bool online, quint32 bootId) {
     const bool wasOnline = m_peerOnline;
     m_peerOnline = online;  // drives only the "waiting vs failed" status text
 
-    // Two situations need a fresh catalog request kicked off from here:
-    //
-    //  - a genuine boot change: the robot power-cycled, so its per-boot
-    //    subscription state is gone and its cached catalog is now for the
-    //    wrong boot;
-    //
-    //  - the catalog has NEVER arrived and the robot is (now) reported online.
-    //    The common case is a child that connected before the dongle had
-    //    primed this robot's manifest -- it got NOT_FOUND and let its retry
-    //    timer back off. The robot showing up in hub.peers is the signal that
-    //    the hub can answer now, so re-arm instead of waiting the timer out;
-    //    without this the operator's only recourse was power-cycling the robot.
-    //
-    // A robot that merely dropped out of range and came back on the SAME boot
-    // WITH a catalog already in hand kept it and needs nothing here -- reacting
-    // to every online blip is what turned a flaky link into a MANIFEST_REQUEST
-    // storm against the hub. The actual re-subscribe happens in the
-    // ManifestClient::sourceDescribed handler once the fresh manifest lands;
-    // here we only kick off the re-request.
+    // Re-request the catalog only when:
+    //  - the boot changed (robot power-cycled), or
+    //  - no catalog ever arrived and the robot is now online (the hub can
+    //    answer now; re-arm instead of waiting out the backed-off timer).
+    // Same boot with a catalog in hand needs nothing: reacting to every blip
+    // floods the hub. The re-subscribe happens in the sourceDescribed handler.
     const bool bootChanged =
         bootId != 0 && m_childPeerBootId != 0 && bootId != m_childPeerBootId;
     const bool catalogStillMissing = online && !m_childCatalogReceived;
     if (!bootChanged && !catalogStillMissing) {
-        // The robot came back on the same boot. Its grant should normally
-        // still exist, but SUBSCRIBE is idempotent and reasserting it now
-        // makes a transient radio loss (or a robot-side lost grant) recover
-        // immediately instead of waiting for the lease-renewal timer.
+        // Back on the same boot: re-subscribe now (idempotent) rather than at
+        // the next renewal.
         if (online && !wasOnline) {
             m_subscriptionManager->onPeerReconnected(m_peerSourceId);
         }
         return;
     }
-    // Guard against firing more than once while the reply is in flight: the
-    // reconcile that feeds this runs every second and bootId won't match
-    // m_childPeerBootId again until sourceDescribed updates it.
+    // Fire once per reply in flight: this runs every second.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (now - m_lastPresenceCatalogRequestMs < 3000) {
         return;
@@ -1307,10 +1070,7 @@ void BtpBackend::onPeerPresence(bool online, quint32 bootId) {
 }
 
 bool BtpBackend::sendChildFrame(const QByteArray& alreadyEncoded) {
-    // A pure forward, on purpose. Everything this backend originates itself
-    // goes through sendFrame() and is encoded here; a child's frame is the one
-    // thing that must arrive on the wire exactly as the child built it, so it
-    // deliberately bypasses every encoding path this class owns.
+    // Pure forward: a child's frame must reach the wire as the child built it.
     return m_btpSession->sendRawFrame(alreadyEncoded);
 }
 
@@ -1319,13 +1079,8 @@ void BtpBackend::sendTerminalIn(const QByteArray& bytes) {
         return;
     }
 
-    // On a hub child (setHubEndpoint()), the terminal talks end to end with a
-    // robot: TERMINAL_IN is sealed with the channel-B key exactly like a
-    // COMMAND_REQUEST, and the dongle relays it verbatim to the robot's
-    // TerminalResponder. A keyed direct TCP/BLE session seals it the same way
-    // (its robot drops unsealed input, BTP 2.46.0). On the console backend it
-    // stays unsealed -- that is the dongle's own ShellLineEditor at the other
-    // end.
+    // Sealed end to end on a hub child and on a keyed direct session;
+    // unsealed to the dongle's own shell on the console backend.
     const bool sealed = (m_peerSourceId != 0) || sealsDirectSession();
     if (sealed && m_endpointKey.isEmpty()) {
         emit statusMessage(tr("terminal input not sent: endpoint key not configured"), 5000,
@@ -1333,11 +1088,8 @@ void BtpBackend::sendTerminalIn(const QByteArray& bytes) {
         return;
     }
 
-    // Split into chunks that stay one logical message at the other end. The
-    // dongle's serial session caps a payload at what HELLO_RESULT negotiated
-    // (2048) and does not reassemble serial fragments; the robot path is
-    // bounded by RxRouter reassembly. 1 KB is well under both; keystrokes and
-    // normal pastes are one chunk.
+    // Chunks that stay one unfragmented message: the dongle caps a payload at
+    // the negotiated 2048 and does not reassemble serial fragments.
     constexpr int kMaxTerminalChunk = 1024;
     for (int offset = 0; offset < bytes.size(); offset += kMaxTerminalChunk) {
         const QByteArray chunk = bytes.mid(offset, kMaxTerminalChunk);
@@ -1347,11 +1099,7 @@ void BtpBackend::sendTerminalIn(const QByteArray& bytes) {
         header.flags = 0;
         header.source_id = m_terminalSourceId;
         header.boot_id = m_terminalBootId;
-        // A sealed TERMINAL_IN shares the one endpoint sequence space with
-        // SUBSCRIBE/COMMAND_REQUEST (they all speak as m_terminalSourceId/
-        // m_terminalBootId once setHubEndpoint() runs) -- reusing a value
-        // across two of them would reuse an AEAD nonce (encryption.md 5.1).
-        // The unsealed console path keeps its own m_sessionSequence.
+        // Sealed: the shared endpoint sequence (AEAD nonce). Unsealed: its own.
         header.sequence = sealed ? nextEndpointSequence() : ++m_sessionSequence;
         header.timestamp_us = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch()) * 1000ULL;
         header.object_id = kTerminalInObjectId;
@@ -1376,18 +1124,14 @@ void BtpBackend::sendTerminalIn(const QByteArray& bytes) {
 }
 
 void BtpBackend::onTerminalFrameReceived(const traceview::BtpFrame& frame) {
-    // TERMINAL_IN frames from other TraceView instances/tools sharing this
-    // connection are not this backend's own reply; only TERMINAL_OUT is
-    // ever surfaced to a terminal widget.
+    // Only TERMINAL_OUT; TERMINAL_IN from other tools is not ours.
     if (frame.objectId == kTerminalOutObjectId) {
         emit terminalDataReceived(frame.payload);
     }
 }
 
 void BtpBackend::onLogFrameReceived(const traceview::BtpFrame& frame) {
-    // The LOG channel's object_id carries severity (traceview::LogSeverity),
-    // not a topic id -- see logfilereader.cpp's identical reading of a
-    // .blog file's own header.object_id.
+    // LOG's object_id is the severity (traceview::LogSeverity).
     emit logReceived(frame.timestampUs, frame.sourceId, frame.bootId, frame.sequence,
                      static_cast<quint8>(frame.objectId), QString::fromUtf8(frame.payload));
 }

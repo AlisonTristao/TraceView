@@ -4,12 +4,8 @@
 
 namespace traceview {
 
-// Per-topic metrics for one (sourceId, topicId) a Backend is tracking.
-// A topic is identified by the (sourceId, topicId) *pair*: topicId alone is
-// not globally unique when a single connection carries topics belonging to
-// several sources. Generic value type -- moved out of protocol/statusreport.h
-// so dashboard/backend code can use it without depending on
-// traceview_protocol (and, transitively, BTP).
+// Per-topic metrics. A topic is the (sourceId, topicId) pair: one connection
+// can carry several sources.
 struct StatusTopicRecord {
     quint32 sourceId = 0;
     quint16 topicId = 0;

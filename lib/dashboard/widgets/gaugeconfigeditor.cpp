@@ -137,14 +137,7 @@ GaugeConfigEditor::GaugeConfigEditor(QWidget* parent) : WidgetConfigEditor(paren
         updateIdentityDisplay();
         emitChanged();
     });
-    // Manual entry: only a plain hex/decimal id is accepted (the field also
-    // shows resolved names, which aren't meant to be typed back in). A
-    // hand-typed topic id is assumed to belong to the selected device's own
-    // identity -- see DeviceOption::selfSourceId -- since each robot is its
-    // own Device now and Source has no separate manual-entry path any more.
-    // Unparseable text (most commonly the resolved name still sitting there,
-    // untouched) is ignored and the display simply reverts to the last valid
-    // binding.
+    // As in ChartConfigEditor: a typed id is of the device's own source.
     connect(m_topicIdEdit->lineEdit(), &QLineEdit::editingFinished, this, [this]() {
         bool ok = false;
         const qulonglong typed = m_topicIdEdit->currentText().trimmed().toULongLong(&ok, 0);
@@ -307,11 +300,7 @@ void GaugeConfigEditor::addSeriesRow(const QJsonObject& series) {
 
     auto* colorButton = new QPushButton();
     colorButton->setFixedWidth(40);
-    // No "color" key means this is a brand-new row (Add ring button, or an
-    // old save predating this field) -- default it to the theme's series
-    // palette instead of a hardcoded blue so a new ring's color already
-    // fits the active theme and differs from the previous row. Existing rows
-    // with an explicit color are untouched.
+    // A new row (no "color") takes the next theme series colour.
     const QVector<QColor>& seriesPalette = ThemeManager::instance().currentTheme().series;
     const QColor fallback =
         seriesPalette.isEmpty() ? QColor("#3B82F6") : seriesPalette[row % seriesPalette.size()];

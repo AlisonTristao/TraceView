@@ -8,13 +8,9 @@ namespace traceview {
 
 class DockablePanelHeader;
 
-// Shared base for LayersPanel/PropertiesPanel: owns the header (drag handle,
-// see DockablePanelHeader) that both panels used to duplicate byte-for-byte.
-// A subclass just adds its real content to bodyLayout() and reports how
-// thick it wants to be when docked (see preferredThickness()) -- everything
-// about *where* the panel actually sits (edge, floating, drag handling,
-// visibility) lives in PanelDockController/MainWindow instead, which this
-// class knows nothing about.
+// Base of the dockable panels: owns the header (DockablePanelHeader). A
+// subclass fills bodyLayout() and gives preferredThickness(); where it sits
+// is PanelDockController's business.
 class DockablePanel : public QWidget {
     Q_OBJECT
 

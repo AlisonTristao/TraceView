@@ -13,21 +13,10 @@ class DummyBarChartWidget;
 class DummyGaugeWidget;
 class SerialMonitorWidget;
 
-// Debug-only window (the menu bar's "Debug" action, mainwindow.cpp) that
-// plots synthetic data through the exact same DashboardCell + chart-widget
-// stack the real dashboard grid uses -- header controls, gear menu
-// (pause/clear/last-value row/grid-point markers/hover crosshair), all of
-// it -- so chart rendering/interaction can be eyeballed without a serial
-// device or a saved project. One instance of every WidgetRegistry type
-// (widgetregistry.cpp) is present -- the three dummy charts plus a serial
-// monitor, the three control widgets (push button/toggle/slider) and the two
-// audio widgets on a synthetic stream (the chat is left out for now, to give
-// them room) -- so a font change (FontManager, include/traceview/
-// fontmanager.h) or theme change can be eyeballed across every widget kind at
-// once instead of one at a time. Non-modal (shown via show(), not exec()) so
-// its synthetic feed keeps ticking while the rest of the app stays usable.
-// See tools/chart_preview for the older, bare (no DashboardCell chrome)
-// version of this same idea.
+// Developer-only window (Debug menu): one of each widget type (the chat
+// left out) in real DashboardCells, fed synthetic data, to check rendering,
+// fonts and themes without a device or project. Non-modal, so the feed
+// keeps ticking.
 class DebugChartsWindow : public QDialog {
     Q_OBJECT
 
@@ -39,13 +28,8 @@ private:
     // Feeds the audio widgets a synthetic stream, paced by m_audioClock.
     void tickAudio();
     void updateFpsTitle();
-    // Wired to the stress-mode toggle button (see constructor) -- swaps the
-    // synthetic-data tick timer between its normal 50ms pace and firing as
-    // fast as the event loop allows, so the throttle already built into
-    // ChartWidgetBase::scheduleRepaint() (chartwidgets.cpp, ~30Hz/widget)
-    // becomes the only thing still limiting the repaint rate. Purely visual
-    // -- lets you eyeball the charts genuinely maxed out, even though the
-    // update rate itself is too fast to follow by eye once enabled.
+    // Feeds data as fast as the event loop allows instead of every 50 ms,
+    // so only the charts' own repaint throttle limits them.
     void setStressMode(bool enabled);
 
     qint64 m_tick = 0;

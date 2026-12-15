@@ -5,7 +5,7 @@ area for `DevicesGrid`
 ([lib/devices/devicesgrid.h](../lib/devices/devicesgrid.h)) instead of the
 dashboard canvas (`DashboardGrid`) — `MainWindow` holds both inside a
 `QStackedWidget` and switches which one is current on tab change
-(`MainWindow::onRibbonTabChanged`, `lib/core/mainwindow.cpp`). The
+(`MainWindow::onRibbonTabChanged`, `lib/core/mainwindow_ribbon.cpp`). The
 layers/properties panels stay hidden here exactly as they already do on the
 Dashboard tab while its "enable editing" lock is off
 (`updatePanelVisibility()` gates them on `editingActive()`, which is only

@@ -8,19 +8,14 @@
 
 namespace traceview {
 
-// Where learned manifests live between sessions -- the storage half of BTP
-// 2.48.0's manifest cache (btp::NodeConfig::manifest_load()/store()/evict(),
-// docs/library.md 16.4). btp::Node decides WHEN to read and write; this
-// decides WHERE: one file per source under directory(), holding the raw
-// MANIFEST_DATA payload exactly as it came off the wire (the wire format is
-// the serialisation -- the Node validates whatever comes back before
-// trusting it, so a corrupt or foreign file is evicted, never applied).
+// Storage for BTP's manifest cache (btp::NodeConfig::manifest_load()/store()/
+// evict(), BTP docs/library.md 16.4): btp::Node decides when, this decides
+// where. One file per source_id under directory(), holding the raw
+// MANIFEST_DATA payload; the Node validates it before use, so a corrupt file
+// is evicted, never applied.
 //
-// Keyed by source_id, shared by every BtpBackend in the process: the same
-// robot reached over serial, a hub or TCP/BLE finds the same entry. That
-// shared index is also what "same device over several links" builds on.
-//
-// GUI-thread only, like every BtpBackend.
+// Shared by every BtpBackend in the process, so the same robot over serial,
+// hub or TCP/BLE finds the same entry. GUI thread only.
 class ManifestStore {
 public:
     static ManifestStore& instance();
@@ -34,8 +29,7 @@ public:
     QString directory() const;
     void setDirectory(const QString& directory);
 
-    // Off: the Node sees no cache at all (NodeConfig::has_manifest_cache()
-    // false) and asks for the whole manifest every session, as before 2.48.
+    // Off: the Node sees no cache and asks for the whole manifest every session.
     bool enabled() const {
         return m_enabled;
     }

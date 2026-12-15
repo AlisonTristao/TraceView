@@ -17,7 +17,7 @@ namespace traceview {
 
 namespace {
 // Same spacing scale as DashboardGrid::gutter() (see kGutterFraction/
-// kMinGutter/kMaxGutter in dashboard/dashboardgrid.cpp), kept as a separate
+// kMinGutter/kMaxGutter in dashboard/dashboardgrid_p.h), kept as a separate
 // copy since this widget doesn't depend on the dashboard library.
 constexpr double kGutterFraction = 0.01;
 constexpr int kMinGutter = 8;
@@ -60,13 +60,8 @@ void DevicesGrid::removeDevice(const QString& id) {
         return;
     }
 
-    // Deleting a hub that other devices ride is refused, and deliberately not
-    // turned into a cascade. A cascade would be one undo step that silently
-    // destroys several devices along with their charts' bindings -- and the
-    // person clicking delete on the dongle is usually not asking to lose the
-    // robots configured behind it. Refusing says what depends on it and lets
-    // them decide; deleting the children first is one extra click and is
-    // unambiguous.
+    // Refuse to delete a hub other devices ride, rather than cascade and
+    // silently lose its robots and their bindings.
     const QStringList children = childDeviceIds(id);
     if (!children.isEmpty()) {
         QStringList names;
@@ -293,10 +288,7 @@ void DevicesGrid::relayout() {
     const int cardH = kDeviceCardSize.height();
     const int pitchW = cardW + g;
     const int pitchH = cardH + g;
-    // Each row: a leading margin `g`, then N cards each taking cardW plus a
-    // trailing gutter `g` (the last card's trailing gutter doubles as the
-    // right margin, same "outer margin == gutter" convention as
-    // DashboardGrid::usableRect()/itemRect()).
+    // Margin `g`, then cards of cardW each followed by a gutter `g`.
     const int available = qMax(0, width() - g);
     const int itemsPerRow = qMax(1, available / pitchW);
 
@@ -334,15 +326,8 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
         connect(&dialog, &DeviceConfigDialog::refreshUsbDevicesRequested, &dialog,
                 [this, &dialog]() { dialog.setAvailableUsbDevices(m_usbDeviceListProvider()); });
     }
-    // Which devices this one could ride. Computed here rather than injected
-    // like the port and USB lists, because unlike those two it is not a
-    // question about the machine -- it is entirely answerable from the device
-    // list this grid already owns.
-    //
-    // A hub channel is excluded from being a parent: a robot reached through
-    // a dongle is an endpoint, not a hub, and nothing in this design nests
-    // one channel inside another. Excluding them also makes a cycle
-    // unrepresentable rather than something to detect afterwards.
+    // Possible hub parents: every device but this one and hub channels (no
+    // nesting, so no cycles).
     {
         QVector<QPair<QString, QString>> parents;
         for (const Device& candidate : m_devices) {
@@ -361,14 +346,8 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
     if (m_topicCatalogProvider) {
         dialog.setCatalogTopics(m_topicCatalogProvider(m_devices[idx].id));
     }
-    // Live "Robot source_id" picker: an initial pull right away, then
-    // re-polled on a timer for as long as the dialog stays open. Unlike the
-    // port/USB lists above (a one-shot OS query, refreshed only on a button
-    // click) new peers or a status flip (online, last_seen) arrive
-    // continuously over telemetry -- and "Through device" can itself change
-    // while the dialog is open, so polling also picks that up within a
-    // second rather than needing a dedicated change signal. Parented to
-    // `dialog` so it's torn down with it automatically.
+    // Hub peers: polled while the dialog is open (they arrive over
+    // telemetry, and the chosen hub may change).
     if (m_hubPeerListProvider) {
         dialog.setAvailableHubPeers(m_hubPeerListProvider(dialog.currentParentDeviceId()));
         auto* hubPeerTimer = new QTimer(&dialog);
@@ -378,10 +357,7 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
         });
         hubPeerTimer->start();
     }
-    // BLE scan results, same polling shape as the hub-peer timer just above
-    // and for the same reason: they arrive continuously for as long as a
-    // scan runs, not once up front. The toggle itself (start/stop) is a
-    // direct call, not polled.
+    // BLE scan results, polled the same way.
     if (m_bleScanToggleHandler) {
         connect(&dialog, &DeviceConfigDialog::scanBleRequested, &dialog,
                 [this](bool start) { m_bleScanToggleHandler(start); });
@@ -397,18 +373,11 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
         });
         bleScanTimer->start();
     }
-    // Connect button: applies the dialog's current fields (same as OK) but
-    // leaves the dialog open. The actual (re)connect happens asynchronously
-    // over in MainWindow (listening to deviceUpdated), so its result is
-    // pushed back into the still-open dialog by the deviceUpdated listener
-    // right below, rather than read back here.
+    // Connect: apply as on OK, dialog stays open; the result comes back
+    // through the listeners below.
     connect(&dialog, &DeviceConfigDialog::applyRequested, &dialog,
             [this, &dialog]() { updateDevice(dialog.result()); });
-    // Mirrors this device's live state into the still-open dialog as it
-    // changes -- connection status and (once a handshake completes) its
-    // reported BTP version/ID and catalog -- so clicking Connect above
-    // shows its result in place instead of requiring OK-then-reopen to see
-    // it.
+    // Mirrors live state into the open dialog.
     const auto mirrorIntoDialog = [this, &dialog, deviceId](const Device& device) {
         if (device.id != deviceId) {
             return;
@@ -422,10 +391,7 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
     };
     connect(this, &DevicesGrid::deviceUpdated, &dialog, mirrorIntoDialog);
     connect(this, &DevicesGrid::deviceLiveStateChanged, &dialog, mirrorIntoDialog);
-    // source_info arrives asynchronously after the handshake (its MANIFEST_DATA
-    // comes over the wire later), and setDeviceReportedInfo() deliberately does
-    // not emit deviceUpdated -- so this dedicated signal is what refreshes an
-    // open dialog in place, mirroring deviceCatalogChanged below.
+    // source_info arrives later and does not emit deviceUpdated.
     connect(this, &DevicesGrid::deviceReportedInfoChanged, &dialog,
             [this, &dialog, deviceId](const QString& id) {
                 if (id != deviceId) {
@@ -436,11 +402,8 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
                     dialog.setReportedInfo(m_devices[idx].reportedInfo);
                 }
             });
-    // MANIFEST_DATA arrives after the handshake that fires deviceUpdated
-    // above, so that listener alone typically catches the catalog still
-    // empty (see notifyCatalogChanged()'s doc comment). This is the actual
-    // "catalog just arrived" signal, wired separately so it doesn't also
-    // re-trigger MainWindow::onDeviceUpdated the way deviceUpdated does.
+    // The catalog arrives after the handshake; a separate signal so
+    // MainWindow::onDeviceUpdated is not re-triggered.
     connect(this, &DevicesGrid::deviceCatalogChanged, &dialog,
             [this, &dialog, deviceId](const QString& id) {
                 if (id != deviceId || !m_topicCatalogProvider) {
@@ -451,10 +414,7 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
     emit configDialogActiveChanged(deviceId, true);
     const int dialogResult = DialogPresenter::exec(dialog, DialogPresenter::Style::Page);
     emit configDialogActiveChanged(deviceId, false);
-    // Closing the dialog (however it closed) must not leave a scan running
-    // with nothing left able to stop it -- stopping an already-stopped scan
-    // is a no-op (BleDiscoveryService::stop()), so this is unconditional
-    // rather than tracking whether one was actually left on.
+    // Never leave a scan running; stop() is a no-op when stopped.
     if (m_bleScanToggleHandler) {
         m_bleScanToggleHandler(false);
     }
@@ -497,10 +457,7 @@ QJsonObject DevicesGrid::toJson() const {
 }
 
 void DevicesGrid::fromJson(const QJsonObject& object) {
-    // Bulk load, not a user edit -- goes straight through the apply*()
-    // mutators (same reasoning as DashboardGrid::fromJson()) so loading a
-    // project doesn't fill undoStack() with N add/remove steps that would
-    // then need clearing right after.
+    // Bulk load through apply*(), bypassing the undo stack.
     while (!m_devices.isEmpty()) {
         applyRemoveDeviceById(m_devices.first().id);
     }

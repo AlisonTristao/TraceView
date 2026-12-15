@@ -10,9 +10,8 @@
 namespace traceview {
 
 QBluetoothUuid BleDiscoveryService::btpServiceUuid() {
-    // BTP/docs/fragmentation-and-transports.md section 8 (TAREFAS_TCP_BLE_
-    // ANDROID.txt T04's note): the one service UUID every BTP-capable
-    // peripheral advertises.
+    // BTP docs/fragmentation-and-transports.md section 8: the service UUID
+    // every BTP peripheral advertises.
     return QBluetoothUuid(QStringLiteral("547a1aae-676e-4b68-8e20-bace26cd0726"));
 }
 
@@ -53,10 +52,7 @@ void BleDiscoveryService::start() {
 
 void BleDiscoveryService::startAgent() {
     m_agent = new QBluetoothDeviceDiscoveryAgent(this);
-    // The ESP32-S3's BTP peripheral is BLE-only (no Bluetooth classic/SPP --
-    // TAREFAS_TCP_BLE_ANDROID.txt rule for all tasks). Restricting the
-    // method avoids a classic-device inquiry that would just add latency and
-    // irrelevant results on backends that support both.
+    // BTP peripherals are BLE-only: skip the classic inquiry.
     connect(m_agent, &QBluetoothDeviceDiscoveryAgent::deviceDiscovered, this,
             &BleDiscoveryService::onDeviceDiscovered);
     connect(m_agent, &QBluetoothDeviceDiscoveryAgent::finished, this,

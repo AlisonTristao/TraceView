@@ -14,11 +14,8 @@ namespace traceview {
 // just being rescaled for the others.
 enum class DashboardBreakpoint { Small, Medium, Large };
 
-// Number of DashboardBreakpoint members -- drives the size of every
-// per-breakpoint array (DashboardItem::geometries, DashboardGrid::
-// m_canvasHeightMultiplier) so adding a size only means adding it to the
-// enum plus kBreakpointNames in dashboarditem.cpp, not hunting down every
-// place a 4th slot would need to be added by hand.
+// Sizes every per-breakpoint array. A new size: the enum plus
+// kBreakpointNames in dashboarditem.cpp.
 constexpr int kDashboardBreakpointCount = 3;
 
 // Converts DashboardBreakpoint to/from its persisted JSON string ("small"/
@@ -28,11 +25,8 @@ constexpr int kDashboardBreakpointCount = 3;
 QString breakpointToString(DashboardBreakpoint breakpoint);
 DashboardBreakpoint breakpointFromString(const QString& value);
 
-// True for the two breakpoints that get a device-frame preview and
-// growable canvas height (Small/Medium) -- false for Large, whose canvas
-// just matches the viewport like a notebook window being resized normally.
-// Centralizes what used to be scattered `!= DashboardBreakpoint::Large`/
-// `== DashboardBreakpoint::Large` comparisons in dashboardgrid.cpp.
+// Small/Medium: device-frame preview and growable canvas. Large just
+// matches the viewport.
 constexpr bool isPreviewBreakpoint(DashboardBreakpoint bp) {
     return bp != DashboardBreakpoint::Large;
 }

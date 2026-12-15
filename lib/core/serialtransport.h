@@ -7,14 +7,9 @@
 
 namespace traceview {
 
-// Terminator appended to outbound control-widget commands (docs/PROTOCOL.md
-// "Outbound: control commands") -- a single global setting tied to the port
-// connection (Run ribbon tab), not per-widget. Does not apply to
-// SerialTerminalWidget's raw per-keystroke passthrough, which stays
-// unterminated. Unrelated to the BTP framing added in topico 14 (see
-// protocol/btpsession.h): this is purely a transport-level convenience for
-// the still-raw-text control-widget outbound path (COMMAND-channel
-// migration is future work, see docs/PROTOCOL.md).
+// Terminator appended to control-widget commands sent into a dongle's
+// console (Device::lineTerminator stores the ordinal). Never applied to
+// the terminal's per-keystroke passthrough.
 enum class LineTerminator { None, Lf, Cr, CrLf };
 
 // Byte sequence for `terminator` -- empty for None.
@@ -62,9 +57,8 @@ public:
     // byte is exchanged. False when the port's ids are unknown.
     virtual bool isDonglePort(const QString& portName) const = 0;
 
-    // The terminator writeCommand() appends -- a global, port-level setting
-    // (Run ribbon tab), not per-widget (docs/PROTOCOL.md "Outbound: control
-    // commands"). Defaults to Lf, matching the inbound frame terminator.
+    // The terminator appended to control commands sent into the console
+    // (set from Device::lineTerminator). Defaults to Lf.
     LineTerminator lineTerminator() const {
         return m_lineTerminator;
     }

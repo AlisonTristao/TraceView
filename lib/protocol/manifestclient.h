@@ -21,25 +21,18 @@ class TelemetryCatalog;
 struct TelemetryTopicSchema;
 
 // Turns MANIFEST_DATA into the TelemetryCatalog everything downstream decodes
-// against (BTP/docs/commands.md section 3).
+// against (BTP docs/commands.md section 3).
 //
-// Since BTP 2.48.0 the wire half is btp::Node's: requests go out through
-// Node::request_manifest[_cached]() -- sealed or not, and under which
-// identity, is the Node's NodeConfig (BtpBackend) deciding, the same as every
-// other send -- and every MANIFEST_DATA SUCCESS comes back through
-// Node::on_manifest(), which this class installs itself as. That is also
-// where the manifest cache lives (NodeConfig::manifest_load()/store(), backed
-// by ManifestStore): a source asked for with requestCatalogFor() carries the
-// cached revision, and a NOT_MODIFIED answer arrives here already paired with
-// the cached topics.
+// The wire half is btp::Node's: requests go through
+// Node::request_manifest[_cached]() and every SUCCESS comes back through
+// Node::on_manifest(), which this class implements. The Node also runs the
+// manifest cache (backed by ManifestStore), so a NOT_MODIFIED arrives here
+// already paired with the cached topics.
 //
-// What stays here is TraceView's side: parsing topic/field records into
-// TelemetryTopicSchema, the per-source revision/boot bookkeeping, the
-// unknown-schema re-request cooldown, and the Qt signals.
-//
-// Every MANIFEST_DATA is a complete, self-contained descriptor of exactly one
-// source (commands.md section 3) -- applied the moment it arrives; there is
-// no need to buffer an enumeration until CATALOG_COMPLETE.
+// This class parses topic/field records into TelemetryTopicSchema, tracks
+// each source's revision and boot, rate-limits unknown-schema re-requests and
+// emits the Qt signals. Each MANIFEST_DATA describes one whole source and is
+// applied as it arrives.
 class ManifestClient : public QObject {
     Q_OBJECT
 
@@ -50,54 +43,41 @@ public:
     ~ManifestClient() override;
 
 public slots:
-    // Console session (serial/USB to a dongle): a fresh target=0 enumeration,
-    // only when the dongle's own catalog revision (HELLO_RESULT's
-    // config_revision) differs from what this process last saw -- on a
-    // reconnect to the same, unchanged catalog, the TelemetryCatalog contents
-    // still in memory are trusted as-is.
+    // Console session (serial/USB to a dongle): enumerate (target 0) only
+    // when HELLO_RESULT's config_revision differs from the last one seen.
     void onSessionEstablished(quint32 peerConfigRevision);
 
-    // Asks ONE source for its catalog, with the cached revision when there is
-    // one (so an unchanged source answers a ~60-byte NOT_MODIFIED). A hub
-    // answers an enumeration with every device it has heard of, while a robot
-    // only ever has its own catalog to give and a child device only ever wants
-    // that one. Zero (the enumeration wildcard) is refused.
+    // Asks one source for its catalog, with the cached revision if any (an
+    // unchanged source answers a ~60-byte NOT_MODIFIED). Zero, the
+    // enumeration wildcard, is refused.
     void requestCatalogFor(quint32 sourceId);
 
     // A full target=0 enumeration, unconditionally. Never uses the cache --
     // known_config_revision names one source's revision.
     void requestFullCatalog();
 
-    // Wired to TelemetryFieldRouter::unknownSchema: a sample whose (source,
-    // topic, schema_version) is not in the catalog triggers a targeted
-    // re-request for just that source, rate-limited per source so a steady
-    // sample stream cannot flood the link while a reply is in flight.
+    // From TelemetryFieldRouter::unknownSchema: re-requests that source's
+    // manifest, rate-limited per source.
     void onUnknownSchema(quint32 sourceId, quint16 topicId, quint16 schemaVersion);
 
 public:
-    // BtpBackend forwards NodeRx::ManifestRejected here: clears that target's
-    // cooldown so a legitimate later retry (once the source actually shows
-    // up) is not blocked by an attempt that answered nothing.
+    // NodeRx::ManifestRejected: clears that target's cooldown so a later
+    // retry is not blocked.
     void onManifestRejected(const btp::NodeManifestOutcome& outcome);
 
-    // Registers whatever ManifestStore holds for `sourceId` -- topic schemas
-    // only, no boot_id (that is per boot, and only a live answer carries it,
-    // so a SUBSCRIBE still waits for one). Lets a device's topics show up in
-    // the widget editors before it ever connects. No-op with the cache off or
-    // nothing stored. Returns whether anything was registered.
+    // Registers the cached schemas for `sourceId` (no boot_id, so SUBSCRIBE
+    // still waits for a live answer), so the widget editors list its topics
+    // before it connects. Returns whether anything was registered.
     bool primeFromCache(quint32 sourceId);
 
-    // ManifestStore's copy of `sourceId`, parsed but registered nowhere --
-    // what that source described on its last connection, for UI shown while
-    // it is offline. False with the cache off, nothing stored, or an entry
-    // that is not a complete manifest of that source.
+    // The cached manifest of `sourceId`, parsed but not registered, for UI
+    // shown while it is offline. False when there is no usable entry.
     static bool readCached(quint32 sourceId, QVector<TelemetryTopicSchema>* topics,
                            QVector<DeviceInfoRecord>* info);
 
-    // The cached source whose source_info "name" is `name` (case-insensitive,
-    // trimmed), or 0 when none -- or more than one -- is. How a device reached
-    // directly (whose source_id only its own HELLO_RESULT gives) finds its
-    // cache entry while disconnected.
+    // The cached source whose source_info "name" is `name` (case-insensitive),
+    // or 0 if none or several match. How an offline direct device finds its
+    // cache entry before HELLO_RESULT gives its source_id.
     static quint32 cachedSourceNamed(const QString& name);
 
     // One delivered manifest, exactly as Node::on_manifest() hands it over.
@@ -105,15 +85,12 @@ public:
     void applyManifest(const btp::NodeManifest& manifest);
 
 signals:
-    // After a SUCCESS MANIFEST_DATA was applied: topic schemas added/replaced
-    // and/or that source's current boot_id recorded (NOT_MODIFIED too, since
-    // the boot can change without the catalog changing). SubscriptionManager
-    // listens for this to send any SUBSCRIBE held back for lack of a boot.
+    // A SUCCESS was applied (schemas and/or boot_id, NOT_MODIFIED included).
+    // SubscriptionManager then sends SUBSCRIBEs held back for lack of a boot.
     void catalogUpdated();
 
-    // Every applied SUCCESS (full or NOT_MODIFIED) for a specific source. A hub
-    // child has no HELLO_RESULT, so this is the only place its card's
-    // "reported by device" identity can come from.
+    // Every applied SUCCESS for one source. A hub child has no HELLO_RESULT,
+    // so its card's reported identity comes from here.
     void sourceDescribed(quint32 sourceId, quint32 bootId, quint32 configRevision);
 
     // The source_info block (commands.md 3.12) of a SUCCESS for `sourceId`,

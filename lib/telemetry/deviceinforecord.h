@@ -6,18 +6,9 @@
 
 namespace traceview {
 
-// One entry of a device's MANIFEST_DATA source_info block (BTP's
-// docs/commands.md section 3.12): three textual fields the device published
-// about itself -- firmware version, chip, running partition, a configured
-// name or description. `key` is a stable machine identifier ("fw_version"),
-// `label` a human name for display ("Firmware", possibly empty -- fall back
-// to `key`), `value` the datum as text.
-//
-// Generic value type in traceview_telemetry, same reasoning as
-// CatalogTopicInfo: the Devices panel shows it without depending on
-// traceview_protocol, and a from-scratch Backend can report it too. It is
-// display-only and live session state -- never persisted (see
-// Device::reportedInfo).
+// One source_info entry (BTP commands.md 3.12): `key` stable ("fw_version"),
+// `label` for display (may be empty: use `key`), `value` as text. Live
+// session state, never persisted.
 struct DeviceInfoRecord {
     QString key;
     QString label;

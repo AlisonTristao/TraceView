@@ -4,11 +4,8 @@
 
 namespace traceview {
 
-// Mirrors bally_OS's lib/Logger/LogTypes.h `logType` enum -- the LOG
-// channel's object_id carries this severity, but unlike Telemetry there is
-// no BTP manifest/schema for it (see TelemetryCatalog/ManifestClient), so
-// this is a small, hand-kept copy rather than anything discovered on the
-// wire.
+// Severity carried in a LOG frame's object_id. Hand-kept copy of bally_OS's
+// lib/Logger/LogTypes.h `logType`: LOG has no manifest to discover it from.
 enum class LogSeverity : quint8 {
     None = 0,
     Info = 1,

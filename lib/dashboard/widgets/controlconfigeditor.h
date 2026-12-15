@@ -13,16 +13,10 @@ class QSpinBox;
 
 namespace traceview {
 
-// Settings for PushButtonWidget (see widgets/controlwidgets.h): the label
-// and color style shown on the button, plus the event/command shape a real
-// data-source binding will eventually consume — Mode picks whether a click
-// fires a press command only ("Pulse") or press-then-release commands
-// ("Momentary"); Repeat re-fires the press command on an interval while
-// held; Long Press adds a separate command that only fires once the button
-// has been held past a threshold. Debounce and Confirm apply to every
-// trigger regardless of mode. Like ChartConfigEditor, this only captures
-// the shape — nothing consumes these commands yet, wiring them to a live
-// output is later work.
+// Settings for PushButtonWidget: label and colour, and its commands. Mode
+// "Pulse" fires the press command, "Momentary" press then release; Repeat
+// re-fires while held; Long Press adds a command after a hold threshold.
+// Debounce and Confirm apply to every trigger.
 class PushButtonConfigEditor : public WidgetConfigEditor {
     Q_OBJECT
 

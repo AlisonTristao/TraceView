@@ -184,9 +184,8 @@ void TestSubscriptionManager::closingOneOfSeveralConsumersSendsNothing() {
     h.grantSubscribe(h.lastSent(), /*subscriptionId=*/21, /*effectiveRateMillihz=*/10000);
     QCOMPARE(h.sent.size(), 1);
 
-    // CRITERIO DE ACEITE, contrapositive: closing a chart while another one
-    // still reads the topic must not reduce traffic -- and must not touch the
-    // wire at all, since the rate is unchanged.
+    // Closing one of two charts on a topic sends nothing: the rate is
+    // unchanged.
     h.manager.removeSubscriber(second);
     QCOMPARE(h.sent.size(), 1);
     QCOMPARE(h.manager.subscriptions().size(), 1);

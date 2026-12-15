@@ -7,19 +7,14 @@
 
 namespace traceview {
 
-// Everything below is pure data/logic -- no QWidget -- mirroring the split
-// chartdata.h uses for the chart/gauge widgets (BACKEND_TODO.txt Task 7/8).
-// It mirrors the JSON shape PushButtonConfigEditor/ToggleSwitchConfigEditor/
-// SliderConfigEditor already define (widgets/controlconfigeditor.cpp) and the
-// outbound wire format closed in docs/PROTOCOL.md ("Outbound: control
-// commands").
+// Pure control config logic (as chartdata.h is for charts): the JSON of the
+// control config editors and the outbound command format (docs/PROTOCOL.md
+// "Outbound: control commands").
 
 enum class PushButtonMode { Momentary, Pulse };
 
 struct PushButtonCommandConfig {
-    // Shown as the button's own text (there's no room for a separate title
-    // on a control this small) -- PushButtonWidget falls back to a generic
-    // default when this is empty, same as before this field was wired up.
+    // The button's text; empty uses a generic default.
     QString label;
     // The button's color: "default" (accent), "success", "warning" or
     // "danger" -- see controlToneFromId() (controlstyle.h).

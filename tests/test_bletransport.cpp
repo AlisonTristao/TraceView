@@ -6,11 +6,8 @@
 using traceview::BleDiscoveryService;
 using traceview::BleTransport;
 
-// T27/T28-T30: what's testable without real BLE hardware or a peripheral
-// simulator, mirroring test_tcptransport.cpp's own "can't reach real
-// hardware in CI" coverage -- construction, own-input validation and clean
-// teardown. A real scan or GATT round trip needs either T36's simulated
-// layer or T37's real hardware, neither of which this suite has access to.
+// What is testable without BLE hardware: construction, input validation and
+// clean teardown. A real scan or GATT round trip needs hardware.
 class TestBleTransport : public QObject {
     Q_OBJECT
 

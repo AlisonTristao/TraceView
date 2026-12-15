@@ -8,21 +8,10 @@
 
 namespace traceview {
 
-// App-wide capture buffer for the BTP traffic monitor. MainWindow owns one
-// instance and feeds it from every device connection's BtpBackend
-// (frameObserved / frameDecodeFailed), tagging each entry with that device.
-// BtpMonitorTab reads it and renders the table.
-//
-// A bounded ring (kCapacity, oldest dropped first): high-rate TELEMETRY can
-// fill this quickly and the monitor is a live inspector, not a session
-// recorder -- Export writes the current buffer out on demand. `seq` numbers
-// keep climbing across evictions so a row's identity is stable even after the
-// entry behind it scrolls out.
-//
-// Nothing here filters: TELEMETRY frames are captured like any other and
-// BtpMonitorTab hides them with a view toggle. "Paused" is also a view-level
-// concept (the tab stops appending rows); the buffer keeps filling so
-// unpausing shows what was missed.
+// App-wide capture for the BTP traffic monitor, fed by MainWindow from every
+// BtpBackend and tagged by device. A bounded ring (kCapacity); `seq` keeps
+// climbing across evictions as a stable row identity. No filtering here:
+// hiding TELEMETRY and pausing are view-level (BtpMonitorTab).
 class FrameLog : public QObject {
     Q_OBJECT
 

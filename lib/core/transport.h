@@ -6,20 +6,11 @@
 
 namespace traceview {
 
-// Common shape SerialManager and UsbHidManager both implement: bytes in,
-// bytes out, connection-state/error signals -- what DeviceConnection wires
-// generically to a device's Backend (feedBytes/bytesToWrite), regardless of
-// which concrete transport backs a given device. Introduced alongside
-// UsbHidManager (the second real transport, see CONTRIBUTING.md's "no
-// premature abstraction" -- this is the second case, not a speculative one).
-//
-// open() is deliberately NOT part of this interface: SerialManager's target
-// is a COM port name plus a baud rate, UsbHidManager's is a HID device path
-// with no baud concept at all -- different enough that forcing one signature
-// here would just be a stringly-typed muddle. DeviceConnection knows which
-// concrete type it built (see Device::transportType) and calls the specific
-// open() directly; this interface only covers what every transport shares
-// once a connection exists.
+// What every transport shares once open: bytes in, bytes out, connection
+// state and errors. DeviceConnection wires it to the device's Backend.
+// open() is not here: each transport's target differs (port and baud, HID
+// path, host and port, BLE address, hub parent), so DeviceConnection calls
+// the concrete one it built.
 class Transport : public QObject {
     Q_OBJECT
 
@@ -28,11 +19,7 @@ public:
 
     virtual void close() = 0;
     virtual bool isConnected() const = 0;
-    // Writes raw bytes to the transport. Returns false without effect if not
-    // currently open -- callers that can't guarantee an open connection
-    // should treat a false return as "went nowhere," not an error to surface
-    // (same contract SerialManager::write() already had before this
-    // interface existed).
+    // False, doing nothing, when not open: "went nowhere", not an error.
     virtual bool write(const QByteArray& data) = 0;
 
 signals:

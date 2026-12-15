@@ -65,9 +65,7 @@ void TestProtocolRouter::telemetryPreservesEmbeddedZeroBytesUntruncated() {
     connect(&router, &ProtocolRouter::telemetrySampleReceived, &router,
             [&](const TelemetrySample& sample) { received = sample; });
 
-    // CRITERIO DE ACEITE: "payload binario com zero nao e truncado". The
-    // body deliberately contains 0x00, 0x0A (LF) and 0x0D (CR), matching the
-    // Marco 2 requirement in PLANO_GERAL.txt.
+    // A binary body with 0x00, LF and CR is not truncated.
     QByteArray payload = QByteArray::fromHex("0100");  // schema_version = 1
     payload += QByteArray("\x00\x0A\x0D\xFF\x00\x01", 6);
     const BtpFrame frame = makeFrame(btp::MessageType::Telemetry, payload);

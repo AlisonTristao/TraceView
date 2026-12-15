@@ -53,7 +53,7 @@ namespace {
 // compact mode.
 constexpr int kCategoryCount = 7;
 // Same threshold as MainWindow's own kSmallBreakpointMaxViewportWidth
-// (mainwindow.cpp) -- this page has no access to that constant or to
+// (mainwindow_p.h) -- this page has no access to that constant or to
 // DashboardGrid's breakpoint machinery (it's a standalone widget, not part
 // of the Dashboard tab), so it re-derives "phone-narrow" from its own width
 // instead. Kept in sync deliberately: below this, the fixed-width category
@@ -531,6 +531,31 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
         tr("Claude desktop app (chat): add this to claude_desktop_config.json."), desktopEntry,
         tr("Paste it inside the file's \"mcpServers\" object (Claude desktop app: Settings > "
            "Developer > Edit Config), then restart the app."));
+
+    // A local TCP port, so desktop only like the MCP bridge above.
+    QGroupBox* scriptSection = addSection(connectionsPage, tr("Scripts"));
+    auto* scriptBridge = new QCheckBox(
+        tr("Let programs on this computer read telemetry and send commands"), scriptSection);
+    scriptBridge->setChecked(settings.scriptBridgeEnabled());
+    scriptBridge->setToolTip(
+        tr("Opens a TCP port on 127.0.0.1 only. A program connected to it (a controller in C, "
+           "MATLAB, Python) receives every sample of the topics it subscribes to and can send "
+           "commands to the devices, as a dashboard button would."));
+    addCheckBoxRow(formFor(scriptSection), scriptBridge);
+    connect(scriptBridge, &QCheckBox::toggled, &settings, &AppSettings::setScriptBridgeEnabled);
+    auto* scriptPort = new QSpinBox(scriptSection);
+    scriptPort->setRange(1024, 65535);
+    scriptPort->setValue(settings.scriptBridgePort());
+    formFor(scriptSection)->addRow(tr("Port"), scriptPort);
+    connect(scriptPort, qOverload<int>(&QSpinBox::valueChanged), &settings,
+            &AppSettings::setScriptBridgePort);
+    connect(&settings, &AppSettings::agentPreferencesChanged, scriptSection,
+            [scriptBridge, scriptPort, &settings] {
+                const QSignalBlocker blockBridge(scriptBridge);
+                const QSignalBlocker blockPort(scriptPort);
+                scriptBridge->setChecked(settings.scriptBridgeEnabled());
+                scriptPort->setValue(settings.scriptBridgePort());
+            });
 #endif
     qobject_cast<QVBoxLayout*>(connectionsPage->layout())->addStretch();
     addPage(connectionsPage);

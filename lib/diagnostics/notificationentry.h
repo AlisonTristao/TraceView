@@ -8,14 +8,8 @@
 
 namespace traceview {
 
-// One line of history for the status-bar messages MainWindow shows and then
-// lets scroll away. Recorded by NotificationLog (notificationlog.h) and
-// displayed by NotificationHistoryWindow (notificationhistorywindow.h).
-//
-// `source` is a free-text origin hint -- a device name for anything a
-// DeviceConnection's Backend emitted, empty for app-level messages
-// (workspace created, key conflict, ...). `timestamp` is wall-clock local
-// time, taken when the message was posted.
+// One notification. `source` is the device name, empty for app messages;
+// `timestamp` is local wall-clock time.
 struct NotificationEntry {
     QDateTime timestamp;
     QString text;

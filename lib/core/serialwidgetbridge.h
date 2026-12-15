@@ -15,42 +15,18 @@ class DeviceConnection;
 class RobotLogWidget;
 class SerialMonitorWidget;
 
-// Wires each control/serial-monitor widget's send/receive to whichever
-// device its own config currently targets (config()["deviceId"], see
-// dashboard/widgetconfigeditor.h's DeviceOption) -- resolved fresh via
-// `deviceConnectionFor` on every outbound send rather than a fixed
-// SerialManager/Backend pair (the pre-multi-device-refactor shape, see git
-// history), since a widget's target device can be changed at any time in
-// the properties panel.
+// Wires control, serial monitor and robot log widgets to the device in
+// their config ("deviceId"), resolved on every send.
 //
-// PushButtonWidget/ToggleSwitchWidget/SliderWidget's sendRequested() (a
-// fully-formed outbound command) goes through Backend::sendCommand() -- a
-// real COMMAND_REQUEST (see protocol/commandclient.h) for a robot reached
-// directly (its own serial port, TCP, BLE) or through a hub channel, a silent
-// no-op for USB HID. The one exception is a dongle's serial port, which is the
-// dongle's own console: there it goes into the terminal through
-// Backend::sendTerminalIn() with the port's line terminator appended --
-// exactly what typing it in the serial monitor does. (It used to be written
-// raw to the port, which a BTP session just discards.) A widget with no
-// device configured just goes nowhere.
+// Controls: sendRequested() goes through Backend::sendCommand() (a
+// COMMAND_REQUEST; a no-op on USB HID), except on a dongle's serial port,
+// its console, where it is typed into the terminal with the line terminator.
 //
-// SerialMonitorWidget is different: it has one terminal *tab* per device, so
-// its outbound signal is terminalInput(deviceId, bytes) -- the active tab's
-// keystrokes, routed to that device's Backend::sendTerminalIn(). Inbound is
-// one standing Backend::terminalDataReceived -> monitor->feedDevice(deviceId, ..)
-// connection per distinct bound device; rewireMonitorInbound() rebuilds that
-// set whenever the monitor's tab list changes (SerialMonitorWidget::tabsChanged,
-// and the subscription-refresh hook MainWindow already drives). MainWindow also
-// pushes device names through here for the tab labels.
-//
-// RobotLogWidget is inbound-only but otherwise the same tab-per-device shape
-// as SerialMonitorWidget (its own "tabs" config, RobotLogConfigEditor): one
-// standing Backend::logReceived -> widget->feedDevice(deviceId, ...)
-// connection per distinct bound device, rebuilt by rewireLogInbound()
-// whenever RobotLogWidget::tabsChanged() fires. refreshTerminalWiring()
-// below re-derives this alongside the monitors on every config edit despite
-// its name (same hook, no new one needed) -- an unrenamed name that still
-// means "everything with inbound wiring" here.
+// Serial monitor and robot log have one tab per device. The monitor's
+// terminalInput(deviceId, bytes) goes to that device's sendTerminalIn();
+// inbound, one terminalDataReceived/logReceived connection per bound
+// device, rebuilt by rewireMonitorInbound()/rewireLogInbound() when the
+// tabs change. refreshTerminalWiring() redoes all inbound wiring.
 class SerialWidgetBridge : public QObject {
     Q_OBJECT
 

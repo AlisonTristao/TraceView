@@ -53,42 +53,28 @@ QString otaAddressFor(const Device& device);
 // (ota/otaauth.h) over a nonce fetched right before them, so each upload or
 // reboot costs one extra GET.
 //
-// Requests are keyed by Device::id. A second checkStatus() for a device that
-// already has one outstanding is COALESCED into it -- it returns without
-// starting a second request, and the one already running reports for both.
-// Coalescing rather than aborting-and-restarting, because OtaTab polls every
-// second while a status request is allowed four (kStatusTimeoutMs): aborting
-// meant any device answering slower than the poll interval had every attempt
-// cancelled by the next tick and never resolved once.
+// Requests are keyed by Device::id. A checkStatus() while one is in flight
+// joins it instead of restarting it: OtaTab polls every second and a request
+// may take four (kStatusTimeoutMs).
 //
-// A *.local address is resolved through MdnsResolver (our own multicast
-// query, see its header for why) before QNetworkAccessManager sees it -- Qt
-// would otherwise hand it to the OS resolver, which is unreliable on Windows.
-// Resolved addresses are cached briefly (kMdnsCacheTtlMs).
+// *.local addresses go through MdnsResolver first, cached kMdnsCacheTtlMs.
 class OtaClient : public QObject {
     Q_OBJECT
 
 public:
     explicit OtaClient(QObject* parent = nullptr);
 
-    // GET http://<address>/status. Resolves to exactly one statusChecked()
-    // for this deviceId, including on a resolution/network error or timeout
-    // (reachable=false). A call made while this device already has a status
-    // request in flight is coalesced into it.
+    // GET /status. Ends in exactly one statusChecked(), errors included.
     void checkStatus(const QString& deviceId, const QString& address);
 
     // True while `deviceId` has a status request (or the mDNS resolution
     // that precedes one) outstanding.
     bool statusRequestInFlight(const QString& deviceId) const;
 
-    // Sends the application image at `filePath`: checks it is an ESP image
-    // that fits the partition, fetches a fresh nonce, and POSTs it signed
-    // with `keyE` (unused by a recovery that does not require auth) --
-    // compressed when that recovery accepts deflate, in which case
-    // uploadProgress counts compressed bytes. The signature is over the
-    // image itself either way. Emits
-    // uploadProgress as it goes and exactly one uploadFinished() at the end.
-    // On success the recovery restarts into the new application by itself.
+    // Checks the ESP image fits, fetches a nonce and POSTs it signed with
+    // `keyE` (deflated when accepted; progress then counts compressed bytes;
+    // the signature is over the image). One uploadFinished() at the end; on
+    // success the recovery boots the new application.
     void uploadFirmware(const QString& deviceId, const QString& address, const QByteArray& keyE,
                         const QString& filePath);
 
@@ -106,11 +92,9 @@ public:
     static constexpr unsigned char kImageMagic = 0xE9;
 
 signals:
-    // reachable is true only when the address answered as a TraceKit
-    // recovery; `status` is filled then. Otherwise errorMessage says why --
-    // "Host not found" (a name neither our mDNS query nor the OS resolved)
-    // versus "Connection refused" (the host is up but nothing listens: the
-    // application is running) versus a timeout. OtaTab shows it as a tooltip.
+    // reachable only when a TraceKit recovery answered. Otherwise
+    // errorMessage tells "Host not found", "Connection refused" (the
+    // application is running) or a timeout apart.
     void statusChecked(const QString& deviceId, bool reachable,
                        const traceview::RecoveryStatus& status, const QString& errorMessage);
 

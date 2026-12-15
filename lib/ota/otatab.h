@@ -23,21 +23,13 @@ namespace traceview {
 // TraceKit recovery answers, what application and recovery it has, and an
 // "Upload..." that sends a firmware image to it.
 //
-// The device does not need to be in the recovery already. When it is not but
-// TraceView is connected to it, Upload asks MainWindow to send `btp -recovery`
-// (recoveryRequested), waits for the recovery to answer (up to
-// kRecoveryWaitMs) and uploads then -- one click from "running the old app"
-// to "running the new one". The recovery restarts into the new application by
-// itself after a good upload; "To app" leaves it without uploading.
+// When the device is connected but not in recovery, Upload sends
+// `btp -recovery` (recoveryRequested), waits up to kRecoveryWaitMs, then
+// uploads. "To app" leaves the recovery without uploading.
 //
-// The address comes from otaAddressFor() (the device's own otaAddress, the
-// "ota_endpoint" it announced, or its TCP host). Uploads are signed with key
-// E, derived from the same password the device's BTP session uses
-// (Device::peerPassword); when that is empty, the tab asks for it once per
-// session and keeps it only in memory.
-//
-// Status is polled at 1 Hz and only while the tab is visible (setActive),
-// plus while an upload waits for its device to reach the recovery.
+// Address from otaAddressFor(). Signed with key E from Device::peerPassword,
+// asked once per session (memory only) when empty. Polls at 1 Hz while
+// visible or waiting.
 class OtaTab : public QWidget {
     Q_OBJECT
 

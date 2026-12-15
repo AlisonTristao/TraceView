@@ -5,23 +5,14 @@
 
 namespace traceview {
 
-// What is left of the serial console handshake. There is no ENTER/READY
-// exchange any more: every transport, serial included, opens with HELLO
-// straight away (BtpBackend::onTransportConnectionChanged()), and HELLO/
-// HELLO_RESULT itself is btp::Node::connect() in BtpBackend.
+// Watches the raw byte stream for the dongle's "BTP/1 CONSOLE\r\n" line,
+// which it prints in the clear when it drops a session back to console
+// (inactivity watchdog, SESSION_CLOSE, someone at the bench). HELLO itself is
+// btp::Node::connect() in BtpBackend; this class only watches between
+// onSessionEstablished() and onSessionLost().
 //
-// This class only watches for the dongle's own "BTP/1 CONSOLE\r\n" line --
-// printed in the clear whenever it drops back to console (its inactivity
-// watchdog, a SESSION_CLOSE, a bench human) -- and only once the CALLER says
-// the session is established (onSessionEstablished()): it does not know when
-// HELLO_RESULT succeeded, since it does not negotiate it.
-//
-// feedRawBytes() must see every byte off the wire, in parallel with
-// BtpSession::feedBytes() -- this class only cares about plain-text lines;
-// bytes that are actually COBS framing are harmless noise here
-// (fragmentation-and-transports.md 3.2: nothing before the first 0x00
-// delimiter is BTP, so BtpSession's own decoder already discards the
-// CONSOLE text on its side).
+// feedRawBytes() sees every byte off the wire, in parallel with
+// BtpSession::feedBytes(). COBS bytes are harmless noise here.
 class BtpHandshake : public QObject {
     Q_OBJECT
 
@@ -29,38 +20,22 @@ public:
     explicit BtpHandshake(QObject* parent = nullptr);
 
 public slots:
-    // Feeds raw bytes exactly as they arrived off the wire (same contract as
-    // BtpSession::feedBytes()).
     void feedRawBytes(const QByteArray& data);
 
-    // The caller's own HELLO/HELLO_RESULT exchange (driven by btp::Node::
-    // connect(), outside this class) succeeded -- start watching for the
-    // dongle's "BTP/1 CONSOLE" line, the only thing left this class can
-    // notice about the session ending underneath it.
+    // HELLO_RESULT succeeded: start watching for the CONSOLE line.
     void onSessionEstablished();
 
-    // The session ended some other way (transport closed, a fresh HELLO about
-    // to go out) -- stop watching for CONSOLE. Idempotent; safe to call even
-    // if onSessionEstablished() was never reached.
+    // Stop watching. Idempotent.
     void onSessionLost();
 
 signals:
-    // The dongle's own "BTP/1 CONSOLE\r\n" line arrived while
-    // onSessionEstablished() was in effect -- proof the session (HELLO
-    // included) that this class knows nothing about the details of just
-    // ended on the dongle's own initiative or in answer to our own
-    // SESSION_CLOSE; the caller (BtpBackend) already knows which of those it
-    // is (m_sessionClosing) and reacts accordingly.
+    // The session ended on the dongle's side (on its own or in answer to our
+    // SESSION_CLOSE). The transport stays open, so nothing else notices.
     void consoleLineDetected();
 
 private:
     bool m_established = false;
-    // Bounded scratch buffer used only once established: the dongle prints
-    // "BTP/1 CONSOLE\r\n" in the clear whenever it drops the session back to
-    // console. The transport stays up and BtpSession has no watchdog, so
-    // this raw-byte scan is the only thing on the desktop that can notice --
-    // see feedRawBytes().
-    QByteArray m_consoleWatchBuffer;
+    QByteArray m_consoleWatchBuffer;  // bounded tail of recent raw bytes
 };
 
 }  // namespace traceview

@@ -138,17 +138,12 @@ QPainterPath partiallyRoundedRect(const QRectF& r, qreal radius, bool roundTopLe
                                   bool roundTopRight, bool roundBottomLeft,
                                   bool roundBottomRight) {
     QPainterPath path;
-    // The square patches below overlap the base rounded rectangle and must
-    // form a union. QPainterPath defaults to OddEvenFill, which turns those
-    // overlaps into radius-sized holes (visible as little square outlines
-    // below DashboardCell's header). WindingFill keeps the overlap filled.
+    // WindingFill: with OddEvenFill the overlapping square patches would
+    // punch holes.
     path.setFillRule(Qt::WindingFill);
     path.addRoundedRect(r, radius, radius);
     if (roundTopLeft && roundTopRight && roundBottomLeft && roundBottomRight) {
-        // No square corners to weld on -- return the plain rounded rect as-is.
-        // simplified() flattens curves to a polygon and refits them, which
-        // visibly facets the arc (especially at a 12px radius); only pay
-        // that cost when a square patch actually needs unioning in below.
+        // No square corners: skip simplified(), which facets the arc.
         return path;
     }
     if (!roundTopLeft) {

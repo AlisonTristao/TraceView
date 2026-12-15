@@ -26,10 +26,8 @@ void TelemetryFieldRouter::onTelemetrySample(const TelemetrySample& sample) {
         m_catalog ? m_catalog->lookup(sample.sourceId, sample.topicId, sample.schemaVersion)
                   : nullptr;
     if (schema == nullptr) {
-        // telemetry.md section 15: unknown / unannounced schema -- reject the
-        // sample, don't guess at another version or encoding. topico 16
-        // PASSO 9: tell ManifestClient so it can request an update instead of
-        // this happening silently forever.
+        // telemetry.md section 15: never guess an unknown schema. Ask
+        // ManifestClient for an update instead.
         ++m_diagnostics.schemaUnknown;
         emit unknownSchema(sample.sourceId, sample.topicId, sample.schemaVersion);
         return;
@@ -62,10 +60,7 @@ void TelemetryFieldRouter::onTelemetrySample(const TelemetrySample& sample) {
     }
 
     if (schema->encoding == TelemetryEncoding::OpaqueBytes) {
-        // Whole-body OPAQUE_BYTES (telemetry.md section 12.2, same shape as
-        // UTF8 minus the text validation): the body is the sample payload
-        // as-is, handed to whichever consumer knows this topic's specific
-        // byte layout.
+        // Whole-body OPAQUE_BYTES (telemetry.md 12.2): passed on as is.
         btp::SampleReader reader(data, size, specs.data(), specCount,
                                  btp::kEncodingOpaqueBytes, kBodyOnly);
         btp::ByteView body{};
@@ -135,6 +130,7 @@ void TelemetryFieldRouter::onTelemetrySample(const TelemetrySample& sample) {
             emit arraySample(binding, sample.timestampUs, values);
         }
     }
+    emit sampleDecoded(sample.sourceId, sample.topicId, sample.timestampUs);
 }
 
 }  // namespace traceview

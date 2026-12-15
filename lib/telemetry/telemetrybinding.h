@@ -5,13 +5,8 @@
 
 namespace traceview {
 
-// Identifies one plottable value within a telemetry source: which topic it
-// belongs to and which field (and, for an array field, which element) within
-// that topic. Generic addressing -- (sourceId, topicId, fieldId,
-// elementIndex) are opaque integers a Backend implementation assigns
-// meaning to; nothing here assumes BTP's wire format. Moved out of
-// protocol/telemetryfieldrouter.h so dashboard/backend code can use this
-// binding without depending on traceview_protocol (and, transitively, BTP).
+// One plottable value: (sourceId, topicId, fieldId, elementIndex), opaque
+// integers the Backend assigns.
 struct TelemetryFieldBinding {
     quint32 sourceId = 0;
     quint16 topicId = 0;

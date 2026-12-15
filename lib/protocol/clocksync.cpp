@@ -14,13 +14,9 @@ namespace traceview {
 
 namespace {
 
-// BTP/docs/commands.md sections 1 and 2 -- object_id values within
-// MessageType::Command, and the one action_id/action_version every
-// executor in the ecosystem defines for "run this one shell line and capture
-// its output" (bally_dongle's BtpTransport::btp_command mirrors this exact
-// layout; each side of the wire defines its own copy of these
-// normatively-fixed constants, same as btpbackend.cpp already does for
-// TERMINAL_IN/OUT).
+// BTP docs/commands.md sections 1-2: Command object_ids and the shell
+// action ("run this line, capture its output"). Each side of the wire keeps
+// its own copy of these fixed constants.
 constexpr quint16 kCommandRequestObjectId = 0x0001;
 constexpr quint16 kCommandResultObjectId = 0x0002;
 constexpr quint16 kShellActionId = 0x0001;
@@ -30,9 +26,7 @@ constexpr std::size_t kResultPrefixSize = 22;  // up to and including message_si
 constexpr quint8 kResultStatusSuccess = 0x00;
 
 constexpr int kReplyTimeoutMs = 3000;
-// "desregulado" per the user's own framing: only correct a clock that is
-// actually off by a noticeable amount, not one a few seconds of round-trip
-// jitter would explain.
+// Only correct a clock that is off by more than round-trip jitter explains.
 constexpr qint64 kDriftToleranceSecs = 5;
 
 void appendLe32(QByteArray& out, quint32 value) {
@@ -67,10 +61,7 @@ ClockSync::ClockSync(BtpSession* session, ProtocolRouter* router, QObject* paren
                                     : EpochProvider([] { return QDateTime::currentSecsSinceEpoch(); })) {
     connect(router, &ProtocolRouter::commandFrameReceived, this,
             &ClockSync::onCommandFrameReceived);
-    // Private per-process identity, same construction ManifestClient/
-    // SerialWidgetBridge use for their own request channels -- see this
-    // class's header comment for why it need not match BtpHandshake's HELLO
-    // identity.
+    // Private request identity, see the header.
     m_clientSourceId = QRandomGenerator::global()->generate() | 1u;
     m_clientBootId = QRandomGenerator::global()->generate() | 1u;
 
@@ -84,14 +75,9 @@ void ClockSync::onSessionEstablished(quint32 peerSourceId, quint32 peerBootId) {
     requestClock();
 }
 
-// The leading dash on the COMMAND is required, not decoration: TinyShell's
-// parse_command() locates the command name with command.find('-') and, when
-// there is no dash at all, leaves command_name empty -- which then fails
-// check_function_name() and comes back as FUNCTION_NOT_FOUND. The module name
-// takes no dash; the command always does. "dongle clock" (no dash) was
-// therefore never executed by any dongle: it round-tripped as an error whose
-// only trace was a status-bar line nobody was watching, so the clock silently
-// never got corrected.
+// The dash before the command is required: TinyShell's parse_command() finds
+// the command name by '-', and without one answers FUNCTION_NOT_FOUND. The
+// module name takes no dash.
 void ClockSync::requestClock() {
     sendShellCommand(QStringLiteral("dongle -clock"), Pending::Clock);
 }
@@ -150,9 +136,8 @@ void ClockSync::onCommandFrameReceived(const BtpFrame& frame) {
         return;  // malformed COMMAND_RESULT; nothing usable
     }
 
-    // Only this client's own outstanding request's reply counts -- a stray
-    // or late COMMAND_RESULT from a previous, already-timed-out attempt (or
-    // some other tool sharing this session) must not be mistaken for it.
+    // Only the reply to our outstanding request counts, not a late one from
+    // a timed-out attempt or another tool on this session.
     const quint32 requestSourceId = readLe32(frame.payload, 0);
     const quint32 requestBootId = readLe32(frame.payload, 4);
     const quint32 replyToSequence = readLe32(frame.payload, 8);
@@ -195,13 +180,9 @@ void ClockSync::onCommandFrameReceived(const BtpFrame& frame) {
             return;  // close enough
         }
 
-        // A timezone-free calendar string is ambiguous: the previous code
-        // formatted UTC as "YYYY-MM-DD HH:mm:ss", while the dongle parsed it
-        // with mktime() as local time. Near midnight that visibly changed the
-        // date, and under a configured TZ it also shifted the resulting
-        // epoch. Prefixing Unix seconds with '@' makes the automatic path
-        // absolute and leaves the human-friendly local format available to
-        // terminal users.
+        // "@<unix seconds>", not a calendar string: the dongle parses a
+        // calendar string with mktime() as local time, which shifts it under
+        // a TZ.
         sendShellCommand(QStringLiteral("dongle -set_clock \"@%1\"").arg(hostEpoch),
                          Pending::SetClock);
     } else {

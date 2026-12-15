@@ -36,14 +36,8 @@ QByteArray deriveChannelKey(const QString& password) {
     if (password.isEmpty()) {
         return QByteArray();
     }
-    // Qt's own PBKDF2 rather than a loop written here. The failure this avoids
-    // is the one the whole three-implementation problem is about: an
-    // implementation that is almost right produces a key that is entirely
-    // wrong, and the symptom appears at the far end as an unverifiable tag.
-    //
-    // It lives in QtNetwork, not QtCore -- which is worth knowing, because a
-    // desktop application with no networking otherwise has no reason to link
-    // that module and someone may later wonder why it does.
+    // Qt's PBKDF2, not a hand-written loop: an almost-right KDF gives an
+    // entirely wrong key. QPasswordDigestor is why this library links QtNetwork.
     return QPasswordDigestor::deriveKeyPbkdf2(
         QCryptographicHash::Sha256, password.toUtf8(),
         QByteArray::fromRawData(kKdfSalt, int(sizeof(kKdfSalt) - 1)), kKdfIterations, kKeyLength);

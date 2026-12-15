@@ -71,11 +71,8 @@ void HubPeerAccumulator::append(quint16 fieldId, quint16 elementIndex, double va
     }
 
     QVector<double>& column = m_columns[it.value()];
-    // elementIndex 0 restarts the array. TelemetryFieldRouter emits a
-    // field's elements in ascending index order within one sample, so this
-    // is what shrinks a column when a peer drops off the dongle's table --
-    // writing by index alone would leave the departed peer's stale values
-    // behind forever.
+    // Index 0 restarts the array (elements come in order), so a departed
+    // peer's values do not linger.
     if (elementIndex == 0) {
         column.clear();
     }
@@ -94,10 +91,8 @@ QVector<HubPeer> HubPeerAccumulator::peers() const {
         return {};
     }
 
-    // How many peers this snapshot describes: the shortest of the arrays
-    // that carry one element per peer. They should all agree, but a sample
-    // read mid-update must not run past the end of any of them, and `mac` is
-    // excluded because it holds six elements per peer, not one.
+    // The shortest one-per-peer array (`mac` has six per peer), so a
+    // mid-update read stays in bounds.
     int peerCount = m_columns.at(kChannel).size();
     for (int column :
         {int(kSourceId), int(kBootId), int(kLastSeenMs), int(kOnline), int(kRssi), int(kRttMs)}) {
@@ -116,10 +111,7 @@ QVector<HubPeer> HubPeerAccumulator::peers() const {
         peer.rssi = qint8(m_columns.at(kRssi).at(i));
         peer.rttMs = quint32(m_columns.at(kRttMs).at(i));
         peer.mac = formatMac(m_columns.at(kMac), i);
-        // boot_id is surfaced (not just decoded to keep column alignment):
-        // MainWindow compares it against Device::peerBootId to notice a robot
-        // reboot. It is still never persisted and never an address --
-        // Device::peerSourceId stays the identity.
+        // boot_id lets MainWindow notice a reboot; never an address.
         peers.append(peer);
     }
     return peers;

@@ -133,10 +133,7 @@ void OtaClient::onMdnsResolveFailed(const QString& requestId) {
     if (!pending.then) {
         return;
     }
-    // Our own multicast query got no answer in time -- let the OS resolver
-    // try the same name (Bonjour may be installed, or the network filters our
-    // probe). If that fails too, the request reports it like any other
-    // unreachable host.
+    // No mDNS answer: let the OS resolver try (Bonjour may be installed).
     pending.then(pending.hostname);
 }
 

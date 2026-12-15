@@ -13,19 +13,11 @@ class QToolButton;
 
 namespace traceview {
 
-// Every way to reach one device, as an editable table -- the whole
-// "Connection" section of DeviceConfigDialog. Row 1 is the primary link (the
-// Device's own transport fields), the rest its extraLinks, in the order
-// MainWindow's DeviceLinkCycler tries them whenever the link in use is not
-// live. Up/Down reorder them, so any row can become the primary one.
-//
-// Each row: on/off, type (Serial / USB / TCP / BLE / Hub), target, and the one
-// type-specific option (baud, TCP port, the robot's source id behind a hub).
-// Every cell widget writes straight back into m_links, so links() is always
-// what the table shows. The option lists (ports, USB devices, BLE scan
-// results, hub peers) arrive on timers while the dialog is open, so they are
-// merged into the existing combos in place -- never by rebuilding the table,
-// which would throw away whatever is being typed.
+// A device's links as an editable table: row 1 is the primary, the rest
+// extraLinks in DeviceLinkCycler order (Up/Down reorder). Each row: on/off,
+// type, target and one option (baud, TCP port, robot source id). Cells write
+// straight into m_links. Option lists arriving on timers are merged into the
+// combos in place, never by rebuilding (which would lose typing).
 class DeviceLinksTable : public QWidget {
     Q_OBJECT
 
@@ -39,11 +31,6 @@ public:
     // Replaces every row (the simple view above the table edited the links).
     // Does not emit linksChanged().
     void setLinks(const QVector<DeviceLink>& links);
-    // The (id, name) hubs offered, and the robots last reported -- shared with
-    // the simple view so it offers the same lists.
-    const QVector<QPair<QString, QString>>& availableParents() const {
-        return m_parents;
-    }
 
     void setAvailablePorts(const QVector<SerialPortOption>& ports);
     void setAvailableUsbDevices(const QVector<UsbDeviceOption>& devices);
@@ -54,8 +41,6 @@ public:
     // first hub row's) and that list, offered in those rows' robot-id combo.
     QString hubParentForPeers() const;
     void setAvailableHubPeers(const QVector<HubPeer>& peers);
-    // Stops a running BLE scan (the dialog is closing).
-    void stopBleScan();
 
 signals:
     void linksChanged();

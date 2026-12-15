@@ -9,19 +9,16 @@
 using traceview::BtpFrame;
 using traceview::BtpSession;
 
-// topico 25: BtpSession's two axes -- link framing (COBS stream vs.
-// pre-framed) and encode profile (the btp::TransportLimits ceiling OUTBOUND
-// frames are encoded under) -- used to be one field, because for Serial and
-// UsbHid they coincide. These tests pin the behavior that only exists once
-// they are separate, and the two guarantees the relay path of topico 26 will
-// depend on:
+// BtpSession's two independent axes -- link framing and the encode profile
+// for outbound frames -- and the guarantees the hub relay path depends on:
 //
 //  - a { PreFramed, EspNow } session encodes under the EspNow ceiling even
 //    though no ESP-NOW radio is anywhere near it (the encode axis really is
 //    independent of the framing axis) -- but it DECODES inbound frames under
-//    the Serial (largest) ceiling, because a hub child's inbound path is the
-//    parent's channel A, which carries the hub's own >250-octet cache
-//    responses (plano 36);
+//    btpReceiveLimits(), because a hub child's inbound path is the parent's
+//    channel A, which carries the hub's own >250-octet cache responses;
+//  - a COBS stream accepts frames up to TCP's 8192 octets (a robot on TCP
+//    sends them), past btp::SerialDecoder's 4096;
 //  - sendRawFrame() only wraps -- the octets on the wire are byte-for-byte
 //    the octets handed in, never re-encoded, because the header's
 //    source_id/boot_id/sequence are an AEAD nonce and the CRC covers a
@@ -30,8 +27,7 @@ using traceview::BtpSession;
 //    CRC) once per physical fragment, not once per reassembled logical
 //    message.
 //
-// The pre-existing behavior of both real transports is covered by
-// test_btpsession.cpp, which this refactor deliberately did not touch.
+// The Serial and UsbHid behaviour is covered by test_btpsession.cpp.
 namespace {
 
 btp::Header basicHeader(quint32 sourceId = 0x11223344, quint16 objectId = 0x0101) {
@@ -62,9 +58,10 @@ QByteArray encodeFrame(const btp::Frame& frame, const btp::TransportLimits& prof
     return QByteArray(reinterpret_cast<const char*>(encoded.data()), int(frameBytes));
 }
 
-QByteArray serialPacket(const btp::Frame& frame) {
-    const QByteArray encoded = encodeFrame(frame, btp::kSerialTransport);
-    std::vector<std::uint8_t> cobs(btp::kSerialMaxCobsBlockSize);
+QByteArray cobsPacket(const QByteArray& encoded) {
+    std::size_t capacity = 0;
+    btp::cobs_max_encoded_size(std::size_t(encoded.size()), &capacity);
+    std::vector<std::uint8_t> cobs(capacity);
     std::size_t cobsBytes = 0;
     const btp::CobsError cobsError =
         btp::cobs_encode(reinterpret_cast<const std::uint8_t*>(encoded.constData()),
@@ -79,6 +76,10 @@ QByteArray serialPacket(const btp::Frame& frame) {
     return packet;
 }
 
+QByteArray serialPacket(const btp::Frame& frame) {
+    return cobsPacket(encodeFrame(frame, btp::kSerialTransport));
+}
+
 class TestBtpSessionFraming : public QObject {
     Q_OBJECT
 
@@ -90,7 +91,54 @@ private slots:
     void frameBytesReceivedCarriesTheWholeFrame();
     void frameBytesReceivedFiresOncePerFragmentNotPerMessage();
     void frameBytesReceivedOnPreFramedPathIsTheInputItself();
+    void cobsStreamAcceptsTcpSizedFrames();
+    void cobsStreamDropsBlocksPastTheTcpCeiling();
 };
+
+// A robot on TCP encodes under btp::kTcpTransport: an 8000-octet payload is
+// one frame. The session encodes under Serial but must still take it.
+void TestBtpSessionFraming::cobsStreamAcceptsTcpSizedFrames() {
+    BtpSession session(BtpSession::Framing::CobsStream, btp::kSerialTransport);
+    QSignalSpy received(&session, &BtpSession::frameReceived);
+    QSignalSpy rejected(&session, &BtpSession::frameRejected);
+
+    const QByteArray payload(8000, 'p');
+    const btp::Frame frame{basicHeader(),
+                           {reinterpret_cast<const std::uint8_t*>(payload.constData()),
+                            std::size_t(payload.size())}};
+    const QByteArray encoded = encodeFrame(frame, btp::kTcpTransport);
+    QVERIFY(encoded.size() > int(btp::kSerialMaxFrameSize));
+
+    const QByteArray packet = cobsPacket(encoded);
+    // In pieces, as a socket delivers it.
+    for (int i = 0; i < packet.size(); i += 1400) {
+        session.feedBytes(packet.mid(i, 1400));
+    }
+
+    QCOMPARE(rejected.count(), 0);
+    QCOMPARE(received.count(), 1);
+    QCOMPARE(received.at(0).at(0).value<BtpFrame>().payload, payload);
+}
+
+// Past the ceiling the block is dropped, and the stream resynchronizes on
+// the next delimiter.
+void TestBtpSessionFraming::cobsStreamDropsBlocksPastTheTcpCeiling() {
+    BtpSession session(BtpSession::Framing::CobsStream, btp::kSerialTransport);
+    QSignalSpy received(&session, &BtpSession::frameReceived);
+
+    QByteArray junk;
+    junk.append('\0');
+    junk.append(QByteArray(int(btp::kTcpMaxFrameSize) * 2, 'j'));
+    session.feedBytes(junk);
+    QCOMPARE(session.diagnostics().overflowDrops, quint64(1));
+
+    const QByteArray payload(16, 'v');
+    const btp::Frame frame{basicHeader(),
+                           {reinterpret_cast<const std::uint8_t*>(payload.constData()),
+                            std::size_t(payload.size())}};
+    session.feedBytes(serialPacket(frame));
+    QCOMPARE(received.count(), 1);
+}
 
 // The whole point of splitting the axes: this session is PreFramed (no COBS
 // anywhere) yet encodes under the EspNow ceiling -- 210 octets of payload,

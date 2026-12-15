@@ -10,24 +10,13 @@ class QTimer;
 
 namespace traceview {
 
-// Scans for nearby BLE peripherals and reports only the ones advertising the
-// BTP GATT service (TAREFAS_TCP_BLE_ANDROID.txt T04/T27) -- a bare "every BLE
-// device nearby" list would be mostly noise (phones, headphones, unrelated
-// beacons) and would let a user pick something that can never speak BTP at
-// all. Filtering happens here, once, rather than in DeviceConfigDialog, so
-// every future consumer of discovery gets the same rule.
-//
-// Deliberately owns no protocol state and does no GATT work itself -- see
-// BleTransport for connecting to a picked result. This class only answers
-// "what is out there," the same separation TcpTransport/TcpBtpServer keep
-// from BtpSession.
+// Scans for BLE peripherals advertising the BTP GATT service, and reports
+// only those. No protocol state and no GATT work (BleTransport connects).
 class BleDiscoveryService : public QObject {
     Q_OBJECT
 
 public:
-    // The BTP v1 BLE service UUID (BTP/docs/fragmentation-and-transports.md
-    // section 8, TAREFAS_TCP_BLE_ANDROID.txt T04's note). Every compatible
-    // peripheral advertises this; nothing else this service reports should.
+    // The BTP BLE service UUID (fragmentation-and-transports.md section 8).
     static QBluetoothUuid btpServiceUuid();
 
     // One compatible peripheral found during a scan. `address` is a platform

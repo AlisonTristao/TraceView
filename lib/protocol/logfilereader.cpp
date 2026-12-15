@@ -40,11 +40,7 @@ bool LogFileReader::load(const QString& filePath) {
     const auto* data = reinterpret_cast<const std::uint8_t*>(bytes.constData());
     const std::size_t total = std::size_t(bytes.size());
 
-    // Set once a fragment with fragment_index == 0 starts a multi-frame
-    // record; cleared once the last fragment completes it. A frame that
-    // doesn't extend the record currently being accumulated ends it instead
-    // of being folded in -- see the class comment for why this is enough
-    // without btp::Reassembler's out-of-order handling.
+    // A multi-frame record is being accumulated (see the class comment).
     bool hasPending = false;
     btp::Header pendingHeader{};
     QByteArray pendingPayload;
@@ -64,9 +60,7 @@ bool LogFileReader::load(const QString& filePath) {
         const std::size_t payloadSize = readU16LE(data + offset + 10);
         const std::size_t frameSize = btp::kV1HeaderSize + payloadSize + btp::kV1CrcSize;
         if (offset + frameSize > total) {
-            // Truncated trailing frame -- e.g. the robot lost power
-            // mid-flush. Whatever parsed before this point is still kept;
-            // note it rather than silently dropping it.
+            // Truncated last frame (power lost mid-flush): keep what parsed.
             m_lastError = QStringLiteral("Truncated frame at end of file (%1 bytes ignored)")
                               .arg(total - offset);
             break;

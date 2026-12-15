@@ -37,8 +37,9 @@ SerialManager/UsbHidManager -- raw bytes in/out, no framing knowledge
       v
 BtpSession               -- lib/protocol/btpsession.h
                              built with the matching btp::TransportLimits:
-                             Serial mode does incremental COBS decode
-                             (btp::SerialDecoder); UsbHid mode decodes each
+                             Serial/TCP/BLE mode does incremental COBS
+                             decode (frames up to TCP's 8192 octets, past
+                             btp::SerialDecoder's 4096); UsbHid mode decodes each
                              already-bounded HID report directly
                              (btp::decode(), no COBS --
                              fragmentation-and-transports.md 3.3).

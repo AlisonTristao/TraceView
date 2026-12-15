@@ -63,8 +63,7 @@ void TestSerialTerminalWidget::printableKeySendsUtf8BytesAndDoesNotEchoLocally()
 
     QCOMPARE(spy.count(), 1);
     QCOMPARE(spy.takeFirst().at(0).toByteArray(), QByteArrayLiteral("a"));
-    // PASSO 6: no local echo/prompt -- the widget stays empty until the
-    // dongle's own TERMINAL_OUT arrives via appendData().
+    // No local echo or prompt: empty until TERMINAL_OUT arrives.
     QCOMPARE(widget.toPlainText(), QString());
 }
 
@@ -175,19 +174,15 @@ void TestSerialTerminalWidget::arrowKeysSendAnsiEscapeSequences() {
 }
 
 void TestSerialTerminalWidget::modifiedArrowKeyDoesNotSendAnythingAndAllowsLocalSelection() {
-    // PASSO 7: Shift+Left is a keyboard text-selection combo over the
-    // read-only scrollback, not terminal input -- it must not be forwarded
-    // as a keystroke to the dongle.
+    // Shift+Left selects scrollback; it must not be forwarded.
     SerialTerminalWidget widget;
     widget.appendData(QByteArrayLiteral("hello"));
     QSignalSpy spy(&widget, &SerialTerminalWidget::sendRequested);
 
     QTest::keyClick(&widget, Qt::Key_Left, Qt::ShiftModifier);
 
-    // Whether or not this read-only widget's default text-interaction flags
-    // actually turn that into a visible selection is a QPlainTextEdit
-    // implementation detail; what topico 19 PASSO 7 requires is that it is
-    // never forwarded to the dongle as a keystroke.
+    // Whether a selection shows is QPlainTextEdit's business; what matters
+    // is that nothing is forwarded.
     QCOMPARE(spy.count(), 0);
 }
 

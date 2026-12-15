@@ -7,6 +7,41 @@ release flow.
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-14
+
+### Added
+
+- **Script bridge** (Settings > Connections > Scripts): a TCP port on
+  127.0.0.1 where a program on this computer (a controller in C, MATLAB,
+  Python) receives every sample of the topics it subscribes to and sends
+  commands to the devices, one JSON line per message with no batching, for
+  closed loops through TraceView. A subscription can ask the robot for a
+  rate in Hz (`"rate"`, default 1 kHz). Off by default; see
+  docs/SCRIPT_BRIDGE.md.
+
+### Changed
+
+- **Canvas grid**: the Dots and Grid canvas patterns now draw the snap grid
+  itself, at the workspace's precision, and stay the same when the padlock
+  opens.
+
+### Removed
+
+- **Android**: the old Keyboard Diagnostics overlay and its Developer Tools
+  items, left over from the Backspace fix in 4.11.1.
+
+### Fixed
+
+- **Robots on TCP**: frames bigger than 4096 octets (a robot on TCP sends up
+  to 8192) were dropped, so a large catalog or data block never arrived.
+- **Large catalogs**: a robot catalog bigger than 4 KB, sent in fragments
+  (through the hub or over TCP), was never put together and the robot's
+  topics stayed empty.
+- **Hub children**: removing a device that talks through a hub, or moving it
+  to another hub, now tells the old hub to stop routing that robot to it.
+- **Grid precision button**: it stays visible with the padlock closed, since
+  changing the precision moves nothing and asks first.
+
 ## [5.1.1] - 2026-11-25
 
 ### Added

@@ -16,7 +16,7 @@ constexpr quint32 kSourceId = 0x11223344;
 // test-vectors/v1/valid/protocol_test.json: counter=0x01020304,
 // value=float32 bits 0x3F0D0A00 -- deliberately contains 0x00, LF (0x0A) and
 // CR (0x0D) inside the body, demonstrating those bytes carry no delimiter
-// meaning here (PLANO_GERAL.txt decision 6, Marco 2's stated requirement).
+// meaning here.
 TelemetrySample protocolTestSample(quint64 timestampUs) {
     TelemetrySample sample;
     sample.sourceId = kSourceId;
@@ -37,6 +37,7 @@ class TestTelemetryFieldRouter : public QObject {
 private slots:
     void twoSubscribersBothReceiveTheSameField();
     void timestampTravelsUnmodified();
+    void sampleDecodedFollowsTheLastField();
     void unknownSchemaIsCountedAndNotDelivered();
     void malformedPayloadIsCountedAndNotDelivered();
     void utf8TopicPublishesWholeText();
@@ -50,9 +51,8 @@ void TestTelemetryFieldRouter::twoSubscribersBothReceiveTheSameField() {
     registerBallySoftwareCatalog(catalog, kSourceId);
     TelemetryFieldRouter router(&catalog);
 
-    // CRITERIO DE ACEITE: "dois widgets podem consumir o mesmo campo" --
-    // two independent connections to the same signal, each acting as a
-    // stand-in for a separate widget subscribing to field 1 (counter).
+    // Two widgets can consume the same field: two connections to the
+    // signal, each standing in for a widget reading field 1.
     QVector<double> subscriberA;
     QVector<double> subscriberB;
     connect(&router, &TelemetryFieldRouter::fieldSample, &router,
@@ -79,10 +79,8 @@ void TestTelemetryFieldRouter::timestampTravelsUnmodified() {
     registerBallySoftwareCatalog(catalog, kSourceId);
     TelemetryFieldRouter router(&catalog);
 
-    // CRITERIO DE ACEITE: "o timestamp nao e descartado no roteador" -- the
-    // origin timestamp_us on the sample must reach the subscriber exactly,
-    // never substituted by e.g. local arrival time (model.md section 4 /
-    // PLANO_GERAL.txt decision 11).
+    // The origin timestamp_us reaches the subscriber exactly, never replaced
+    // by arrival time (model.md section 4).
     quint64 observedTimestamp = 0;
     connect(&router, &TelemetryFieldRouter::fieldSample, &router,
             [&](const TelemetryFieldBinding& binding, quint64 timestampUs, double) {
@@ -93,6 +91,37 @@ void TestTelemetryFieldRouter::timestampTravelsUnmodified() {
     router.onTelemetrySample(protocolTestSample(0x0102030405060708ULL));
 
     QCOMPARE(observedTimestamp, quint64(0x0102030405060708ULL));
+}
+
+void TestTelemetryFieldRouter::sampleDecodedFollowsTheLastField() {
+    TelemetryCatalog catalog;
+    registerBallySoftwareCatalog(catalog, kSourceId);
+    TelemetryFieldRouter router(&catalog);
+
+    // The script bridge emits a sample whole on sampleDecoded(): it must come
+    // once, after every fieldSample() of that sample, with its ids and time.
+    QStringList events;
+    connect(&router, &TelemetryFieldRouter::fieldSample, &router,
+            [&](const TelemetryFieldBinding& binding, quint64, double) {
+                events.append(QStringLiteral("field %1").arg(binding.fieldId));
+            });
+    connect(&router, &TelemetryFieldRouter::sampleDecoded, &router,
+            [&](quint32 sourceId, quint16 topicId, quint64 timestampUs) {
+                QCOMPARE(sourceId, kSourceId);
+                QCOMPARE(topicId, quint16(0x0001));
+                QCOMPARE(timestampUs, quint64(4242));
+                events.append(QStringLiteral("done"));
+            });
+
+    router.onTelemetrySample(protocolTestSample(4242));
+    QCOMPARE(events, QStringList({"field 1", "field 2", "done"}));
+
+    // A sample that fails to decode is not "done".
+    events.clear();
+    TelemetrySample bad = protocolTestSample(1);
+    bad.payload = QByteArray::fromHex("0102");
+    router.onTelemetrySample(bad);
+    QVERIFY(events.isEmpty());
 }
 
 void TestTelemetryFieldRouter::unknownSchemaIsCountedAndNotDelivered() {
