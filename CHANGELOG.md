@@ -7,6 +7,18 @@ release flow.
 
 ## [Unreleased]
 
+### Added
+
+- The release workflow updates the previous version to the new one on
+  Windows, macOS, Android, AppImage and Flatpak before publishing, and checks
+  afterwards that the public Flatpak repository serves it.
+
+### Fixed
+
+- Windows: the update never started when the user's folder had an accent or
+  an apostrophe; TraceView just closed. Installs with this problem need the
+  installer run by hand once.
+
 ## [5.2.0] - 2026-12-14
 
 ### Added

@@ -24,6 +24,7 @@
 #include "traceview/languagemanager.h"
 #include "traceview/thememanager.h"
 #include "traceview/version.h"
+#include "updater/headlessupdate.h"
 
 namespace {
 
@@ -75,6 +76,10 @@ int main(int argc, char* argv[]) {
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], traceview::kMcpRelayArgument) == 0) {
             return traceview::runMcpStdioRelay(argc, argv);
+        }
+        // The CI update tests drive the updater with no window either.
+        if (std::strcmp(argv[i], traceview::kHeadlessUpdateArgument) == 0) {
+            return traceview::runHeadlessUpdate(argc, argv);
         }
     }
 

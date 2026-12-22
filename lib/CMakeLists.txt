@@ -614,6 +614,8 @@ target_link_libraries(traceview_diagram
 add_library(traceview_updater STATIC
     updater/semver.cpp
     updater/semver.h
+    updater/headlessupdate.cpp
+    updater/headlessupdate.h
     updater/updateinfo.h
     updater/updatechecker.cpp
     updater/updatechecker.h

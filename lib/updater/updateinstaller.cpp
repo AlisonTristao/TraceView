@@ -86,12 +86,15 @@ namespace {
 // progress page, uninstalls the old version, reinstalls in place and
 // relaunches TraceView itself. The UAC prompt stays (admin install).
 QString buildApplyScript(qint64 pid, const QString& installerPath) {
+    // Inside a single-quoted PowerShell string only the quote needs escaping.
+    QString quotedPath = QDir::toNativeSeparators(installerPath);
+    quotedPath.replace(QLatin1Char('\''), QLatin1String("''"));
     return QStringLiteral(
                "while (Get-Process -Id %1 -ErrorAction SilentlyContinue) { "
                "Start-Sleep -Milliseconds 300 }\n"
                "Start-Process -FilePath '%2' -ArgumentList '/UPDATE'\n")
         .arg(pid)
-        .arg(QDir::toNativeSeparators(installerPath));
+        .arg(quotedPath);
 }
 
 }  // namespace
@@ -113,6 +116,10 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
         }
         return false;
     }
+    // Windows PowerShell reads a script with no BOM in the ANSI code page, so
+    // a user folder like "João" became a path that doesn't exist and the
+    // installer never started.
+    script.write("\xEF\xBB\xBF");
     script.write(buildApplyScript(QCoreApplication::applicationPid(), downloadedFilePath).toUtf8());
     script.close();
 

@@ -11,6 +11,37 @@ using namespace traceview;
 class TestUpdateInstaller : public QObject {
     Q_OBJECT
 private slots:
+#if defined(Q_OS_WIN)
+    void rejectsMissingInstaller() {
+        QString reason;
+        QVERIFY(!UpdateInstaller::install(QStringLiteral("missing.exe"), &reason));
+        QVERIFY(!reason.isEmpty());
+    }
+
+    // The path goes through a PowerShell script: an accent or an apostrophe
+    // in the user's folder must still reach the installer.
+    void startsInstallerFromAwkwardPath() {
+        QTemporaryDir dir(QDir::tempPath() + QString::fromUtf8("/Jo\xC3\xA3o d'Avila.XXXXXX"));
+        QVERIFY(dir.isValid());
+        const QString installer = dir.filePath("TraceView-setup.exe");
+        const QString marker = dir.filePath("started");
+        QVERIFY(QFile::copy(QCoreApplication::applicationFilePath(), installer));
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("TEMP", QDir::toNativeSeparators(dir.path()));
+        environment.insert("TMP", QDir::toNativeSeparators(dir.path()));
+        // The copy runs away from the DLLs deployed next to this executable.
+        environment.insert("PATH", QDir::toNativeSeparators(QCoreApplication::applicationDirPath()) +
+                                       ";" + environment.value("PATH"));
+        environment.insert("TRACEVIEW_TEST_RESTART_MARKER", marker);
+        QProcess child;
+        child.setProcessEnvironment(environment);
+        child.start(QCoreApplication::applicationFilePath(), {"--apply", installer});
+        QVERIFY(child.waitForFinished(10000));
+        QCOMPARE(child.exitCode(), 0);
+        QTRY_VERIFY_WITH_TIMEOUT(QFileInfo::exists(marker), 30000);
+        QTest::qWait(500);  // let the copy exit so the folder can be removed
+    }
+#else
     void rejectsOutsideAppImage() {
         qunsetenv("APPIMAGE");
         QString reason;
@@ -70,6 +101,7 @@ private slots:
         QVERIFY(image.open(QIODevice::ReadOnly));
         QCOMPARE(old.readAll(), image.readAll());
     }
+#endif
 };
 
 int main(int argc, char** argv) {
@@ -84,7 +116,11 @@ int main(int argc, char** argv) {
     }
     const QString marker = qEnvironmentVariable("TRACEVIEW_TEST_RESTART_MARKER");
     if (!marker.isEmpty()) {
+#if defined(Q_OS_WIN)
+        if (!app.arguments().contains("/UPDATE")) return 2;
+#else
         if (!qEnvironmentVariableIsEmpty("APPIMAGE")) return 2;
+#endif
         QFile file(marker);
         return file.open(QIODevice::WriteOnly) ? 0 : 3;
     }

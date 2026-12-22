@@ -327,6 +327,12 @@ Release flow:
    After publication, the workflow deletes other GitHub releases and their
    assets in the same `MAJOR.MINOR` line, preserving Git tags. Account for
    this before publishing an older patch or rebuilding a release.
+   Before publishing, [update-test.yml](.github/workflows/update-test.yml)
+   installs the previous release on Windows, macOS, Android, AppImage and
+   Flatpak and updates it to the new packages; a failure there stops the
+   release. After publishing, `verify-published` checks that the release list
+   and the public Flatpak repository (GitHub Pages, branch `gh-pages`) serve
+   the new version. Never delete `gh-pages`: GitHub turns Pages off with it.
    The packaging workflow does not run CTest: complete the test gate before
    pushing the tag. Download and launch the packaged builds on clean target
    systems to check bundled runtime dependencies.
