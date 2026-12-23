@@ -16,8 +16,9 @@ on:
         default: false
   pull_request:
 
+# Nothing here pushes: release.yml's publish job puts the repository on gh-pages.
 permissions:
-  contents: write
+  contents: read
 
 env:
   TRACEVIEW_FLATPAK_RUNTIME_REPO: ${{ vars.TRACEVIEW_FLATPAK_RUNTIME_REPO || 'https://flathub.org/repo/flathub.flatpakrepo' }}

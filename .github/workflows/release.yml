@@ -17,8 +17,10 @@ on:
     tags:
       - "v*.*.*"
 
+# Only the publish job writes; everything that builds or runs downloaded tools
+# has a read-only token.
 permissions:
-  contents: write
+  contents: read
 
 # One release run at a time: several tags pushed together used to race each
 # other on the gh-pages push and on the "retire older releases" step below.
@@ -632,7 +634,7 @@ jobs:
       publish: true
     secrets: inherit
     permissions:
-      contents: write
+      contents: read
 
   # Previous release -> this one, on every system, before anything is public.
   update-test:
@@ -652,6 +654,8 @@ jobs:
     needs: [windows-smoke, android-smoke, macos-smoke, linux-smoke, linux-flatpak, update-test]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: write  # gh-pages and the GitHub Release
     outputs:
       is_newest: ${{ steps.newest.outputs.is_newest }}
 
