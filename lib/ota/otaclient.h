@@ -45,6 +45,7 @@ struct RecoveryStatus {
 enum class OtaFailure {
     None,         // it did not fail
     BadPassword,  // the recovery refused the signature: key E is wrong
+    Cancelled,    // cancelUpload()
     Other,
 };
 
@@ -85,6 +86,14 @@ public:
     // success the recovery boots the new application.
     void uploadFirmware(const QString& deviceId, const QString& address, const QByteArray& keyE,
                         const QString& filePath);
+
+    // Stops an upload on its way: uploadFinished() with OtaFailure::Cancelled,
+    // or nothing when none runs.
+    void cancelUpload(const QString& deviceId);
+
+    // How long an upload may go without a byte moving, the wait for the
+    // recovery's final answer included, before it fails.
+    void setUploadTimeout(int ms) { m_uploadTimeoutMs = ms; }
 
     // POST /reboot: leave the recovery for the application already in the
     // app partition. Exactly one rebootFinished().
@@ -129,6 +138,8 @@ private:
     // GET /status and parse it; `then` runs exactly once. `reply` (optional)
     // receives the request so the caller can track or abort it.
     QNetworkReply* fetchStatus(const QString& host, StatusContinuation then);
+    // Forgets an upload without reporting it; false when none was running.
+    bool dropUpload(const QString& deviceId);
     void failUpload(const QString& deviceId, const QString& message);
     void failReboot(const QString& deviceId, const QString& message);
     void sendUpload(const QString& deviceId, const QString& host, const QByteArray& keyE,
@@ -144,6 +155,7 @@ private:
         HostContinuation then;
     };
 
+    int m_uploadTimeoutMs = 30000;
     QNetworkAccessManager* m_manager;
     MdnsResolver* m_mdnsResolver;
     QHash<QString, QNetworkReply*> m_statusReplies;  // keyed by deviceId

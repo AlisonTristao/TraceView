@@ -38,6 +38,8 @@ private slots:
     void anImageWithoutTheMagicIsRefusedBeforeSending();
     void anImageLargerThanThePartitionIsRefused();
     void aRefusedSignatureIsReportedAsSuch();
+    void aStalledUploadFailsInsteadOfHangingForever();
+    void aCancelledUploadIsReportedOnce();
     void rebootIsSignedWithZeroDigest();
     void uploadIsCompressedWhenTheRecoveryInflates();
     void anIncompressibleImageIsSentAsIs();
@@ -202,6 +204,46 @@ void TestOtaClient::aRefusedSignatureIsReportedAsSuch() {
     client.rebootToApp(QStringLiteral("dev-1"), recovery.address(), testKey());
     QVERIFY(reboots.wait(kStatusSettleMs));
     QCOMPARE(reboots.at(0).at(3).value<OtaFailure>(), OtaFailure::BadPassword);
+}
+
+void TestOtaClient::aStalledUploadFailsInsteadOfHangingForever() {
+    FakeRecovery recovery;
+    recovery.stallUpdate = true;
+    OtaClient client;
+    client.setUploadTimeout(300);
+    QSignalSpy spy(&client, &OtaClient::uploadFinished);
+    QTemporaryFile file;
+    client.uploadFirmware(QStringLiteral("dev-1"), recovery.address(), testKey(),
+                          writeImage(file, QByteArray(1, char(0xE9)) + QByteArray(100, 'x')));
+    QVERIFY(spy.wait(5000));
+    QCOMPARE(spy.at(0).at(1).toBool(), false);
+    QCOMPARE(spy.at(0).at(3).value<OtaFailure>(), OtaFailure::Other);
+    QVERIFY(!spy.at(0).at(2).toString().isEmpty());
+}
+
+void TestOtaClient::aCancelledUploadIsReportedOnce() {
+    FakeRecovery recovery;
+    recovery.stallUpdate = true;
+    OtaClient client;
+    QSignalSpy spy(&client, &OtaClient::uploadFinished);
+    QTemporaryFile file;
+    const QString path = writeImage(file, QByteArray(1, char(0xE9)) + QByteArray(100, 'x'));
+
+    client.cancelUpload(QStringLiteral("dev-1"));  // none running
+    QCOMPARE(spy.count(), 0);
+
+    // While the nonce is on its way, then while the image is.
+    client.uploadFirmware(QStringLiteral("dev-1"), recovery.address(), testKey(), path);
+    client.cancelUpload(QStringLiteral("dev-1"));
+    QCOMPARE(spy.count(), 1);
+    client.uploadFirmware(QStringLiteral("dev-1"), recovery.address(), testKey(), path);
+    QTRY_COMPARE_WITH_TIMEOUT(recovery.count("/update"), 1, kStatusSettleMs);
+    client.cancelUpload(QStringLiteral("dev-1"));
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(spy.at(0).at(3).value<OtaFailure>(), OtaFailure::Cancelled);
+    QCOMPARE(spy.at(1).at(3).value<OtaFailure>(), OtaFailure::Cancelled);
+    QTest::qWait(200);
+    QCOMPARE(spy.count(), 2);
 }
 
 void TestOtaClient::rebootIsSignedWithZeroDigest() {

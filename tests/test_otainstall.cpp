@@ -98,6 +98,7 @@ class TestOtaInstall : public QObject {
 
 private slots:
     void aWrongPasswordIsAskedAgainInAnyLanguage();
+    void cancelFreesTheRowWhileRestartingAndWhileUploading();
 };
 
 void TestOtaInstall::aWrongPasswordIsAskedAgainInAnyLanguage() {
@@ -121,6 +122,40 @@ void TestOtaInstall::aWrongPasswordIsAskedAgainInAnyLanguage() {
         QTRY_COMPARE_WITH_TIMEOUT(driver.messages.size(), attempt, kSettleMs);
         QCOMPARE(driver.prompts, attempt);
     }
+}
+
+void TestOtaInstall::cancelFreesTheRowWhileRestartingAndWhileUploading() {
+    FakeRecovery recovery;
+    recovery.inRecovery = false;
+    recovery.stallUpdate = true;
+    DialogDriver driver;
+    QTemporaryFile file;
+    const QString path = writeImage(file, image());
+
+    OtaTab tab;
+    tab.setKeyProvider([](const QString&) { return testKey(); });
+    tab.setDevices({connectedDevice(recovery.address())});
+    tab.show();
+    tab.setActive(true);
+    const auto button = [&tab](const QString& text) {
+        for (QPushButton* candidate : tab.findChildren<QPushButton*>()) {
+            if (candidate->text() == text) return candidate;
+        }
+        return static_cast<QPushButton*>(nullptr);
+    };
+    QVERIFY(button(QStringLiteral("Cancel")) != nullptr);
+    QVERIFY(!button(QStringLiteral("Cancel"))->isVisible());
+
+    tab.uploadFile(kId, path);  // sends `btp -recovery` and waits
+    QVERIFY(button(QStringLiteral("Cancel"))->isVisible());
+    button(QStringLiteral("Cancel"))->click();
+    QVERIFY(!button(QStringLiteral("Cancel"))->isVisible());
+
+    recovery.inRecovery = true;
+    tab.uploadFile(kId, path);
+    QTRY_COMPARE_WITH_TIMEOUT(recovery.count("/update"), 1, kSettleMs);
+    button(QStringLiteral("Cancel"))->click();
+    QVERIFY(!button(QStringLiteral("Cancel"))->isVisible());
 }
 
 QTEST_MAIN(TestOtaInstall)

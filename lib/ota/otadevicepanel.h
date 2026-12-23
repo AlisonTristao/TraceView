@@ -90,6 +90,7 @@ private:
     void setFile(const QString& filePath);
     void install();
     void beginUpload(const QByteArray& keyE);
+    void cancelInstall();
     void backToApp();
     QByteArray keyFor(bool* cancelled);
     void setPhase(Phase phase, const QString& detail = QString());
@@ -153,6 +154,7 @@ private:
     OtaStepIndicator* m_steps = nullptr;
     QProgressBar* m_progress = nullptr;
     QLabel* m_progressText = nullptr;
+    QPushButton* m_cancelButton = nullptr;
     QPushButton* m_toAppButton = nullptr;
     QPushButton* m_installButton = nullptr;
 };

@@ -65,8 +65,10 @@ the tab says so.
 
 Before sending, `OtaClient` checks that the file starts with the ESP image
 magic byte (`0xE9`, so a merged or bootloader `.bin` is refused here, not by
-the device) and that it fits the partition (`max_size` in `/status`). Uploads
-get no transfer timeout; the progress bar shows they are still moving. The
+the device) and that it fits the partition (`max_size` in `/status`). An
+upload fails after 30 s without a byte moving (`OtaClient::setUploadTimeout`),
+so a device that loses power or its Wi-Fi does not hold the row forever.
+**Cancel** stops one at any point, the wait for the recovery included. The
 recovery's reply ("OK. Rebooting into sensor 1.3.0.") goes to the status bar;
 a refusal opens a warning with the device's own reason.
 

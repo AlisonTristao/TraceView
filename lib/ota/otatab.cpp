@@ -176,16 +176,22 @@ void OtaTab::setDevices(const QVector<Device>& devices) {
         widgets.toAppButton->setEnabled(false);
         containerLayout->addWidget(widgets.uploadStack);
         containerLayout->addWidget(widgets.toAppButton);
+        widgets.cancelButton = new QPushButton(tr("Cancel"), container);
+        widgets.cancelButton->setFixedHeight(kCellHeight);
+        widgets.cancelButton->hide();
+        containerLayout->addWidget(widgets.cancelButton);
         m_table->setCellWidget(row, kActionColumn, container);
 
         connect(widgets.uploadButton, &QPushButton::clicked, this,
                 [this, deviceId]() { startUpload(deviceId); });
         connect(widgets.toAppButton, &QPushButton::clicked, this,
                 [this, deviceId]() { rebootToApp(deviceId); });
+        connect(widgets.cancelButton, &QPushButton::clicked, this,
+                [this, deviceId]() { cancelUpload(deviceId); });
         m_rowWidgets.insert(deviceId, widgets);
 
         if (m_uploading.value(deviceId, false) || m_waiting.contains(deviceId)) {
-            widgets.uploadStack->setCurrentWidget(widgets.progressBar);
+            setRowBusy(widgets, true);
             if (m_waiting.contains(deviceId)) {
                 widgets.progressBar->setRange(0, 0);
                 widgets.progressBar->setFormat(tr("Restarting\xE2\x80\xA6"));
@@ -385,8 +391,7 @@ void OtaTab::uploadFile(const QString& deviceId, const QString& filePath) {
     const RowWidgets& widgets = m_rowWidgets.value(deviceId);
     widgets.progressBar->setRange(0, 0);
     widgets.progressBar->setFormat(tr("Restarting\xE2\x80\xA6"));
-    widgets.uploadStack->setCurrentWidget(widgets.progressBar);
-    widgets.toAppButton->setEnabled(false);
+    setRowBusy(widgets, true);
     emit recoveryRequested(deviceId);
     m_pollTimer->start();
 }
@@ -398,8 +403,7 @@ void OtaTab::beginUpload(const QString& deviceId, const QString& filePath, const
     widgets.progressBar->setRange(0, 100);
     widgets.progressBar->setValue(0);
     widgets.progressBar->setFormat(tr("Uploading\xE2\x80\xA6 %p%"));
-    widgets.uploadStack->setCurrentWidget(widgets.progressBar);
-    widgets.toAppButton->setEnabled(false);
+    setRowBusy(widgets, true);
     m_uploading.insert(deviceId, true);
     m_client->uploadFirmware(deviceId, otaAddressFor(*device), keyE, filePath);
 }
@@ -429,11 +433,29 @@ void OtaTab::onUploadProgress(const QString& deviceId, qint64 sent, qint64 total
     }
 }
 
+void OtaTab::setRowBusy(const RowWidgets& widgets, bool busy) {
+    widgets.uploadStack->setCurrentWidget(busy ? static_cast<QWidget*>(widgets.progressBar)
+                                               : widgets.uploadButton);
+    if (busy) widgets.toAppButton->setEnabled(false);
+    widgets.toAppButton->setVisible(!busy);
+    widgets.cancelButton->setVisible(busy);
+}
+
+void OtaTab::cancelUpload(const QString& deviceId) {
+    if (m_waiting.remove(deviceId) == 0) {
+        m_client->cancelUpload(deviceId);  // reported by onUploadFinished()
+        return;
+    }
+    finishRow(deviceId);
+    if (const Device* device = deviceById(deviceId)) {
+        emit statusMessage(tr("%1: upload cancelled.").arg(device->name));
+    }
+}
+
 void OtaTab::finishRow(const QString& deviceId) {
     m_uploading.remove(deviceId);
     const RowWidgets& widgets = m_rowWidgets.value(deviceId);
-    if (widgets.uploadStack == nullptr) return;
-    widgets.uploadStack->setCurrentWidget(widgets.uploadButton);
+    if (widgets.uploadStack != nullptr) setRowBusy(widgets, false);
 }
 
 void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QString& message,
@@ -446,6 +468,10 @@ void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QStri
         // answering, and the row turns back to "Running the app" once the
         // connection comes back.
         m_inRecovery.remove(deviceId);
+        emit statusMessage(tr("%1: %2").arg(name, message));
+        return;
+    }
+    if (failure == OtaFailure::Cancelled) {
         emit statusMessage(tr("%1: %2").arg(name, message));
         return;
     }

@@ -19,8 +19,7 @@ namespace traceview {
 
 namespace {
 // A status poll must never let one unreachable device stall the row's next
-// poll cycle. Uploads get no such timeout: an image legitimately takes longer
-// than a few seconds and uploadProgress() already shows it is still moving.
+// poll cycle. An upload has its own, longer limit (setUploadTimeout).
 constexpr int kStatusTimeoutMs = 4000;
 
 // How long a resolved *.local address is trusted before the next request for
@@ -190,6 +189,25 @@ void OtaClient::checkStatus(const QString& deviceId, const QString& address) {
     });
 }
 
+bool OtaClient::dropUpload(const QString& deviceId) {
+    const bool resolving = m_pendingResolutions.remove(QStringLiteral("upload:%1").arg(deviceId)) > 0;
+    QNetworkReply* reply = m_uploadReplies.take(deviceId);
+    if (reply != nullptr) {
+        reply->disconnect(this);  // abort() reports through finished()
+        reply->abort();
+        reply->deleteLater();
+    }
+    return resolving || reply != nullptr;
+}
+
+void OtaClient::cancelUpload(const QString& deviceId) {
+    if (!dropUpload(deviceId)) return;
+    emit uploadFinished(deviceId, false,
+                        tr("Upload cancelled. A device already in its recovery stays there until "
+                           "it receives a whole image."),
+                        OtaFailure::Cancelled);
+}
+
 void OtaClient::failUpload(const QString& deviceId, const QString& message) {
     emit uploadFinished(deviceId, false, message, OtaFailure::Other);
 }
@@ -200,9 +218,7 @@ void OtaClient::failReboot(const QString& deviceId, const QString& message) {
 
 void OtaClient::uploadFirmware(const QString& deviceId, const QString& address,
                                const QByteArray& keyE, const QString& filePath) {
-    if (QNetworkReply* previous = m_uploadReplies.take(deviceId)) {
-        previous->abort();
-    }
+    dropUpload(deviceId);
     if (address.trimmed().isEmpty()) {
         failUpload(deviceId, tr("No address for this device."));
         return;
@@ -280,6 +296,9 @@ void OtaClient::sendUpload(const QString& deviceId, const QString& host, const Q
                 body = image;
             }
 
+            // Restarted by every byte that moves, so only a stalled upload
+            // (the device lost power or its Wi-Fi) runs into it.
+            request.setTransferTimeout(m_uploadTimeoutMs);
             QNetworkReply* reply = m_manager->post(request, body);
             m_uploadReplies.insert(deviceId, reply);
             connect(reply, &QNetworkReply::uploadProgress, this,
@@ -298,6 +317,9 @@ void OtaClient::sendUpload(const QString& deviceId, const QString& host, const Q
                     message = tr("The device refused the signature: wrong password "
                                  "(the device's password E). %1")
                                   .arg(message);
+                } else if (reply->error() == QNetworkReply::OperationCanceledError) {
+                    message = tr("The device stopped answering during the upload. If it had "
+                                 "received the whole image, it may still start it.");
                 }
                 emit uploadFinished(deviceId, failure == OtaFailure::None, message, failure);
             });

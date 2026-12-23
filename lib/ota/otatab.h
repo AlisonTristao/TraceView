@@ -80,6 +80,7 @@ private:
         QPushButton* uploadButton = nullptr;
         QProgressBar* progressBar = nullptr;
         QPushButton* toAppButton = nullptr;
+        QPushButton* cancelButton = nullptr;  // in place of toAppButton while busy
     };
     // An upload waiting for its device to restart into the recovery.
     struct Waiting {
@@ -98,6 +99,8 @@ private:
     void startUpload(const QString& deviceId);
     void rebootToApp(const QString& deviceId);
     void beginUpload(const QString& deviceId, const QString& filePath, const QByteArray& keyE);
+    void cancelUpload(const QString& deviceId);
+    static void setRowBusy(const RowWidgets& widgets, bool busy);
     void finishRow(const QString& deviceId);
     // Key E for this device, asking for the password when none is known.
     // Empty (and `cancelled` true) when the user cancels the prompt.

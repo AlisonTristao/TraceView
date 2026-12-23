@@ -371,6 +371,8 @@ void OtaDevicePanel::buildUi() {
     m_toAppButton = new QPushButton(tr("Back to the application"), installCard);
     m_toAppButton->setToolTip(tr("Leave the recovery for the application already installed."));
     connect(m_toAppButton, &QPushButton::clicked, this, &OtaDevicePanel::backToApp);
+    m_cancelButton = new QPushButton(tr("Cancel"), installCard);
+    connect(m_cancelButton, &QPushButton::clicked, this, &OtaDevicePanel::cancelInstall);
     m_installButton = new QPushButton(installCard);
     DialogChrome::setButtonVariant(m_installButton, "primary");
     m_installButton->setCursor(Qt::PointingHandCursor);
@@ -378,6 +380,7 @@ void OtaDevicePanel::buildUi() {
 
     auto* buttons = new QHBoxLayout();
     buttons->addWidget(m_progressText, 1);
+    buttons->addWidget(m_cancelButton);
     buttons->addWidget(m_toAppButton);
     buttons->addWidget(m_installButton);
 
@@ -452,7 +455,7 @@ void OtaDevicePanel::sizeButtons() {
         width = std::max(width, metrics.horizontalAdvance(label));
     }
     const QSize size(width + 40, metrics.height() + 16);
-    for (QPushButton* button : {m_chooseButton, m_toAppButton, m_installButton}) {
+    for (QPushButton* button : {m_chooseButton, m_cancelButton, m_toAppButton, m_installButton}) {
         button->setFixedSize(size);
     }
 }
@@ -694,6 +697,15 @@ void OtaDevicePanel::beginUpload(const QByteArray& keyE) {
     setPhase(Phase::Uploading);
     m_pollTimer->start();
     m_client->uploadFirmware(m_device.id, otaAddressFor(m_device), keyE, m_filePath);
+}
+
+void OtaDevicePanel::cancelInstall() {
+    if (m_phase == Phase::Uploading) {
+        m_client->cancelUpload(m_device.id);  // ends in onUploadFinished()
+    } else if (m_phase == Phase::Restarting) {
+        m_pendingKey.clear();
+        setPhase(Phase::Failed, tr("Cancelled before anything was sent."));
+    }
 }
 
 void OtaDevicePanel::backToApp() {
@@ -961,7 +973,10 @@ void OtaDevicePanel::refreshButtons() {
     } else {
         m_installButton->setToolTip(QString());
     }
-    m_toAppButton->setVisible(m_recovery.has_value() && m_recovery->appValid);
+    // Not while Starting: the image is already on the device.
+    m_cancelButton->setVisible(m_phase == Phase::Restarting || m_phase == Phase::Uploading);
+    m_toAppButton->setVisible(m_recovery.has_value() && m_recovery->appValid &&
+                              !m_cancelButton->isVisibleTo(this));
     m_toAppButton->setEnabled(!busy() && inRecovery);
 }
 
