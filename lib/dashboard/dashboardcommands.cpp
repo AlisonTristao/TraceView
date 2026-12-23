@@ -101,6 +101,22 @@ void ResizeWidgetCommand::undo() {
     m_grid->applyResize(m_itemId, m_fromGeometry, m_breakpoint);
 }
 
+SetCanvasHeightCommand::SetCanvasHeightCommand(DashboardGrid* grid, DashboardBreakpoint breakpoint,
+                                               double fromHeight, double toHeight)
+    : QUndoCommand(QCoreApplication::translate("DashboardCommands", "Resize Canvas")),
+      m_grid(grid),
+      m_breakpoint(breakpoint),
+      m_fromHeight(fromHeight),
+      m_toHeight(toHeight) {}
+
+void SetCanvasHeightCommand::redo() {
+    m_grid->applyCanvasHeight(m_breakpoint, m_toHeight);
+}
+
+void SetCanvasHeightCommand::undo() {
+    m_grid->applyCanvasHeight(m_breakpoint, m_fromHeight);
+}
+
 RenameWidgetCommand::RenameWidgetCommand(DashboardGrid* grid, const QString& itemId,
                                          const QString& fromName, const QString& toName)
     : QUndoCommand(QCoreApplication::translate("DashboardCommands", "Rename Widget")),

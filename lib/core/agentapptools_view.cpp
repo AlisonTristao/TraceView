@@ -245,10 +245,14 @@ void AgentAppTools::registerDashboardViewTools(MainWindow* window, ToolRegistry*
             return;
         }
         const int steps = args.value("steps").toInt();
+        QUndoStack* stack = grid->undoStack();
+        const int indexBefore = stack->index();
+        stack->beginMacro(QCoreApplication::translate("DashboardCommands", "Resize Canvas"));
         for (int i = 0; i < qAbs(steps); ++i) {
             steps > 0 ? grid->growCanvasHeight() : grid->shrinkCanvasHeight();
         }
-        window->applyBreakpointViewport();
+        stack->endMacro();
+        dropMacro(stack, indexBefore, false);
         window->updateCanvasHeightButtons();
         reply(AgentToolResult::json(QJsonObject{{"layout", breakpointToString(breakpoint)},
                                                 {"pages", grid->canvasPages(breakpoint)}}));

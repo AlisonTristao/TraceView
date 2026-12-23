@@ -75,22 +75,23 @@ void DashboardGrid::growCanvasHeight() {
     if (!isPreviewBreakpoint(m_breakpoint)) {
         return;
     }
-    double& multiplier = m_canvasHeightMultiplier[size_t(m_breakpoint)];
+    const double multiplier = canvasHeightMultiplier(m_breakpoint);
     // First grow: start one step above 1.0 (matching the width -- already
     // taller than any real phone/tablet's own aspect ratio) rather than
     // from 0, so the very first click gives a visibly taller canvas right
     // away instead of a no-op-looking jump from "off" to "barely on".
-    multiplier =
+    const double grown =
         qMin(kMaxCanvasPages, (multiplier <= 0.0 ? 1.0 : multiplier) + kCanvasHeightStep);
-    updateGeometry();
-    relayout();
+    if (grown > multiplier) {
+        m_undoStack->push(new SetCanvasHeightCommand(this, m_breakpoint, multiplier, grown));
+    }
 }
 
 void DashboardGrid::shrinkCanvasHeight() {
     if (!isPreviewBreakpoint(m_breakpoint)) {
         return;
     }
-    double& multiplier = m_canvasHeightMultiplier[size_t(m_breakpoint)];
+    const double multiplier = canvasHeightMultiplier(m_breakpoint);
     if (multiplier <= 0.0) {
         return;
     }
@@ -106,9 +107,17 @@ void DashboardGrid::shrinkCanvasHeight() {
         return;
     }
     // Shrunk back to the start: fully off, so the scrollbar goes away.
-    multiplier = shrunk <= 1.0 + kEpsilon ? 0.0 : shrunk;
-    updateGeometry();
-    relayout();
+    m_undoStack->push(new SetCanvasHeightCommand(this, m_breakpoint, multiplier,
+                                                 shrunk <= 1.0 + kEpsilon ? 0.0 : shrunk));
+}
+
+void DashboardGrid::applyCanvasHeight(DashboardBreakpoint breakpoint, double multiplier) {
+    m_canvasHeightMultiplier[size_t(breakpoint)] = multiplier;
+    if (breakpoint == m_breakpoint) {
+        updateGeometry();
+        relayout();
+    }
+    emit canvasHeightChanged();
 }
 
 double DashboardGrid::canvasPages(DashboardBreakpoint breakpoint) const {

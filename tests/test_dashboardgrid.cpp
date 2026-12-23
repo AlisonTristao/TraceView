@@ -116,6 +116,7 @@ private slots:
     void gearMenuAppliesOptionsAndGoesAwayWhenClosed();
     void undoingARemoveRestoresTheLayer();
     void changingATypeKeepsTheLayerOnScreen();
+    void undoNeverLeavesAWidgetBelowTheCanvas();
 };
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
@@ -1362,6 +1363,40 @@ void TestDashboardGrid::changingATypeKeepsTheLayerOnScreen() {
     QCOMPARE(stackedIds(grid), original);
     grid.undoStack()->undo();
     QCOMPARE(stackedIds(grid), original);
+}
+
+void TestDashboardGrid::undoNeverLeavesAWidgetBelowTheCanvas() {
+    constexpr DashboardBreakpoint kSmall = DashboardBreakpoint::Small;
+    DashboardGrid grid;
+    grid.setBreakpoint(kSmall);
+    grid.addItem("led");
+    const QString id = grid.items().first().id;
+    for (int i = 0; i < 5; ++i) {
+        grid.growCanvasHeight();
+    }
+    QVERIFY(grid.setItemGeometry(id, kSmall, QRectF(0, 1.5, 0.5, 0.25)));
+    QVERIFY(grid.setItemGeometry(id, kSmall, QRectF(0, 0, 0.5, 0.25)));
+    while (grid.canvasHeightMultiplier(kSmall) > 0.0) {
+        grid.shrinkCanvasHeight();
+    }
+    // Undone from another layout too: the canvas is the recorded one's.
+    grid.setBreakpoint(DashboardBreakpoint::Medium);
+
+    const auto fits = [&] {
+        const DashboardItem* item = grid.findItem(id);
+        return !item || item->geometry(kSmall).y + item->geometry(kSmall).height <=
+                            grid.canvasPages(kSmall) + 1e-6;
+    };
+    while (grid.undoStack()->canUndo()) {
+        grid.undoStack()->undo();
+        QVERIFY(fits());
+    }
+    while (grid.undoStack()->canRedo()) {
+        grid.undoStack()->redo();
+        QVERIFY(fits());
+    }
+    QCOMPARE(grid.canvasHeightMultiplier(kSmall), 0.0);
+    QCOMPARE(grid.canvasHeightMultiplier(DashboardBreakpoint::Medium), 0.0);
 }
 
 QTEST_MAIN(TestDashboardGrid)

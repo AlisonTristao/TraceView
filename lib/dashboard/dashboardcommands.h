@@ -104,6 +104,24 @@ private:
     DashboardBreakpoint m_breakpoint;
 };
 
+// Grows or shrinks one layout's canvas. In the undo stack with the moves made
+// on it, so undoing one never leaves a widget below a canvas shrunk since.
+class SetCanvasHeightCommand : public QUndoCommand {
+public:
+    // Heights as DashboardGrid::canvasHeightMultiplier() gives them.
+    SetCanvasHeightCommand(DashboardGrid* grid, DashboardBreakpoint breakpoint, double fromHeight,
+                           double toHeight);
+
+    void undo() override;
+    void redo() override;
+
+private:
+    DashboardGrid* m_grid;
+    DashboardBreakpoint m_breakpoint;
+    double m_fromHeight;
+    double m_toHeight;
+};
+
 class RenameWidgetCommand : public QUndoCommand {
 public:
     RenameWidgetCommand(DashboardGrid* grid, const QString& itemId, const QString& fromName,

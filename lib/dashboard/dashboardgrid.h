@@ -37,6 +37,7 @@ class RemoveWidgetCommand;
 class RemoveWidgetsCommand;
 class MoveWidgetsCommand;
 class ResizeWidgetCommand;
+class SetCanvasHeightCommand;
 class ChangeWidgetTypeCommand;
 class RenameWidgetCommand;
 class SetItemKeyCommand;
@@ -81,6 +82,7 @@ class DashboardGrid : public QWidget {
     friend class RemoveWidgetsCommand;
     friend class MoveWidgetsCommand;
     friend class ResizeWidgetCommand;
+    friend class SetCanvasHeightCommand;
     friend class ChangeWidgetTypeCommand;
     friend class RenameWidgetCommand;
     friend class SetItemKeyCommand;
@@ -107,7 +109,7 @@ public:
     // Small/Medium only: grows or shrinks the canvas by one step past the
     // viewport height, adding rows below (items keep their size: y/height
     // are in pages). Shrinking stops at the lowest item; back to the start
-    // it is off again. Saved per workspace.
+    // it is off again. One undo step each. Saved per workspace.
     void growCanvasHeight();
     void shrinkCanvasHeight();
     // 0 = off, else the canvas height in viewport heights. MainWindow sizes
@@ -319,6 +321,9 @@ signals:
     // project last saved. MainWindow uses this to keep the screen-size
     // button's icon/menu in sync regardless of which of those caused it.
     void breakpointChanged(DashboardBreakpoint breakpoint);
+    // The canvas of some layout grew or shrank (undo and redo included); a
+    // fromJson() load doesn't emit it.
+    void canvasHeightChanged();
     // setGridPrecision() changed it, or a fromJson() load set a different one.
     void gridPrecisionChanged(int precision);
 
@@ -391,6 +396,7 @@ private:
     // canvas, matching DashboardItem — a QRectF here since edge/corner
     // resizing can move the anchored position, not just the size.
     void applyResize(const QString& itemId, const QRectF& geometry, DashboardBreakpoint breakpoint);
+    void applyCanvasHeight(DashboardBreakpoint breakpoint, double multiplier);
     void applyTypeChange(const QString& itemId, const QString& typeId);
     void applyRename(const QString& itemId, const QString& name);
     void applySetKey(const QString& itemId, const QString& key);

@@ -179,7 +179,8 @@ real phone/tablet in User mode as well as the Developer preview. On
 Android/iOS the page also scrolls by finger drag (`QScroller`), except while
 editing, where a drag moves widgets. Off (canvas exactly one viewport tall)
 until the first click; shrinking back past that same first step resets it
-fully, and shrinking never cuts off the lowest widget. Persisted per
+fully, and shrinking never cuts off the lowest widget. Each step is an undo
+step, so undoing a move also finds the canvas it was made on. Persisted per
 breakpoint alongside its layout
 (`canvasHeightMultiplier` in the project file, see "Project file" below),
 since it's part of how that breakpoint's arrangement was built.
