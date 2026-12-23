@@ -2,12 +2,14 @@
 // the receivers of its own (source, topic)) and RepaintClock (one repaint
 // tick for every requesting widget).
 
+#include <QJsonArray>
 #include <QWidget>
 #include <QtTest>
 
 #include "backend/backend.h"
 #include "dashboard/repaintclock.h"
 #include "dashboard/topicsampledispatcher.h"
+#include "dashboard/widgets/chartwidgets.h"
 
 using namespace traceview;
 
@@ -131,6 +133,38 @@ private slots:
         // Ten requests before the tick are one repaint each.
         QCOMPARE(a.paints, a0 + 1);
         QCOMPARE(b.paints, b0 + 1);
+    }
+
+    void chartsRepaintOnTheClock() {
+        class Chart : public DummyLineChartWidget {
+        public:
+            int paints = 0;
+
+        protected:
+            void paintEvent(QPaintEvent* event) override {
+                ++paints;
+                DummyLineChartWidget::paintEvent(event);
+            }
+        };
+        Chart chart;
+        chart.setConfig({{"series", QJsonArray{QJsonObject{{"fieldId", 1}}}}});
+        chart.resize(200, 100);
+        chart.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&chart));
+        QTest::qWait(50);
+
+        // A tick just now, and the next one far away.
+        RepaintClock& clock = RepaintClock::instance();
+        clock.setIntervalMs(0);
+        bool ticked = false;
+        clock.request(&chart, [&ticked] { ticked = true; });
+        QTRY_VERIFY(ticked);
+        clock.setIntervalMs(400);
+        const int before = chart.paints;
+        chart.appendFieldSample(1, 1, 1.0);
+        QTest::qWait(150);
+        QCOMPARE(chart.paints, before);
+        QTRY_COMPARE(chart.paints, before + 1);
     }
 };
 

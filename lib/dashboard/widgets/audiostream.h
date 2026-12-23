@@ -9,6 +9,12 @@ namespace traceview {
 // The signal side of the Audio Spectrum widget, free of Qt Multimedia and of
 // painting so it can be tested on its own (tests/test_audiostream.cpp).
 
+// Sample rates the audio views accept, in Hz. The rate comes off the wire and
+// sizes buffers and frequency axes, so anything else is dropped.
+constexpr double kMinSampleRate = 50.0;
+constexpr double kMaxSampleRate = 1e6;
+bool isUsableSampleRate(double hz);  // false for NaN and infinities too
+
 // Magnitude spectrum of the newest `size` samples: Hann window, radix-2 FFT,
 // in dB relative to a full-scale sine (a sine of amplitude 1.0 reads 0 dB at
 // its bin). `size` is a power of two, 256..32768.
@@ -77,7 +83,8 @@ public:
     void setLatency(int targetMs, int maxMs);
 
     // A block at `inputRate` Hz. A different rate than the previous blocks
-    // resets the buffer (and the filters) first.
+    // resets the buffer (and the filters) first; an unusable one drops the
+    // block. A NaN or infinite sample plays as silence.
     void push(const float* samples, int count, double inputRate);
     void pushSilence(int count);
     void clear();

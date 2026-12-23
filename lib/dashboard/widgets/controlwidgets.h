@@ -408,6 +408,7 @@ public:
     explicit LedWidget(QWidget* parent = nullptr);
 
     void setConfig(const QJsonObject& config) override;
+    void deviceConnectionChanged(bool connected) override;
 
     // Whether the lamp is lit now (ignoring the blink phase) -- exposed for
     // tests.

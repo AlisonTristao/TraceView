@@ -10,6 +10,7 @@
 #include "dashboard/dashboarditem.h"
 #include "dashboard/dashboardwidget.h"
 #include "dashboard/widgets/chartwidgets.h"
+#include "dashboard/widgets/controlwidgets.h"
 #include "traceview/framestyle.h"
 #include "traceview/thememanager.h"
 
@@ -72,6 +73,7 @@ class TestDashboardGrid : public QObject {
 
 private slots:
     void addItemPushesUndoableCommand();
+    void ledGoesOutWhenItsDeviceDrops();
     void removeSelectedPushesUndoableCommand();
     void renameSelectedUpdatesDisplayName();
     void setSelectedKeyRejectsDuplicateKeys();
@@ -108,6 +110,36 @@ private slots:
     void itemAddressedEditsAreUndoableAndLeaveSelectionAlone();
     void setItemGeometryRejectsOffCanvas();
 };
+
+void TestDashboardGrid::ledGoesOutWhenItsDeviceDrops() {
+    DashboardGrid grid;
+    grid.fromJson({{"items", QJsonArray{QJsonObject{{"id", "led"},
+                                                    {"type", "led"},
+                                                    {"key", "led"},
+                                                    {"x", 0.0},
+                                                    {"y", 0.0},
+                                                    {"width", 0.5},
+                                                    {"height", 0.5},
+                                                    {"config", QJsonObject{{"deviceId", "dev"},
+                                                                           {"sourceId", "0x1"},
+                                                                           {"topicId", "0x0101"},
+                                                                           {"fieldId", 2}}}}}}});
+    auto* led = dynamic_cast<traceview::LedWidget*>(grid.keyedWidgets().value("led"));
+    QVERIFY(led);
+    grid.setDeviceConnected("dev", true);
+    led->onFieldSample({1, 0x0101, 2, 0}, 0, 1.0);
+    QVERIFY(led->isOn());
+
+    grid.setDeviceConnected("other", true);
+    grid.setDeviceConnected("other", false);
+    QVERIFY(led->isOn());
+    grid.setDeviceConnected("dev", false);
+    QVERIFY(!led->isOn());
+
+    // Back, it waits for a new reading.
+    grid.setDeviceConnected("dev", true);
+    QVERIFY(!led->isOn());
+}
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
     DashboardGrid grid;

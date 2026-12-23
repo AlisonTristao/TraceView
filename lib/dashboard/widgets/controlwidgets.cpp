@@ -1014,9 +1014,10 @@ LedWidget::LedWidget(QWidget* parent) : StyledControlWidget(parent) {
 
 void LedWidget::setConfig(const QJsonObject& config) {
     const LedConfig previous = m_config;
+    const QString previousDeviceId = m_deviceId;
     m_config = parseLedConfig(config);
     m_deviceId = config.value("deviceId").toString();
-    if (previous.sourceId != m_config.sourceId || previous.topicId != m_config.topicId ||
+    if (previousDeviceId != m_deviceId || previous.sourceId != m_config.sourceId || previous.topicId != m_config.topicId ||
         previous.fieldId != m_config.fieldId) {
         // A value read from another field says nothing about this one.
         m_hasValue = false;
@@ -1102,6 +1103,13 @@ void LedWidget::onTextSample(quint32 sourceId, quint16 topicId, quint64 timestam
     Q_UNUSED(topicId);
     Q_UNUSED(timestampUs);
     Q_UNUSED(text);
+}
+
+void LedWidget::deviceConnectionChanged(bool connected) {
+    if (!connected) {
+        m_hasValue = false;  // an alarm lamp must not stay lit on old news
+        updateLamp();
+    }
 }
 
 void LedWidget::setValue(double value) {

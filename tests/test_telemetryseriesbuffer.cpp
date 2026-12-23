@@ -19,6 +19,8 @@ private slots:
     void windowStaysCorrectAcrossManyTrims();
     void valuesTracksAppendsAndClear();
     void valuesIsStableBetweenAppends();
+    void finiteSpanFollowsTheWindow();
+    void timingSurvivesADeviceRestart();
 };
 
 void TestTelemetrySeriesBuffer::startsEmpty() {
@@ -143,6 +145,54 @@ void TestTelemetrySeriesBuffer::valuesIsStableBetweenAppends() {
 
     QCOMPARE(held, (QVector<double>{1.0, 2.0}));
     QCOMPARE(buffer.values(), (QVector<double>{2.0, 3.0}));
+}
+
+void TestTelemetrySeriesBuffer::finiteSpanFollowsTheWindow() {
+    TelemetrySeriesBuffer buffer;
+    buffer.setCapacity(5);
+    QVERIFY(qIsNaN(buffer.finiteSpan().lo));
+    QVERIFY(qIsNaN(buffer.finiteSpan().hi));
+
+    // Extremes enter, repeat and leave the window, gaps in between: the span
+    // kept by append() must always equal a scan of what is held.
+    const QVector<double> stream = {3.0,  qQNaN(), 9.0, 9.0, -4.0, 1.0, qInf(), 2.0,
+                                    2.0,  1.5,     1.0, 7.0, 6.0,  5.0, 4.0,    3.0,
+                                    -1.0, -2.0,    0.0, 0.5, 0.25};
+    for (double value : stream) {
+        buffer.append(1, value);
+        double lo = qQNaN();
+        double hi = qQNaN();
+        for (const TelemetrySeriesBuffer::Sample& sample : buffer.samples()) {
+            if (qIsFinite(sample.value)) {
+                lo = qIsNaN(lo) ? sample.value : qMin(lo, sample.value);
+                hi = qIsNaN(hi) ? sample.value : qMax(hi, sample.value);
+            }
+        }
+        QCOMPARE(buffer.finiteSpan().lo, lo);
+        QCOMPARE(buffer.finiteSpan().hi, hi);
+    }
+
+    buffer.setCapacity(1);
+    QCOMPARE(buffer.finiteSpan().hi, 0.25);
+    buffer.clear();
+    QVERIFY(qIsNaN(buffer.finiteSpan().lo));
+}
+
+void TestTelemetrySeriesBuffer::timingSurvivesADeviceRestart() {
+    TelemetrySeriesBuffer buffer;
+    buffer.append(60'000'000, 1.0);
+    QCOMPARE(buffer.timing().rateHz, 0.0);
+    buffer.append(60'100'000, 1.0);
+    buffer.append(60'200'000, 1.0);
+    QCOMPARE(buffer.timing().spanSeconds, 0.2);
+    QCOMPARE(buffer.timing().rateHz, 10.0);
+
+    // Its clock starts over: not a span of half a million years.
+    buffer.append(1'000'000, 1.0);
+    QCOMPARE(buffer.timing().spanSeconds, 0.0);
+    buffer.append(1'500'000, 1.0);
+    QCOMPARE(buffer.timing().spanSeconds, 0.5);
+    QCOMPARE(buffer.timing().rateHz, 2.0);
 }
 
 }  // namespace

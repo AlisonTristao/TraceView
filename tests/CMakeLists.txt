@@ -193,6 +193,8 @@ set_target_properties(test_devicescripts PROPERTIES AUTORCC ON)
 add_traceview_test(test_agenttools traceview_ui Qt6::Qml)
 target_sources(test_agenttools PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
 set_target_properties(test_agenttools PROPERTIES AUTORCC ON)
+# Live samples reach the charts of the open dashboard, for their topic only.
+add_traceview_test(test_widgetsubscriptions traceview_ui)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.

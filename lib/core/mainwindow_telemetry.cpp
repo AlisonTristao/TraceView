@@ -59,6 +59,18 @@ namespace traceview {
 
 using namespace mainwindow_detail;
 
+namespace {
+
+template <typename Widget>
+void addSampleReceiver(TopicSampleDispatcher* dispatcher, const WidgetTopicRequest& request,
+                       Widget* widget) {
+    dispatcher->add(request.sourceId, request.topicId, widget,
+                    [widget](const TelemetryFieldBinding& binding, quint64 timestampUs,
+                             double value) { widget->onFieldSample(binding, timestampUs, value); });
+}
+
+}  // namespace
+
 void MainWindow::wireChartWidgetToTelemetry(DashboardWidget* widget) {
     if (auto* consumer = dynamic_cast<TelemetryConsumer*>(widget)) {
         // Its commands go out the way a device script's do (Backend::
@@ -93,11 +105,14 @@ void MainWindow::wireChartWidgetToTelemetry(DashboardWidget* widget) {
         }
     });
 
-    seedWidgetFromHistory(widget);
     refreshWidgetSubscription(widget);
 }
 
 void MainWindow::refreshWidgetSubscription(DashboardWidget* widget) {
+    // Before the subscription, so live samples land after the history. A no-op
+    // for every series that was already showing its field.
+    seedWidgetFromHistory(widget);
+
     const WidgetTopicRequest request = widgetTopicRequest(widget, m_dashboardGrid);
     WidgetSubscription& sub = m_widgetSubscriptions[widget];
 
@@ -115,6 +130,7 @@ void MainWindow::refreshWidgetSubscription(DashboardWidget* widget) {
             oldBackend->removeSubscriber(sub.handle);
         }
         disconnect(oldBackend, nullptr, widget, nullptr);
+        TopicSampleDispatcher::of(oldBackend)->remove(widget);
     }
 
     if (!newConnection) {
@@ -125,23 +141,28 @@ void MainWindow::refreshWidgetSubscription(DashboardWidget* widget) {
     }
 
     if (oldBackend != newBackend) {
-        if (auto* chart = dynamic_cast<ChartWidgetBase*>(widget)) {
-            connect(newConnection->backend(), &Backend::fieldSample, chart,
-                    &ChartWidgetBase::onFieldSample);
-        } else if (auto* gauge = dynamic_cast<DummyGaugeWidget*>(widget)) {
-            connect(newConnection->backend(), &Backend::fieldSample, gauge,
-                    &DummyGaugeWidget::onFieldSample);
-        } else if (auto* board = dynamic_cast<TextBoardWidget*>(widget)) {
+        if (auto* board = dynamic_cast<TextBoardWidget*>(widget)) {
             connect(newConnection->backend(), &Backend::textSample, board,
                     &TextBoardWidget::onTextSample);
             connect(newConnection->backend(), &Backend::binarySample, board,
                     &TextBoardWidget::onBinarySample);
         } else if (auto* audio = dynamic_cast<AudioStreamWidget*>(widget)) {
-            connect(newConnection->backend(), &Backend::fieldSample, audio,
-                    &AudioStreamWidget::onFieldSample);
             connect(newConnection->backend(), &Backend::arraySample, audio,
                     &AudioStreamWidget::onArraySample);
         }
+    }
+
+    // Scalar samples through the Backend's dispatcher, for this widget's topic
+    // only; registered again on every refresh, since an edit can move it to
+    // another topic of the same Backend.
+    TopicSampleDispatcher* dispatcher = TopicSampleDispatcher::of(newBackend);
+    dispatcher->remove(widget);
+    if (auto* chart = dynamic_cast<ChartWidgetBase*>(widget)) {
+        addSampleReceiver(dispatcher, request, chart);
+    } else if (auto* gauge = dynamic_cast<DummyGaugeWidget*>(widget)) {
+        addSampleReceiver(dispatcher, request, gauge);
+    } else if (auto* audio = dynamic_cast<AudioStreamWidget*>(widget)) {
+        addSampleReceiver(dispatcher, request, audio);
     }
 
     // A widget is a reference to its topic; the Backend folds them into one

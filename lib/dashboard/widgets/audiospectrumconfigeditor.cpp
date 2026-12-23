@@ -185,6 +185,8 @@ void AudioSpectrumConfigEditor::adoptTopicFields() {
     const QVector<CatalogTopicField> fields =
         resolveCatalogTopicFields(m_devices, m_deviceCombo->currentData().toString(),
                                   formatHexId(m_sourceId, 8), formatHexId(m_topicId, 4));
+    bool hasRate = false;
+    bool hasSeq = false;
     for (const CatalogTopicField& field : fields) {
         if (isArrayField(field)) {
             if (m_samplesFieldId != field.fieldId) {
@@ -208,12 +210,24 @@ void AudioSpectrumConfigEditor::adoptTopicFields() {
                 m_rateFieldName.clear();
             }
             m_rateFieldId = field.fieldId;
+            hasRate = true;
         } else if (field.name == QLatin1String("seq")) {
             if (m_seqFieldId != field.fieldId) {
                 m_seqFieldName.clear();
             }
             m_seqFieldId = field.fieldId;
+            hasSeq = true;
         }
+    }
+    // A known topic without them: 0 binds to no field, where the previous (or
+    // default) id could name an unrelated one and read its values as a rate.
+    if (!fields.isEmpty() && !hasRate) {
+        m_rateFieldId = 0;
+        m_rateFieldName.clear();
+    }
+    if (!fields.isEmpty() && !hasSeq) {
+        m_seqFieldId = 0;
+        m_seqFieldName.clear();
     }
 }
 

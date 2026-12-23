@@ -144,7 +144,7 @@ void DummyBarChartWidget::paintEvent(QPaintEvent*) {
     const QRect area = paintChartCard(painter, style, colors, palette);
 
     const QVector<QVector<double>> values = seriesValues();
-    const SeriesAxes axes = seriesAxes(values);
+    const SeriesAxes axes = seriesAxes();
     // No time/sample X axis -- a fixed bar per series, each labeled with its
     // own current value directly below it rather than scrolling through
     // history.

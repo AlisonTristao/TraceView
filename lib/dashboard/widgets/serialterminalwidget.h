@@ -76,6 +76,10 @@ protected:
 
 private:
     static constexpr int kCursorBlinkIntervalMs = 600;
+    // A device that never sends a line break (binary data, a wrong baud rate)
+    // gets one here: the whole line is redrawn on every chunk, and the
+    // scrollback limit only counts finished lines.
+    static constexpr int kMaxLineLength = 4096;
 
     // The active graphic rendition, carried across appendData() calls and
     // across committed lines exactly as a real terminal carries SGR state.
@@ -97,7 +101,13 @@ private:
     void commitLine();
     void renderCurrentLineAndCursor();
     void renderCurrentLine();  // the current line into the document
-    void placeCaret();         // the widget's caret at m_cursorCol
+    // The widget's caret at m_cursorCol, unless that would disturb what the
+    // user is looking at: a selection, or a view that does not follow output.
+    void placeCaret();
+    // Typed or pasted bytes to the device. Ends a selection, as terminals do,
+    // so a forgotten one never turns a later Ctrl+C into a copy.
+    void sendInput(const QByteArray& data);
+    void clearSelection();
     void insertLineRuns(QTextCursor& cursor, const QString& line, const QVector<Pen>& pens);
     QTextCharFormat charFormatForPen(const Pen& pen) const;
     void applySgr(const QString& params);
