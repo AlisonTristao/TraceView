@@ -129,10 +129,7 @@ void MainWindow::dialDirectTarget(DeviceConnection* connection, const Device& de
     }
     if (device.transportType == TransportType::Ble) {
         // Same one-password-per-device channel-B key as Tcp above
-        // (Device::peerPassword). connectToBle() itself no-ops without
-        // TRACEVIEW_ENABLE_BLE (no BleTransport exists in that
-        // configuration -- see deviceconnection.cpp's constructor), so no
-        // build-time guard is needed here.
+        // (Device::peerPassword).
         connection->connectToBle(device.bleAddress, channelKeyFor(device.peerPassword));
         return;
     }
@@ -358,7 +355,8 @@ void MainWindow::tickDeviceLinkCycles() {
         QVector<bool> usable(count);
         for (int i = 0; i < count; ++i) {
             const DeviceLink link = deviceLinkAt(device, i);
-            usable[i] = deviceLinkUsable(device, link);
+            usable[i] = deviceLinkUsable(device, link) &&
+                        DeviceConnection::supportsTransport(link.transportType);
         }
         // An automatic link that resolved to nothing dialed an empty target,
         // which DeviceConnection reads as "offline" -- but the user still
@@ -400,6 +398,7 @@ void MainWindow::updateLinkProbes(const Device& device, bool searching) {
     for (int i = 0; i < count; ++i) {
         const DeviceLink link = deviceLinkAt(device, i);
         const bool probed = i != device.activeLink && deviceLinkUsable(device, link) &&
+                            DeviceConnection::supportsTransport(link.transportType) &&
                             link.transportType != TransportType::HubChannel;
         // An automatic link probes whatever its name resolves to right now,
         // and nothing while it resolves to nothing.

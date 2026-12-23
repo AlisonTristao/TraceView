@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QString>
 #include <QtGlobal>
+#include <optional>
 
 #include "devices/device.h"
 
@@ -53,6 +54,14 @@ public:
                               TransportType transportType = TransportType::Serial,
                               QObject* parent = nullptr);
     ~DeviceConnection() override;
+
+    // Whether this build can use `type` at all: a project may hold links made
+    // on a computer with more ports than this phone. A connection of an
+    // unsupported type can be created and told to connect; it only reports
+    // errorOccurred() and stays disconnected.
+    static bool supportsTransport(TransportType type);
+    // Makes one type behave as not built in, for connections created after.
+    static void setUnsupportedForTesting(std::optional<TransportType> type);
 
     // Delay before the next attempt after `failures` in a row: the retry tick
     // for the first kFastReconnectAttempts (a reboot comes back in seconds),
@@ -136,7 +145,7 @@ public:
     // `fallbackHost` is dialed when mDNS does not answer for a *.local host.
     void connectToTcp(const QString& host, quint16 port, const QByteArray& endpointKey,
                       const QString& fallbackHost = QString());
-    // BLE only (and a no-op without TRACEVIEW_ENABLE_BLE). `address` is a
+    // BLE only. `address` is a
     // discovery hint, not identity (Device::bleAddress); empty means not
     // configured. `endpointKey` as for connectToTcp().
     void connectToBle(const QString& address, const QByteArray& endpointKey);
@@ -204,12 +213,16 @@ private:
     // the reported state and phase in line with that, idempotently.
     void syncHubState();
     void attemptReconnect();
+    // True, having recorded the intent and reported why, when this
+    // connection's transport is not in this build.
+    bool refuseUnsupported(bool wanted);
     // Intentional close path. Unlike session-recovery recycling, this first
     // asks an established serial BTP session to close and drains that final
     // frame before lowering DTR/RTS.
     void closeTransportGracefully();
 
     TransportType m_transportType;
+    const bool m_supported;
     Transport* m_transport = nullptr;
     SerialTransport* m_serialTransport = nullptr;
     UsbHidManager* m_usbHidManager = nullptr;

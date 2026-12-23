@@ -68,11 +68,77 @@ BtpSessionAxes toBtpSessionAxes(TransportType type) {
     }
     return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
 }
+// Stands in for a transport this build does not have (USB on iOS, HID on
+// Android), so a device saved on another computer is merely never connected.
+class UnavailableTransport : public Transport {
+public:
+    using Transport::Transport;
+    void close() override {}
+    bool isConnected() const override {
+        return false;
+    }
+    bool write(const QByteArray&) override {
+        return false;
+    }
+};
+
+std::optional<TransportType> g_unsupportedForTesting;
+
 }  // namespace
 
+bool DeviceConnection::supportsTransport(TransportType type) {
+    if (g_unsupportedForTesting == type) {
+        return false;
+    }
+    switch (type) {
+        case TransportType::Serial:
+#ifdef TRACEVIEW_ENABLE_SERIAL
+            return true;
+#else
+            return false;
+#endif
+        case TransportType::UsbHid:
+#ifdef TRACEVIEW_ENABLE_USB_HID
+            return true;
+#else
+            return false;
+#endif
+        case TransportType::Ble:
+#ifdef TRACEVIEW_ENABLE_BLE
+            return true;
+#else
+            return false;
+#endif
+        case TransportType::HubChannel:
+        case TransportType::Tcp:
+            break;
+    }
+    return true;
+}
+
+void DeviceConnection::setUnsupportedForTesting(std::optional<TransportType> type) {
+    g_unsupportedForTesting = type;
+}
+
+bool DeviceConnection::refuseUnsupported(bool wanted) {
+    if (m_supported) {
+        return false;
+    }
+    m_shouldBeConnected = wanted;
+    m_switchedOff = false;
+    if (wanted) {
+        emit errorOccurred(tr("This version of TraceView has no support for this kind of connection"));
+    }
+    return true;
+}
+
 DeviceConnection::DeviceConnection(CommType commType, TransportType transportType, QObject* parent)
-    : QObject(parent), m_transportType(transportType) {
-    switch (transportType) {
+    : QObject(parent),
+      m_transportType(transportType),
+      m_supported(supportsTransport(transportType)) {
+    if (!m_supported) {
+        m_transport = new UnavailableTransport(this);
+    } else switch (transportType) {
         case TransportType::Serial:
 #ifdef TRACEVIEW_ENABLE_SERIAL
 #ifdef Q_OS_ANDROID
@@ -92,11 +158,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_serialTransport;
             break;
 #else
-            // Same as the Ble case below: without TRACEVIEW_ENABLE_SERIAL, no
-            // SerialTransport implementation even exists to construct.
-            // DeviceConfigDialog does not offer Serial as a selectable
-            // transport in that configuration for exactly this reason.
-            break;
+            break;  // not in this build: m_supported is false
 #endif
         case TransportType::UsbHid:
 #ifdef TRACEVIEW_ENABLE_USB_HID
@@ -104,8 +166,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_usbHidManager;
             break;
 #else
-            // Same as Serial just above, for TRACEVIEW_ENABLE_USB_HID.
-            break;
+            break;  // not in this build: m_supported is false
 #endif
         case TransportType::HubChannel:
             // Built unconfigured (peer 0) and pointed at a robot later by
@@ -145,10 +206,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_bleTransport;
             break;
 #else
-            // No BleTransport in this build (DeviceConfigDialog does not
-            // offer Ble): m_transport stays null and the connects below
-            // no-op.
-            break;
+            break;  // not in this build: m_supported is false
 #endif
     }
 
@@ -271,6 +329,9 @@ bool DeviceConnection::isConnected() const {
 }
 
 void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
+    if (refuseUnsupported(!target.isEmpty())) {
+        return;
+    }
     const bool targetChanged = target != m_target || baudRate != m_baudRate;
     // Same target, already wanted, already up or on its way up: nothing to
     // do. MainWindow calls this on every deviceUpdated, whatever was edited.
@@ -376,6 +437,9 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
 }
 
 void DeviceConnection::connectToBle(const QString& address, const QByteArray& endpointKey) {
+    if (refuseUnsupported(!address.trimmed().isEmpty())) {
+        return;
+    }
 #ifdef TRACEVIEW_ENABLE_BLE
     if (m_bleTransport == nullptr) {
         return;
@@ -527,7 +591,7 @@ void DeviceConnection::setAvailable(bool available) {
         return;
     }
 
-    if (m_shouldBeConnected && !m_transport->isConnected()) {
+    if (m_supported && m_shouldBeConnected && !m_transport->isConnected()) {
         setConnectionPhase(ConnectionPhase::Connecting);
         resetReconnectBackoff();  // the port just (re)appeared: try it now
         attemptReconnect();
@@ -668,7 +732,7 @@ void DeviceConnection::resetReconnectBackoff() {
 }
 
 void DeviceConnection::attemptReconnect() {
-    if (!m_shouldBeConnected || !m_transportAvailable || m_reconnectPaused) {
+    if (!m_supported || !m_shouldBeConnected || !m_transportAvailable || m_reconnectPaused) {
         return;
     }
     if (m_hubTransport != nullptr) {
