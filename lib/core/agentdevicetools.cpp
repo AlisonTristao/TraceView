@@ -795,7 +795,7 @@ void AgentAppTools::registerOtaTools(MainWindow* window, ToolRegistry* registry)
             reply(AgentToolResult::error(QStringLiteral("Unknown device \"%1\".").arg(id)));
             return;
         }
-        const QString address = otaAddressFor(*device);
+        const QString address = window->otaAddressOf(*device);
         if (address.isEmpty()) {
             reply(AgentToolResult::error(QStringLiteral(
                 "No address for the device: connect it over TCP, or set otaAddress.")));
@@ -854,7 +854,7 @@ void AgentAppTools::registerOtaTools(MainWindow* window, ToolRegistry* registry)
             reply(AgentToolResult::error(QStringLiteral("Unknown device \"%1\".").arg(id)));
             return;
         }
-        const QString address = otaAddressFor(*device);
+        const QString address = window->otaAddressOf(*device);
         if (address.isEmpty()) {
             reply(AgentToolResult::error(QStringLiteral(
                 "No address for the device: connect it over TCP, or set otaAddress.")));
@@ -926,7 +926,7 @@ void AgentAppTools::registerOtaTools(MainWindow* window, ToolRegistry* registry)
             reply(AgentToolResult::error(QStringLiteral("Unknown device \"%1\".").arg(id)));
             return;
         }
-        const QString address = otaAddressFor(*device);
+        const QString address = window->otaAddressOf(*device);
         if (address.isEmpty()) {
             reply(AgentToolResult::error(QStringLiteral(
                 "No address for the device: connect it over TCP, or set otaAddress.")));

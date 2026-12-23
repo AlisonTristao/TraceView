@@ -31,6 +31,7 @@
 #include "diagram/diagramscriptruntime.h"
 #include "logs/logviewer.h"
 #include "homepage.h"
+#include "ota/otaclient.h"
 #include "ota/otadevicepanel.h"
 #include "ota/otatab.h"
 #include "ribbon.h"
@@ -175,6 +176,10 @@ void MainWindow::onOpenOtaTab() {
         m_ribbon->addTab(tr("OTA Update"), page, /*enabled=*/true, QString(), /*closable=*/true);
     m_otaTabPage = page;
     m_ribbon->setCurrentIndex(index);
+}
+
+QString MainWindow::otaAddressOf(const Device& device) const {
+    return otaAddressFor(device, m_lastOtaEndpoints.value(device.id));
 }
 
 bool MainWindow::installRunning() const {

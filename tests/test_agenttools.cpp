@@ -56,6 +56,7 @@ private slots:
     void deletingAWorkspaceHonoursAllowEverything();
     void accessOnForOneRunCanBeTurnedOff();
     void developerViewsNeedDeveloperMode();
+    void otaToolsFollowADeviceIntoItsRecovery();
     void hugeCanvasResizeReturns();
     void fullScriptLogStillReportsErrors();
 
@@ -301,10 +302,30 @@ void TestAgentTools::developerViewsNeedDeveloperMode() {
         QVERIFY2(call("show_view", {{"view", view}}).isError, view);
     }
     QVERIFY(!call("show_view", {{"view", "dashboard"}}).isError);
+    AppSettings::instance().setAgentAutoApprove(true);
+    QVERIFY(!call("show_view", {{"view", "ota"}}).isError);
+    QTest::qWait(20);
+    AppSettings::instance().setAgentAutoApprove(false);
     QVERIFY(users.login(kDefaultAdminUsername, kDefaultAdminPassword));
     QVERIFY(!call("show_view", {{"view", "devices"}}).isError);
     QTest::qWait(20);
     users.logout();
+}
+
+// The endpoint a device announced goes away with its connection, which is just
+// when its recovery starts to answer there.
+void TestAgentTools::otaToolsFollowADeviceIntoItsRecovery() {
+    const QJsonObject args{{"deviceId", device().id}, {"firmwarePath", "C:/no/such/file.bin"}};
+    QVERIFY(call("ota_upload", args).text.contains("No address"));
+
+    auto* grid = m_window->findChild<DevicesGrid*>();
+    DeviceInfoRecord endpoint;
+    endpoint.key = QStringLiteral("ota_endpoint");
+    endpoint.value = QStringLiteral("robot.local");
+    grid->setDeviceReportedInfo(device().id, {endpoint});
+    grid->setDeviceReportedInfo(device().id, {});
+    QVERIFY(device().reportedInfo.isEmpty());
+    QVERIFY(call("ota_upload", args).text.contains("No file"));
 }
 
 void TestAgentTools::hugeCanvasResizeReturns() {

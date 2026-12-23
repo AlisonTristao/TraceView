@@ -580,6 +580,9 @@ private:
     // A firmware install running in the OTA tab or a TraceKit panel, and the
     // question asked before closing what it runs in.
     bool installRunning() const;
+    // otaAddressFor(), with the endpoint the device last announced: it is
+    // gone from the Device once it restarts into the recovery.
+    QString otaAddressOf(const Device& device) const;
     bool confirmStopInstall(QWidget* parent);
     // File > "BTP Traffic Monitor..." -- opens the singleton BTP monitor tab
     // (creating it on first use) or switches to it. Same singleton-closable-tab
@@ -749,6 +752,8 @@ private:
     // every connect/disconnect too, and only a real change to the links may
     // send the device back to its primary one.
     QHash<QString, QByteArray> m_deviceLinkSignatures;
+    // Device id -> last reportedOtaEndpoint(), see otaAddressOf().
+    QHash<QString, QString> m_lastOtaEndpoints;
     // Per device with an automatic link in use: the link as applyDeviceTarget()
     // last resolved it. Present = dialed and still wanted (an empty target
     // means "still looking for the robot"); removed when the user

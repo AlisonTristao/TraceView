@@ -13,6 +13,7 @@
 #include "core/ribbon.h"
 #include "dashboard/dashboardgrid.h"
 #include "dashboard/layoutadvisor.h"
+#include "preferences/appsettings.h"
 #include "project/dashboardgallery.h"
 #include "project/workspacemanager.h"
 #include "theme/dialogpresenter.h"
@@ -296,8 +297,14 @@ void AgentAppTools::registerDashboardViewTools(MainWindow* window, ToolRegistry*
     show.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
         const QString view = args.value("view").toString();
         // User mode has no way to these: File and the Devices tab are hidden.
-        static const QStringList kDeveloperViews = {"devices", "ota", "btp_monitor"};
-        if (kDeveloperViews.contains(view) && !window->developerUiActive()) {
+        // "Allow everything" opens them all the same, except the Devices page,
+        // which has no tab to go to there.
+        const bool blocked =
+            view == QLatin1String("devices")
+                ? window->m_devicesTabIndex < 0 || !window->developerUiActive()
+                : (view == QLatin1String("ota") || view == QLatin1String("btp_monitor")) &&
+                      !window->developerUiActive() && !AppSettings::instance().agentAutoApprove();
+        if (blocked) {
             reply(AgentToolResult::error(QStringLiteral(
                 "That view needs Developer mode; the user has to log in (Access menu).")));
             return;

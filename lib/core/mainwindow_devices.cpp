@@ -30,6 +30,7 @@
 #include "diagram/diagramscriptruntime.h"
 #include "diagram/scriptreviewdialog.h"
 #include "diagram/scripttrust.h"
+#include "ota/otaclient.h"
 #include "ota/otadevicepanel.h"
 #include "ota/otatab.h"
 #include "preferences/appsettings.h"
@@ -529,6 +530,7 @@ void MainWindow::onDeviceRemoved(const QString& id) {
     m_agentFeed.forget(id);
     dropLinkProbes(id);
     m_deviceLinkSignatures.remove(id);
+    m_lastOtaEndpoints.remove(id);
     m_autoResolvedLinks.remove(id);
     updateHubBinding(id, QString());
     delete m_scriptRuntimes.take(id);
@@ -631,6 +633,9 @@ void MainWindow::askAboutHeldScripts() {
 void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
     // Undo, redo and update_device change the script without the editor.
     syncDeviceScript(edited.id);
+    if (const QString endpoint = reportedOtaEndpoint(edited); !endpoint.isEmpty()) {
+        m_lastOtaEndpoints.insert(edited.id, endpoint);
+    }
     DeviceConnection* connection = m_deviceConnections.value(edited.id);
     if (!connection) {
         return;

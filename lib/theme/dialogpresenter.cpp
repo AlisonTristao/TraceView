@@ -559,8 +559,10 @@ QDialog* ask(QWidget* parent, const QString& title, const QString& text,
                          });
         dialog = message;
     } else {
-        auto* box = new QMessageBox(QMessageBox::Question, title, text,
+        auto* box = new QMessageBox(QMessageBox::Question, title, QString(),
                                     QMessageBox::Yes | QMessageBox::No, parent);
+        box->setTextFormat(Qt::PlainText);
+        box->setText(text);
         box->setDefaultButton(QMessageBox::No);
         dialog = box;
     }

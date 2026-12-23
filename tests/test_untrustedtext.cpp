@@ -97,6 +97,11 @@ private slots:
         QCOMPARE(labelsShowingMarkup(
                      [&] { DialogPresenter::confirm(&host, "t", kMarkup, "Yes", "No"); }),
                  1);
+        if (!embedded) {
+            QDialog* box = DialogPresenter::ask(&host, "t", kMarkup, [](bool) {});
+            for (const QLabel* label : box->findChildren<QLabel*>()) QVERIFY(!readAsMarkup(label));
+            box->reject();
+        }
         DialogPresenter::setEmbedded(false);
         DialogPresenter::setHost(nullptr);
     }
