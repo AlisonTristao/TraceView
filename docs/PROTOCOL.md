@@ -260,7 +260,7 @@ resolves which device's `SerialManager` that is from the widget's own config
   demuxes it.
 - **One placeholder is defined**: `{value}` — recognized only in
   `SliderConfigEditor::commandTemplate`, replaced with the slider's current
-  value converted via `QString::number` at send time. No other config field
+  value in plain decimal at send time (`sliderValueText()`: the digits its step needs, never an exponent). No other config field
   (`onPress`/`onRelease`/`onCommand`/`offCommand`/long-press command)
   supports a placeholder — they are opaque literal strings, sent as-is.
 - **Line terminator is a per-device setting** (`LineTerminator`, declared in
