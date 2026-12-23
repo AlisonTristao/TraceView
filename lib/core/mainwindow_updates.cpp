@@ -122,6 +122,8 @@ void MainWindow::showUpdateAvailableDialog(const UpdateInfo& info, const QString
     connect(&dialog, &UpdateAvailableDialog::updateRequested, this,
             [this, info, downloadedFile, downloaded] {
                 if (downloaded) {
+                    // A check made while this was open may have replaced it.
+                    m_pendingUpdate = info;
                     installDownloadedUpdate(downloadedFile);
                 } else {
                     startUpdateDownload(info);

@@ -9,8 +9,6 @@ import pathlib
 import re
 import sys
 
-# Runs its tests whenever it is pushed, so its pins are changed on their own.
-NOT_PINNED_YET = {"update-test.yml"}
 # (workflow, job) that may have "contents: write".
 WRITERS = {("release.yml", "publish")}
 
@@ -29,8 +27,6 @@ def check(root):
                 job = match[1]
             if re.match(r"\s*contents:\s*write", line) and (path.name, job) not in WRITERS:
                 problems.append(f"{where}: write access outside the publishing jobs")
-            if path.name in NOT_PINNED_YET:
-                continue
             if match := re.match(r"\s*(?:- )?uses:\s*(\S+)", line):
                 action = match[1]
                 if not action.startswith("./") and not re.search(r"@[0-9a-f]{40}$", action):

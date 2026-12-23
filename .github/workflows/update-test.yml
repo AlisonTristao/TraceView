@@ -55,8 +55,9 @@ jobs:
       old_self_updates: ${{ steps.pick.outputs.old_self_updates }}
       new_self_updates: ${{ steps.pick.outputs.new_self_updates }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
           filter: blob:none
       - name: Pick the new and the previous release
@@ -89,13 +90,15 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - name: Download the previous installer
         shell: bash
         run: gh release download "${{ needs.versions.outputs.old_tag }}" --pattern '*-windows-x64.exe' --dir old
       - name: Download the new installer (this run)
         if: inputs.from_artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: windows-package
           path: new
@@ -119,12 +122,14 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - name: Download the previous disk image
         run: gh release download "${{ needs.versions.outputs.old_tag }}" --pattern '*-macos-arm64.dmg' --dir old
       - name: Download the new disk image (this run)
         if: inputs.from_artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: macos-package
           path: new
@@ -144,12 +149,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - name: Download the previous APK
         run: gh release download "${{ needs.versions.outputs.old_tag }}" --pattern '*-android-arm64.apk' --dir old
       - name: Download the new APK (this run)
         if: inputs.from_artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: android-package
           path: new
@@ -163,7 +170,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       # Same emulator as release.yml's android-smoke (see its comment).
       - name: Update on the emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
         with:
           api-level: 34
           arch: x86_64
@@ -173,7 +180,7 @@ jobs:
           script: bash scripts/test_update_android.sh old/*.apk new/*.apk "${{ needs.versions.outputs.new_version }}"
       - name: Upload logcat
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: android-update-logcat
           path: ${{ runner.temp }}/android-smoke/
@@ -185,7 +192,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - name: Install desktop runtime (no Qt)
         run: |
           sudo apt-get update
@@ -195,7 +204,7 @@ jobs:
         run: gh release download "${{ needs.versions.outputs.old_tag }}" --pattern '*-linux-x64.AppImage' --dir old
       - name: Download the new AppImage (this run)
         if: inputs.from_artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: linux-package
           path: new
@@ -214,7 +223,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       # From the gh-pages branch rather than the public site: this tests the
       # repository itself; release.yml checks the site after publishing.
       - name: Get the previous repository
@@ -235,7 +246,7 @@ jobs:
           fi
       - name: Get the new repository (this run)
         if: inputs.from_artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: linux-flatpak-repo
           path: new-pages/flatpak
