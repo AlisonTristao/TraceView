@@ -196,7 +196,7 @@ signals:
     // TraceKit's recovery firmware answered, empty when not seen.
     void recoveryChanged(const QString& address);
     // Mirrors TcpTransport::hostResolved: the address mDNS gave for the host.
-    void tcpHostResolved(const QString& address);
+    void tcpHostResolved(const QString& host, const QString& address);
     // Mirrors Backend::deviceInfoReported (the device's MANIFEST_DATA
     // source_info block, BTP's docs/commands.md section 3.12).
     void deviceInfoReported(const QVector<traceview::DeviceInfoRecord>& info);

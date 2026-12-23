@@ -266,8 +266,8 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                 m_devicesGrid->setDeviceRecovery(id, address);
             });
     connect(connection, &DeviceConnection::tcpHostResolved, this,
-            [this, id = device.id](const QString& address) {
-                m_devicesGrid->setDeviceTcpFallbackHost(id, address);
+            [this, id = device.id](const QString& host, const QString& address) {
+                m_devicesGrid->setDeviceTcpFallbackHost(id, host, address);
             });
     connect(connection, &DeviceConnection::deviceIdentified, this,
             [this, id = device.id](const QString& btpVersion, const QString& btpId) {
@@ -292,6 +292,10 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                                                 btpId),
                                        8000, StatusSeverity::Warning);
                         }
+                    }
+                    if (it != current.end() &&
+                        effectiveDevice(*it).transportType == TransportType::Tcp) {
+                        checkTcpPeer(*it, btpId);
                     }
                 }
                 // Session up or down: amber/green for the status-bar dots.
@@ -397,6 +401,25 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                     id, {QDateTime::currentDateTime(), timestampUs, severity, plainText(message)});
             });
     return connection;
+}
+
+void MainWindow::checkTcpPeer(const Device& device, const QString& btpId) {
+    const QString host = withLastResolvedTarget(effectiveDevice(device)).tcpHost;
+    const bool sameHost = sameTcpHost(device.tcpPeerHost, host);
+    if (sameHost && device.tcpPeerId == btpId) {
+        return;
+    }
+    // An address is on loan: after a while another robot may have it, or a
+    // fallback may lead to one. Said once, when it changes; the new robot is
+    // then the known one.
+    if (sameHost && !device.tcpPeerId.isEmpty()) {
+        postStatus(tr("%1: a different robot now answers at %2 (expected %3, got %4)")
+                       .arg(device.name.isEmpty() ? device.id : device.name, host,
+                            device.tcpPeerId, btpId),
+                   8000, StatusSeverity::Warning);
+    }
+    const KeepCleanGuard keepClean(this);  // learned, not edited
+    m_devicesGrid->setDeviceTcpPeer(device.id, host, btpId);
 }
 
 DeviceConnection* MainWindow::rebuildDeviceConnection(const Device& device) {

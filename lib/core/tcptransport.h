@@ -75,7 +75,7 @@ public:
         m_fallbackHost = host.trimmed();
     }
     // What a fallback dial would use: the configured one, else the address
-    // mDNS last answered with in this session.
+    // mDNS last answered with for this host.
     QString effectiveFallbackHost() const {
         return m_fallbackHost.isEmpty() ? m_learnedHost : m_fallbackHost;
     }
@@ -88,9 +88,9 @@ signals:
     // probe gets any other answer. Kept across retries, which close and
     // reopen the transport.
     void recoveryChanged(const QString& address);
-    // A *.local host was resolved by mDNS to `address` (worth remembering as
-    // the fallback for when mDNS goes quiet).
-    void hostResolved(const QString& address);
+    // The *.local `host` was resolved by mDNS to `address` (worth remembering
+    // as its fallback for when mDNS goes quiet).
+    void hostResolved(const QString& host, const QString& address);
 
 private slots:
     void onConnected();

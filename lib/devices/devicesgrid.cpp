@@ -118,13 +118,24 @@ void DevicesGrid::setDeviceRecovery(const QString& id, const QString& address) {
     emit deviceLiveStateChanged(m_devices[idx]);
 }
 
-void DevicesGrid::setDeviceTcpFallbackHost(const QString& id, const QString& address) {
+void DevicesGrid::setDeviceTcpFallbackHost(const QString& id, const QString& host,
+                                           const QString& address) {
     const int idx = indexOfDevice(id);
-    if (idx < 0 || address.isEmpty() || m_devices[idx].tcpFallbackHost == address) {
+    if (idx < 0 || address.isEmpty() || tcpFallbackFor(m_devices[idx], host) == address) {
         return;
     }
     m_devices[idx].tcpFallbackHost = address;
+    m_devices[idx].tcpFallbackOwner = host;
     emit deviceLiveStateChanged(m_devices[idx]);
+}
+
+void DevicesGrid::setDeviceTcpPeer(const QString& id, const QString& host, const QString& peerId) {
+    const int idx = indexOfDevice(id);
+    if (idx < 0) {
+        return;
+    }
+    m_devices[idx].tcpPeerHost = host;
+    m_devices[idx].tcpPeerId = peerId;
 }
 
 void DevicesGrid::setDeviceIdentity(const QString& id, const QString& btpVersion,
@@ -270,9 +281,13 @@ void DevicesGrid::applyUpdateDevice(const Device& device, const Device& replaced
     const Device current = m_devices.at(idx);
     Device updated = device;
     copyLiveState(updated, current);
-    if (device.tcpFallbackHost == replaced.tcpFallbackHost) {
+    if (device.tcpFallbackHost == replaced.tcpFallbackHost &&
+        device.tcpFallbackOwner == replaced.tcpFallbackOwner) {
         updated.tcpFallbackHost = current.tcpFallbackHost;
+        updated.tcpFallbackOwner = current.tcpFallbackOwner;
     }
+    updated.tcpPeerId = current.tcpPeerId;
+    updated.tcpPeerHost = current.tcpPeerHost;
     if (device.blePeerUuid == replaced.blePeerUuid) {
         updated.blePeerUuid = current.blePeerUuid;
     }
@@ -397,6 +412,7 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
         dialog.setConnectionStatus(device.connected);
         dialog.setReportedIdentity(device.btpVersion, device.btpId);
         dialog.setReportedInfo(device.reportedInfo);
+        dialog.setTcpFallback(device.tcpFallbackHost, device.tcpFallbackOwner);
         if (m_topicCatalogProvider) {
             dialog.setCatalogTopics(m_topicCatalogProvider(deviceId));
         }

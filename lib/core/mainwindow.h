@@ -397,6 +397,9 @@ private:
     // The TCP/BLE/serial/USB half of applyDeviceTarget(): dials `connection`
     // at `device`'s own (already resolved) transport fields.
     void dialDirectTarget(DeviceConnection* connection, const Device& device);
+    // Warns when the robot that just identified itself over TCP (`btpId`) is
+    // not the one that last answered at that host, and remembers it.
+    void checkTcpPeer(const Device& device, const QString& btpId);
     // Records where `childId`'s hub binding now lives (empty: nowhere) and
     // withdraws it from the hub it was on before, if any.
     void updateHubBinding(const QString& childId, const QString& parentId);

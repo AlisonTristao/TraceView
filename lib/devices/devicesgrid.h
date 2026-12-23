@@ -59,7 +59,10 @@ public:
     void setDeviceRecovery(const QString& id, const QString& address);
     // Learns Device::tcpFallbackHost from a successful mDNS lookup. Persisted
     // like setDeviceBlePeerUuid(), and like it bypasses the undo stack.
-    void setDeviceTcpFallbackHost(const QString& id, const QString& address);
+    void setDeviceTcpFallbackHost(const QString& id, const QString& host, const QString& address);
+    // Device::tcpPeerId/tcpPeerHost, kept the same way. Unlike the BLE
+    // identity it is replaced when another robot answers (MainWindow warns).
+    void setDeviceTcpPeer(const QString& id, const QString& host, const QString& peerId);
     // Live mirror of Backend::deviceIdentified; empty on disconnect.
     void setDeviceIdentity(const QString& id, const QString& btpVersion, const QString& btpId);
     // Live mirror of Device::activeLink. No deviceUpdated(): MainWindow is

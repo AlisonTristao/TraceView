@@ -124,7 +124,8 @@ void MainWindow::dialDirectTarget(DeviceConnection* connection, const Device& de
         // and, later, BLE. See BtpBackend::setDirectEndpointKey()'s comment
         // for why this is NOT routed through setHubEndpoint()/connectVia().
         connection->connectToTcp(device.tcpHost, device.tcpPort,
-                                 channelKeyFor(device.peerPassword), device.tcpFallbackHost);
+                                 channelKeyFor(device.peerPassword),
+                                 tcpFallbackFor(device, device.tcpHost));
         return;
     }
     if (device.transportType == TransportType::Ble) {
