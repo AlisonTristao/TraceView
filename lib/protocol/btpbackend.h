@@ -216,6 +216,9 @@ private:
     // Once per link: the device's sealed frames don't open with our key.
     void reportKeyRejected(const QString& why);
     bool m_keyRejected = false;
+    // Since the link came up: a sealed frame opened, and failures since then.
+    bool m_openedOnThisLink = false;
+    int m_unopenedInARow = 0;
 
 private:
     // Slots/SlotBytes bound what m_node reassembles itself: SlotBytes is the

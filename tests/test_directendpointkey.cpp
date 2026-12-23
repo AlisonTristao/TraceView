@@ -85,6 +85,9 @@ private slots:
     void keyedDirectSessionDropsAnUnsealedFrame();
     void keyedDirectSessionSealsTerminalIn();
     void unkeyedDirectSessionSendsTerminalInInTheClear();
+    void aDongleRelayingSealedFramesIsNotAPasswordProblem();
+    void anUnkeyedDirectSessionReportsSealedFrames();
+    void oneBadFrameOnAWorkingLinkDoesNotReportTheKey();
 };
 
 // The core contract: once setDirectEndpointKey() has the right key, a
@@ -276,6 +279,67 @@ void TestDirectEndpointKey::unkeyedDirectSessionSendsTerminalInInTheClear() {
     QCOMPARE(QByteArray(reinterpret_cast<const char*>(decoded.payload.data),
                         int(decoded.payload.size)),
              QByteArrayLiteral("ls\r"));
+}
+
+// The dongle's own session sees every robot frame it relays, sealed for the
+// hub children. It has no password and needs none.
+void TestDirectEndpointKey::aDongleRelayingSealedFramesIsNotAPasswordProblem() {
+    BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport);
+    QSignalSpy rejected(&backend, &Backend::keyRejected);
+    QSignalSpy status(&backend, &Backend::statusMessage);
+
+    const QByteArray key = deriveChannelKey(QStringLiteral("senha-do-robo"));
+    btp::Header header = terminalOutHeader();
+    const QByteArray sealed = ChannelSeal::seal(key, header, QByteArrayLiteral("robot\n"));
+    backend.feedBytes(encodedFrame(header, sealed));
+
+    QCOMPARE(rejected.count(), 0);
+    QCOMPARE(status.count(), 0);
+}
+
+// A robot reached directly that seals while no password is set is one.
+void TestDirectEndpointKey::anUnkeyedDirectSessionReportsSealedFrames() {
+    BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport,
+                       BtpBackend::SessionStartMode::DirectBtp);
+    QSignalSpy rejected(&backend, &Backend::keyRejected);
+
+    const QByteArray key = deriveChannelKey(QStringLiteral("senha-do-robo"));
+    btp::Header header = terminalOutHeader();
+    const QByteArray sealed = ChannelSeal::seal(key, header, QByteArrayLiteral("robot\n"));
+    backend.feedBytes(encodedFrame(header, sealed));
+
+    QCOMPARE(rejected.count(), 1);
+    QCOMPARE(rejected.at(0).at(0).toBool(), true);
+}
+
+// Good frames with a stray bad one between them: the password is right, so
+// the card must not blink "wrong password". A run of bad ones is reported.
+void TestDirectEndpointKey::oneBadFrameOnAWorkingLinkDoesNotReportTheKey() {
+    BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport,
+                       BtpBackend::SessionStartMode::DirectBtp);
+    const QByteArray key = deriveChannelKey(QStringLiteral("senha-do-robo"));
+    const QByteArray otherKey = deriveChannelKey(QStringLiteral("outra"));
+    backend.setDirectEndpointKey(key);
+    QSignalSpy rejected(&backend, &Backend::keyRejected);
+
+    quint32 sequence = 1;
+    const auto feed = [&](const QByteArray& with) {
+        btp::Header header = terminalOutHeader();
+        header.sequence = sequence++;
+        const QByteArray sealed = ChannelSeal::seal(with, header, QByteArrayLiteral("x"));
+        backend.feedBytes(encodedFrame(header, sealed));
+    };
+    for (int i = 0; i < 5; ++i) {
+        feed(key);
+        feed(otherKey);
+    }
+    QCOMPARE(rejected.count(), 0);
+
+    for (int i = 0; i < 10; ++i) {
+        feed(otherKey);
+    }
+    QCOMPARE(rejected.count(), 1);
+    QCOMPARE(rejected.at(0).at(0).toBool(), true);
 }
 
 QTEST_MAIN(TestDirectEndpointKey)

@@ -102,6 +102,11 @@ constexpr int kChildCatalogAttemptsBeforeWarning = 6;
 // the hub's own manifest prime.
 constexpr int kChildCatalogNeverArrivedRetryMs = 8000;
 
+// Sealed frames in a row that must fail to open before a link that already
+// opened some is reported as having the wrong password. One bad frame among
+// good ones is not a password problem.
+constexpr int kUnopenedBeforeKeyRejected = 5;
+
 quint32 randomNonZero() {
     quint32 value = 0;
     while (value == 0) {
@@ -922,6 +927,11 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
         return;
     }
     if (m_endpointKey.isEmpty()) {
+        if (m_peerSourceId == 0 && m_sessionStartMode == SessionStartMode::Console) {
+            // A dongle relaying its robots' sealed frames: they are for the
+            // hub children (hubFrameBytesReceived()), not for this session.
+            return;
+        }
         reportKeyRejected(tr("the device encrypts its messages, and no password is set for it"));
         return;  // sealed frame, no key configured -- fail closed, never forward ciphertext
     }
@@ -940,9 +950,15 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
     const std::optional<QByteArray> plaintext =
         ChannelSeal::open(m_endpointKey, header, frame.payload);
     if (!plaintext.has_value()) {
+        ++m_unopenedInARow;
+        if (m_openedOnThisLink && m_unopenedInARow < kUnopenedBeforeKeyRejected) {
+            return;  // a stray frame on a link whose key is known to work
+        }
         reportKeyRejected(tr("its messages do not open with the password set (wrong password?)"));
         return;  // tag mismatch / wrong cipher / wrong key -- never deliver unauthenticated bytes
     }
+    m_openedOnThisLink = true;
+    m_unopenedInARow = 0;
     if (m_keyRejected) {
         m_keyRejected = false;
         emit keyRejected(false);
@@ -967,6 +983,8 @@ void BtpBackend::reportKeyRejected(const QString& why) {
 }
 
 void BtpBackend::onTransportConnectionChanged(bool connected) {
+    m_openedOnThisLink = false;
+    m_unopenedInARow = 0;
     if (m_keyRejected) {
         m_keyRejected = false;
         emit keyRejected(false);
