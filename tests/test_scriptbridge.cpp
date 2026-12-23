@@ -32,6 +32,7 @@ public:
         return {};
     }
     void unsubscribe(const QString&, const QString&) override {
+        unsubscribedWhilePublishing |= publishing;
         --refs;
     }
     void sendCommand(const QString& device, const QString& text, int waitMs,
@@ -45,6 +46,8 @@ public:
     }
 
     int refs = 0;
+    bool publishing = false;  // set by a test around publishSample()
+    bool unsubscribedWhilePublishing = false;
     QStringList commands;
 };
 
@@ -91,6 +94,7 @@ private slots:
     void httpRequestNeverRunsItsBody();
     void badFirstLineIsAnsweredOnceAndClosed();
     void restOfTooLongLineIsNotParsed();
+    void resetClientIsDroppedAfterThePublish();
     void clientThatNeverReadsIsDisconnected();
     void clientCountIsLimited();
 };
@@ -285,6 +289,37 @@ void TestScriptBridge::restOfTooLongLineIsNotParsed() {
     client.send({{"id", 2}, {"op", "ping"}});
     QCOMPARE(client.next().value("id").toInt(), 2);
     QVERIFY(backend.commands.isEmpty());
+}
+
+void TestScriptBridge::resetClientIsDroppedAfterThePublish() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    Client gone(server.port());
+    Client stays(server.port());
+    for (Client* client : {&gone, &stays}) {
+        QVERIFY(client->connected());
+        client->next();  // hello
+        client->send({{"id", 1}, {"op", "subscribe"}, {"device", "furuta"}, {"topic", "controle"}});
+        QVERIFY(client->next().value("ok").toBool());
+    }
+    QCOMPARE(backend.refs, 2);
+
+    // No event loop from here on: the server learns of the reset by writing.
+    gone.socket.abort();
+    constexpr int kSamples = 20;
+    backend.publishing = true;
+    for (int i = 0; i < kSamples; ++i) {
+        server.publishSample("furuta", "controle", quint64(i), QJsonObject{{"t", i}});
+        QTest::qSleep(5);
+    }
+    backend.publishing = false;
+    QVERIFY(!backend.unsubscribedWhilePublishing);
+    QTRY_COMPARE(backend.refs, 1);
+    QCOMPARE(server.clientCount(), 1);
+    for (int i = 0; i < kSamples; ++i) {
+        QCOMPARE(stays.next().value("ts").toInt(-1), i);
+    }
 }
 
 void TestScriptBridge::clientThatNeverReadsIsDisconnected() {

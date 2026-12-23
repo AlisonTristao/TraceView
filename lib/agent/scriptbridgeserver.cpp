@@ -121,8 +121,12 @@ void ScriptBridgeServer::onNewConnection() {
         connect(socket, &QTcpSocket::readyRead, this, [this, socket] { onReadyRead(socket); });
         connect(socket, &QTcpSocket::bytesWritten, this,
                 [this, socket](qint64) { onBytesWritten(socket); });
-        connect(socket, &QTcpSocket::disconnected, this,
-                [this, socket] { onDisconnected(socket); });
+        // Queued: a write to a connection the peer reset disconnects it on the
+        // spot, and dropping the client there would change m_clients (and the
+        // backend's subscriptions) while publishSample() walks them.
+        connect(
+            socket, &QTcpSocket::disconnected, this, [this, socket] { onDisconnected(socket); },
+            Qt::QueuedConnection);
         writeLine(socket, QJsonObject{{"hello", "traceview"}, {"protocol", kProtocolVersion}});
         emit clientConnected(QStringLiteral("%1:%2")
                                  .arg(socket->peerAddress().toString())
