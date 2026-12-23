@@ -79,8 +79,7 @@ void DashboardGrid::pasteItem() {
         geometry.height =
             qBound(1.0 / layout.rowsPerPage, geometry.height, canvasPages(breakpoint));
         if (!isPlacementValidIn(item, breakpoint) &&
-            !findFreeSlot(breakpoint, geometry.width, geometry.height, &geometry.x,
-                          &geometry.y)) {
+            !findFreeSlot(breakpoint, geometry.width, geometry.height, &geometry.x, &geometry.y)) {
             geometry.x = 0.0;
             geometry.y = 0.0;
         }

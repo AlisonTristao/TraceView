@@ -581,8 +581,8 @@ void DashboardCell::showSettingsMenu() {
         menu->addAction(widgetAction);
     }
 
-    menu->popup(mapToGlobal(
-        headerButtonRect(DashboardWidget::HeaderControl::Settings).bottomLeft()));
+    menu->popup(
+        mapToGlobal(headerButtonRect(DashboardWidget::HeaderControl::Settings).bottomLeft()));
 }
 
 DashboardCell::ResizeHandle DashboardCell::handleAt(const QPoint& pos) const {

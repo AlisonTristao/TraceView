@@ -1193,8 +1193,8 @@ void TestDashboardGrid::setItemGeometryRejectsOffCanvas() {
 // have: they aren't shown, but saving must not lose them.
 void TestDashboardGrid::widgetsOfUnknownTypesSurviveLoadAndSave() {
     const auto known = [](const QString& id) {
-        return QJsonObject{{"id", id},   {"type", "dummy_line"}, {"x", 0.0},
-                           {"y", 0.0},   {"width", 0.5},         {"height", 0.5}};
+        return QJsonObject{{"id", id}, {"type", "dummy_line"}, {"x", 0.0},
+                           {"y", 0.0}, {"width", 0.5},         {"height", 0.5}};
     };
     const auto unknown = [](const QString& id) {
         return QJsonObject{{"id", id},
@@ -1447,7 +1447,7 @@ void TestDashboardGrid::pasteStaysInsideEveryLayoutsCanvas() {
 // A hand-merged project can hold the same id twice.
 void TestDashboardGrid::repeatedItemIdsAreToldApart() {
     const auto item = [](const QString& id, const QString& key, double x) {
-        return QJsonObject{{"id", id}, {"type", "led"}, {"key", key},     {"x", x},
+        return QJsonObject{{"id", id}, {"type", "led"}, {"key", key},    {"x", x},
                            {"y", 0.0}, {"width", 0.25}, {"height", 0.25}};
     };
     const QJsonObject json{{"items", QJsonArray{item("a", "k", 0.0), item("b", "", 0.25),

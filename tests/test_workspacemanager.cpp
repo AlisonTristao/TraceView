@@ -171,11 +171,10 @@ void TestWorkspaceManager::fromJsonOnMalformedInputResets() {
 }
 
 void TestWorkspaceManager::repeatedWorkspaceIdsAreToldApart() {
-    const QJsonObject json{
-        {"activeId", "w"},
-        {"list", QJsonArray{QJsonObject{{"id", "w"}, {"name", "One"}},
-                            QJsonObject{{"id", "w"}, {"name", "Two"}},
-                            QJsonObject{{"id", "v"}, {"name", "Three"}}}}};
+    const QJsonObject json{{"activeId", "w"},
+                           {"list", QJsonArray{QJsonObject{{"id", "w"}, {"name", "One"}},
+                                               QJsonObject{{"id", "w"}, {"name", "Two"}},
+                                               QJsonObject{{"id", "v"}, {"name", "Three"}}}}};
     WorkspaceManager& manager = WorkspaceManager::instance();
     manager.fromJson(json);
     QCOMPARE(manager.workspaces().size(), 3);
