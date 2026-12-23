@@ -117,6 +117,7 @@ private slots:
     void undoingARemoveRestoresTheLayer();
     void changingATypeKeepsTheLayerOnScreen();
     void undoNeverLeavesAWidgetBelowTheCanvas();
+    void pasteStaysInsideEveryLayoutsCanvas();
 };
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
@@ -1397,6 +1398,49 @@ void TestDashboardGrid::undoNeverLeavesAWidgetBelowTheCanvas() {
     }
     QCOMPARE(grid.canvasHeightMultiplier(kSmall), 0.0);
     QCOMPARE(grid.canvasHeightMultiplier(DashboardBreakpoint::Medium), 0.0);
+}
+
+void TestDashboardGrid::pasteStaysInsideEveryLayoutsCanvas() {
+    // A widget on the third page of a tall phone canvas, and one taller than
+    // a page, pasted into a workspace whose canvas is one page.
+    for (const QRectF& small : {QRectF(0, 1.5, 0.5, 0.25), QRectF(0, 0, 1.0, 1.6)}) {
+        DashboardGrid source;
+        source.setBreakpoint(DashboardBreakpoint::Small);
+        source.addItem("led");
+        const QString id = source.items().first().id;
+        for (int i = 0; i < 5; ++i) {
+            source.growCanvasHeight();
+        }
+        QVERIFY(source.setItemGeometry(id, DashboardBreakpoint::Small, small));
+        source.selectItem(id);
+        source.copySelected();
+
+        for (const DashboardBreakpoint shown :
+             {DashboardBreakpoint::Large, DashboardBreakpoint::Small}) {
+            DashboardGrid target;
+            target.setBreakpoint(shown);
+            target.pasteItem();
+            QCOMPARE(target.items().size(), 1);
+            for (const DashboardBreakpoint breakpoint :
+                 {DashboardBreakpoint::Small, DashboardBreakpoint::Medium,
+                  DashboardBreakpoint::Large}) {
+                const DashboardItem::Geometry g = target.items().first().geometry(breakpoint);
+                QVERIFY(g.width > 0.0 && g.height > 0.0);
+                QVERIFY(g.x >= 0.0 && g.x + g.width <= 1.0 + 1e-6);
+                QVERIFY(g.y >= 0.0);
+                QVERIFY(g.y + g.height <= target.canvasPages(breakpoint) + 1e-6);
+            }
+            // The same after a save and load: nothing had to be moved back.
+            DashboardGrid reloaded;
+            reloaded.fromJson(target.toJson());
+            const DashboardItem::Geometry saved =
+                target.items().first().geometry(DashboardBreakpoint::Small);
+            const DashboardItem::Geometry loaded =
+                reloaded.items().first().geometry(DashboardBreakpoint::Small);
+            QVERIFY(qAbs(saved.y - loaded.y) < 1e-6);
+            QVERIFY(qAbs(saved.height - loaded.height) < 1e-6);
+        }
+    }
 }
 
 QTEST_MAIN(TestDashboardGrid)

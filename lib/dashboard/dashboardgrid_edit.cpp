@@ -69,6 +69,23 @@ void DashboardGrid::pasteItem() {
     item.key.clear();
     item.groupId.clear();
 
+    // The canvas here can be shorter than the one it was copied from: no
+    // layout may put it, or let it reach, past its own.
+    for (int i = 0; i < kDashboardBreakpointCount; ++i) {
+        const DashboardBreakpoint breakpoint = DashboardBreakpoint(i);
+        const GridSpec& layout = gridSpec(breakpoint);
+        DashboardItem::Geometry& geometry = item.geometry(breakpoint);
+        geometry.width = qBound(1.0 / layout.columns, geometry.width, 1.0);
+        geometry.height =
+            qBound(1.0 / layout.rowsPerPage, geometry.height, canvasPages(breakpoint));
+        if (!isPlacementValidIn(item, breakpoint) &&
+            !findFreeSlot(breakpoint, geometry.width, geometry.height, &geometry.x,
+                          &geometry.y)) {
+            geometry.x = 0.0;
+            geometry.y = 0.0;
+        }
+    }
+
     // One cell down-right of the original, else the first free cell. Only
     // the current breakpoint is placed; the others copy the original.
     const GridSpec& spec = gridSpec(m_breakpoint);
