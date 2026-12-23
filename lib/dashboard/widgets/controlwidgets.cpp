@@ -812,9 +812,10 @@ LedWidget::LedWidget(QWidget* parent) : StyledControlWidget(parent) {
 
 void LedWidget::setConfig(const QJsonObject& config) {
     const LedConfig previous = m_config;
+    const QString previousDeviceId = m_deviceId;
     m_config = parseLedConfig(config);
     m_deviceId = config.value("deviceId").toString();
-    if (previous.sourceId != m_config.sourceId || previous.topicId != m_config.topicId ||
+    if (previousDeviceId != m_deviceId || previous.sourceId != m_config.sourceId || previous.topicId != m_config.topicId ||
         previous.fieldId != m_config.fieldId) {
         // A value read from another field says nothing about this one.
         m_hasValue = false;

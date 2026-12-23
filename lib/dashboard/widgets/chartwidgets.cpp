@@ -218,13 +218,19 @@ ChartWidgetBase::ChartWidgetBase(QWidget* parent) : StyledChartWidget(parent) {
 
 void ChartWidgetBase::setConfig(const QJsonObject& config) {
     const ChartConfig newConfig = parseChartConfig(config);
-    m_seriesBuffers = resizeChartBuffers(m_seriesBuffers, newConfig);
-    // Kept by row position, like the buffers; new rows start visible.
-    QVector<bool> hidden(newConfig.series.size(), false);
-    for (int i = 0; i < hidden.size() && i < m_seriesHidden.size(); ++i) {
-        hidden[i] = m_seriesHidden[i];
+    m_seriesBuffers = resizeChartBuffers(m_seriesBuffers, m_config, newConfig);
+    // Kept with the buffers; a series new to the chart starts visible.
+    const QVector<int> matches = matchingSeries(m_config, newConfig);
+    QVector<bool> hidden(matches.size(), false);
+    QVector<bool> unseeded(matches.size(), true);
+    for (int i = 0; i < matches.size(); ++i) {
+        if (matches[i] >= 0) {
+            hidden[i] = m_seriesHidden.value(matches[i], false);
+            unseeded[i] = m_seriesUnseeded.value(matches[i], true);
+        }
     }
     m_seriesHidden = hidden;
+    m_seriesUnseeded = unseeded;
     m_config = newConfig;
     m_ownColors.clear();
     for (const ChartSeriesConfig& series : m_config.series) {
@@ -301,7 +307,13 @@ void ChartWidgetBase::onFieldSample(const traceview::TelemetryFieldBinding& bind
 
 void ChartWidgetBase::seedFromHistory(const FieldHistoryLookup& lookup) {
     const int capacity = chartBufferCapacity(m_config);
+    bool changed = false;
     for (int i = 0; i < m_config.series.size() && i < m_seriesBuffers.size(); ++i) {
+        if (!m_seriesUnseeded.value(i, false)) {
+            continue;
+        }
+        m_seriesUnseeded[i] = false;
+        changed = true;
         TelemetrySeriesBuffer seeded;
         if (const TelemetrySeriesBuffer* history = lookup(m_config.series[i].fieldId)) {
             seeded = *history;
@@ -309,7 +321,9 @@ void ChartWidgetBase::seedFromHistory(const FieldHistoryLookup& lookup) {
         seeded.setCapacity(capacity);
         m_seriesBuffers[i] = seeded;
     }
-    update();
+    if (changed) {
+        update();
+    }
 }
 
 QVector<QVector<double>> ChartWidgetBase::seriesValues() const {

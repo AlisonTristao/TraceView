@@ -75,6 +75,7 @@ private slots:
     void appendFieldSampleFeedsMultipleSeriesWithSameFieldId();
 
     void resizeCarriesOverByPositionAndTrims();
+    void resizeKeepsDataOnlyForTheSameField();
 
     void chartAxisGroupsGroupsSeriesByUnitInFirstAppearanceOrder();
     void chartAxisGroupsTreatsMissingUnitAsItsOwnGroup();
@@ -252,7 +253,7 @@ void TestChartData::resizeCarriesOverByPositionAndTrims() {
     previous[1].append(1, 9.0);
     // previous[2] stays empty
 
-    QVector<TelemetrySeriesBuffer> resized = resizeChartBuffers(previous, config);
+    QVector<TelemetrySeriesBuffer> resized = resizeChartBuffers(previous, config, config);
     QCOMPARE(resized.size(), 3);
     QCOMPARE(resized[0].values(), (QVector<double>{1.0, 2.0, 3.0}));
     QCOMPARE(resized[1].values(), (QVector<double>{9.0}));
@@ -260,8 +261,31 @@ void TestChartData::resizeCarriesOverByPositionAndTrims() {
 
     // Shrinking capacity trims from the front (oldest first).
     config.xLimit = 2;
-    resized = resizeChartBuffers(previous, config);
+    resized = resizeChartBuffers(previous, config, config);
     QCOMPARE(resized[0].values(), (QVector<double>{2.0, 3.0}));
+}
+
+void TestChartData::resizeKeepsDataOnlyForTheSameField() {
+    const ChartConfig before = configWithFields({1, 2, 3});
+    QVector<TelemetrySeriesBuffer> previous(3);
+    for (int i = 0; i < 3; ++i) {
+        previous[i].append(1, double(i + 1));
+    }
+
+    // Row 0 re-pointed, the others swapped: data follows its field.
+    const ChartConfig after = configWithFields({7, 3, 2});
+    const QVector<TelemetrySeriesBuffer> resized = resizeChartBuffers(previous, before, after);
+    QVERIFY(resized[0].samples().isEmpty());
+    QCOMPARE(resized[1].values(), (QVector<double>{3.0}));
+    QCOMPARE(resized[2].values(), (QVector<double>{2.0}));
+
+    // The same field ids of another topic, source or device are other fields.
+    ChartConfig otherTopic = before;
+    otherTopic.topicId = 9;
+    QVERIFY(resizeChartBuffers(previous, before, otherTopic)[0].samples().isEmpty());
+    ChartConfig otherDevice = before;
+    otherDevice.deviceId = QStringLiteral("other");
+    QVERIFY(resizeChartBuffers(previous, before, otherDevice)[0].samples().isEmpty());
 }
 
 void TestChartData::chartAxisGroupsGroupsSeriesByUnitInFirstAppearanceOrder() {

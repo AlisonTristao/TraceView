@@ -395,13 +395,21 @@ ChartViewFeatures DummyGaugeWidget::viewFeatures() const {
 }
 
 void DummyGaugeWidget::setConfig(const QJsonObject& config) {
+    const GaugeConfig previous = m_config;
     m_config = parseGaugeConfig(config);
-    // Kept by row position so a ring does not flash "--"; new rings start NaN.
-    QVector<double> values(m_config.series.size(), qQNaN());
-    for (int i = 0; i < values.size() && i < m_values.size(); ++i) {
-        values[i] = m_values[i];
+    // A ring that still reads the same field keeps its value, so it does not
+    // flash "--" on a name or colour edit; the others start with none.
+    const QVector<int> matches = matchingSeries(previous, m_config);
+    QVector<double> values(matches.size(), qQNaN());
+    QVector<bool> unseeded(matches.size(), true);
+    for (int i = 0; i < matches.size(); ++i) {
+        if (matches[i] >= 0) {
+            values[i] = m_values.value(matches[i], qQNaN());
+            unseeded[i] = m_unseeded.value(matches[i], true);
+        }
     }
     m_values = values;
+    m_unseeded = unseeded;
     m_ownColors.clear();
     for (const GaugeSeriesConfig& series : m_config.series) {
         m_ownColors.append(series.color);
@@ -451,6 +459,10 @@ void DummyGaugeWidget::onFieldSample(const traceview::TelemetryFieldBinding& bin
 
 void DummyGaugeWidget::seedFromHistory(const FieldHistoryLookup& lookup) {
     for (int i = 0; i < m_config.series.size() && i < m_values.size(); ++i) {
+        if (!m_unseeded.value(i, false)) {
+            continue;
+        }
+        m_unseeded[i] = false;
         const TelemetrySeriesBuffer* history = lookup(m_config.series[i].fieldId);
         if (history && !history->samples().isEmpty()) {
             m_values[i] = history->samples().last().value;

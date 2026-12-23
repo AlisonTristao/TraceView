@@ -93,11 +93,14 @@ void MainWindow::wireChartWidgetToTelemetry(DashboardWidget* widget) {
         }
     });
 
-    seedWidgetFromHistory(widget);
     refreshWidgetSubscription(widget);
 }
 
 void MainWindow::refreshWidgetSubscription(DashboardWidget* widget) {
+    // Before the subscription, so live samples land after the history. A no-op
+    // for every series that was already showing its field.
+    seedWidgetFromHistory(widget);
+
     const WidgetTopicRequest request = widgetTopicRequest(widget, m_dashboardGrid);
     WidgetSubscription& sub = m_widgetSubscriptions[widget];
 

@@ -68,6 +68,7 @@ ChartLineInterpolation chartLineInterpolationFromId(const QString& id) {
 
 ChartConfig parseChartConfig(const QJsonObject& json) {
     ChartConfig config;
+    config.deviceId = json.value("deviceId").toString();
     config.sourceId = parseSourceId(json);
     config.topicId = parseTopicId(json);
 
@@ -194,10 +195,14 @@ int chartBufferCapacity(const ChartConfig& config) {
 }
 
 QVector<TelemetrySeriesBuffer> resizeChartBuffers(const QVector<TelemetrySeriesBuffer>& previous,
+                                                  const ChartConfig& previousConfig,
                                                   const ChartConfig& config) {
     QVector<TelemetrySeriesBuffer> result(config.series.size());
-    for (int i = 0; i < result.size() && i < previous.size(); ++i) {
-        result[i] = previous[i];
+    const QVector<int> matches = matchingSeries(previousConfig, config);
+    for (int i = 0; i < result.size(); ++i) {
+        if (matches[i] >= 0 && matches[i] < previous.size()) {
+            result[i] = previous[matches[i]];
+        }
     }
 
     const int capacity = chartBufferCapacity(config);
@@ -247,6 +252,7 @@ GaugeSeriesConfig parseGaugeSeriesConfig(const QJsonObject& json) {
 
 GaugeConfig parseGaugeConfig(const QJsonObject& json) {
     GaugeConfig config;
+    config.deviceId = json.value("deviceId").toString();
     config.sourceId = parseSourceId(json);
     config.topicId = parseTopicId(json);
     config.min = json.value("min").toDouble(0.0);

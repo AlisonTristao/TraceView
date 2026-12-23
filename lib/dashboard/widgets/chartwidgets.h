@@ -151,11 +151,11 @@ public:
     void onFieldSample(const traceview::TelemetryFieldBinding& binding, quint64 timestampUs,
                        double value);
 
-    // Replaces every series buffer with its field's retained history (the
-    // newest samples up to this chart's own capacity), leaving a series
-    // whose field has none empty. Meant for a widget just built from JSON,
-    // before live samples are connected -- see MainWindow::
-    // wireChartWidgetToTelemetry().
+    // Fills every series bound since the last call (all of them in a widget
+    // just built from JSON) with its field's retained history: the newest
+    // samples up to this chart's own capacity, or nothing when the field has
+    // none. The other series keep their data, so it is safe after any config
+    // edit -- see MainWindow::refreshWidgetSubscription().
     void seedFromHistory(const FieldHistoryLookup& lookup);
 
     // The parsed config; MainWindow derives this widget's SUBSCRIBE from it.
@@ -199,6 +199,7 @@ protected:
     // (new series default to visible). A hidden series is skipped in the
     // plot and grayed out in the legend.
     QVector<bool> m_seriesHidden;
+    QVector<bool> m_seriesUnseeded;  // same index: still to be filled by seedFromHistory()
     // Clickable rect per series from the legend actually painted last frame
     // (same index as m_seriesHidden) -- mousePressEvent() hit-tests against
     // these instead of recomputing the legend layout itself, so the click
@@ -293,6 +294,7 @@ private:
     QVector<double> m_values;  // one per m_config.series, same order -- kept
                                // in sync as m_config.series changes by
                                // setConfig() in the .cpp.
+    QVector<bool> m_unseeded;  // same index, see ChartWidgetBase::m_seriesUnseeded
 };
 
 }  // namespace traceview
