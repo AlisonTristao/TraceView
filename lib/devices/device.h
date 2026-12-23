@@ -469,7 +469,7 @@ struct HubChildPresence {
 };
 
 // frameFresh   : a frame from the robot passed AEAD open within the freshness
-//                window (BtpBackend::lastPeerDataFrameMsSinceEpoch) -- the
+//                window (BtpBackend::lastPeerDataFrameMs) -- the
 //                end-to-end, locally-verified signal.
 // hubReadable  : the dongle's hub.peers view for this robot could be read this
 //                tick (watch resolved and a sample decoded).

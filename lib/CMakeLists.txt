@@ -214,6 +214,7 @@ add_library(traceview_protocol STATIC
     protocol/manifestclient.h
     protocol/manifeststore.cpp
     protocol/manifeststore.h
+    protocol/monotonicclock.h
     protocol/protocolrouter.cpp
     protocol/protocolrouter.h
     protocol/statusreport.cpp

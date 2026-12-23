@@ -1,6 +1,5 @@
 #include "protocol/manifestclient.h"
 
-#include <QDateTime>
 #include <btp/messages.hpp>
 #include <btp/node.hpp>
 
@@ -8,6 +7,7 @@
 #include <cstring>
 
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/telemetrycatalog.h"
 
 namespace traceview {
@@ -241,7 +241,7 @@ void ManifestClient::forgetCatalog() {
 
 void ManifestClient::onUnknownSchema(quint32 sourceId, quint16 /*topicId*/,
                                      quint16 /*schemaVersion*/) {
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     const qint64 last = m_lastRequestMsBySource.value(sourceId, 0);
     if (now - last < kUnknownSchemaRequestCooldownMs) {
         return;  // already asked recently; wait for a reply before asking again

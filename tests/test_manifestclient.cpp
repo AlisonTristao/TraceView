@@ -10,6 +10,7 @@
 
 #include "protocol/manifestclient.h"
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/telemetrycatalog.h"
 
 using namespace traceview;
@@ -548,10 +549,19 @@ void TestManifestClient::unknownSchemaIsRateLimitedPerSource() {
     }
     QCOMPARE(fixture.written(), 1);
 
+    // Once the window has passed it is asked again.
+    qint64 now = MonotonicClock::nowMs();
+    MonotonicClock::setSource([&now] { return now; });
+    now += kCooldownMs + 1;
+    fixture.client.onUnknownSchema(kRobot, 0x0001, 9);
+    fixture.client.onUnknownSchema(kRobot, 0x0001, 9);
+    MonotonicClock::setSource({});
+    QCOMPARE(fixture.written(), 2);
+
     // Per source, not global: another robot's unknown schema is a separate
     // question and must not be silenced by the first one's cooldown.
     fixture.client.onUnknownSchema(0x0B0B0B0Bu, 0x0001, 9);
-    QCOMPARE(fixture.written(), 2);
+    QCOMPARE(fixture.written(), 3);
 }
 
 void TestManifestClient::unknownSchemaCarriesTheRevisionAlreadyCached() {

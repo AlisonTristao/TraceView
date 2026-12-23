@@ -10,6 +10,7 @@
 #include "protocol/btpframe.h"
 #include "protocol/btpsession.h"
 #include "protocol/channelseal.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/protocolrouter.h"
 #include "protocol/telemetrycatalog.h"
 
@@ -94,7 +95,7 @@ SubscriptionManager::SubscriptionManager(BtpSession* session, ProtocolRouter* ro
 
     m_leaseTimer.setInterval(kLeaseTimerIntervalMs);
     connect(&m_leaseTimer, &QTimer::timeout, this,
-            [this] { renewDueSubscriptions(QDateTime::currentMSecsSinceEpoch()); });
+            [this] { renewDueSubscriptions(MonotonicClock::nowMs()); });
     m_leaseTimer.start();
 }
 
@@ -229,7 +230,7 @@ void SubscriptionManager::sendSubscribe(TopicState& topic, quint32 rateMillihz) 
     topic.targetBootId = bootId;
     topic.sentRateMillihz = rateMillihz;
     topic.inFlightSequence = sequence;
-    topic.subscribeSentAtMs = QDateTime::currentMSecsSinceEpoch();
+    topic.subscribeSentAtMs = MonotonicClock::nowMs();
     topic.deferredForBootId = false;
     topic.retryAtMs = 0;
     m_pendingSubscribes.insert(sequence, makeKey(topic.sourceId, topic.topicId));
@@ -251,7 +252,7 @@ void SubscriptionManager::sendUnsubscribe(const TopicState& topic) {
     const quint32 sequence = nextSequence();
     sendControl(kControlUnsubscribe, payload, sequence);
     m_pendingUnsubscribes.insert(
-        sequence, {makeKey(topic.sourceId, topic.topicId), QDateTime::currentMSecsSinceEpoch()});
+        sequence, {makeKey(topic.sourceId, topic.topicId), MonotonicClock::nowMs()});
 }
 
 void SubscriptionManager::sendControl(quint16 objectId, const QByteArray& payload,
@@ -365,7 +366,7 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
         topic.subscriptionId = subscriptionId;
         topic.effectiveRateMillihz = effectiveRate;
         topic.grantedLeaseMs = grantedLease;
-        topic.renewAtMs = QDateTime::currentMSecsSinceEpoch() + renewIntervalFor(grantedLease);
+        topic.renewAtMs = MonotonicClock::nowMs() + renewIntervalFor(grantedLease);
         if (effectiveRate != 0 && effectiveRate < requested) {
             // Clamped to the schema maximum; the UI shows effectiveRateMillihz.
             // Notify only for a new pair, not on every renewal.
@@ -392,7 +393,7 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
         ++topic.rejections;
         if (isPassing(status, errorCode)) {
             const int doublings = qMin(topic.rejections - 1, 10);
-            topic.retryAtMs = QDateTime::currentMSecsSinceEpoch() +
+            topic.retryAtMs = MonotonicClock::nowMs() +
                               qMin(kRejectedRetryMs << doublings, kMaxRejectedRetryMs);
         }
         if (errorCode == quint16(btp::ResultError::StaleTargetBoot)) {

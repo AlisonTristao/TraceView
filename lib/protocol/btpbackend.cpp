@@ -16,6 +16,7 @@
 #include "protocol/hubbinder.h"
 #include "protocol/manifestclient.h"
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/protocolrouter.h"
 #include "protocol/subscriptionmanager.h"
 #include "protocol/telemetrycatalog.h"
@@ -556,7 +557,7 @@ void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) 
         return;
     }
 
-    const auto nowMs = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
     btp::ReceivedMessage discard{};
     m_nodeFrameSealed = (decoded.header.flags & btp::kFlagEncrypted) != 0U;
     switch (m_node->receive(decoded, nowMs, &discard)) {
@@ -593,7 +594,7 @@ void BtpBackend::onNodeTick() {
     if (!m_node) {
         return;
     }
-    m_node->tick(static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch()));
+    m_node->tick(static_cast<std::uint64_t>(MonotonicClock::nowMs()));
     // tick() alone can produce an initiator TimedOut (no HELLO_RESULT within
     // kHelloTimeoutMs, or an established session gone quiet). A silent peer
     // never reaches onRawFrameForNode(), so this is the only place to see it.
@@ -647,7 +648,7 @@ void BtpBackend::onReadyForHello() {
     }
     hello.config_revision = 0;  // no manifest of our own
 
-    const auto nowMs = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
     if (!m_node->connect(hello, nowMs, kHelloTimeoutMs)) {
         onNodeConnectFailed(tr("failed to encode or send HELLO"));
     }
@@ -970,7 +971,7 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
         // cleartext answers.
         if (m_peerSourceId != 0 && m_endpointKey.isEmpty() &&
             !isHubPlaintextControlResponse(frame)) {
-            m_lastPeerDataFrameMs = QDateTime::currentMSecsSinceEpoch();
+            m_lastPeerDataFrameMs = MonotonicClock::nowMs();
         }
         m_protocolRouter->onFrameReceived(frame);
         return;
@@ -1013,8 +1014,8 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
         emit keyRejected(false);
     }
     // Authenticated robot frame: proof it is alive
-    // (lastPeerDataFrameMsSinceEpoch()).
-    m_lastPeerDataFrameMs = QDateTime::currentMSecsSinceEpoch();
+    // (lastPeerDataFrameMs()).
+    m_lastPeerDataFrameMs = MonotonicClock::nowMs();
 
     BtpFrame opened = frame;
     opened.flags &= ~static_cast<quint16>(btp::kFlagEncrypted);
@@ -1131,7 +1132,7 @@ void BtpBackend::onPeerPresence(bool online, quint32 bootId) {
         return;
     }
     // Fire once per reply in flight: this runs every second.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     if (now - m_lastPresenceCatalogRequestMs < 3000) {
         return;
     }

@@ -148,7 +148,7 @@ private:
     quint32 m_confirmedRevision = 0;
 
     QHash<quint32, qint64>
-        m_lastRequestMsBySource;  // sourceId -> epoch ms of last unknown-schema request
+        m_lastRequestMsBySource;  // sourceId -> time of the last unknown-schema request
 };
 
 }  // namespace traceview

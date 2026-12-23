@@ -3,6 +3,7 @@
 
 #include "protocol/btpframe.h"
 #include "protocol/btpsession.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/protocolrouter.h"
 #include "protocol/statusreport.h"
 #include "protocol/subscriptionmanager.h"
@@ -10,6 +11,7 @@
 
 using traceview::BtpFrame;
 using traceview::BtpSession;
+using traceview::MonotonicClock;
 using traceview::ProtocolRouter;
 using traceview::StatusTopicRecord;
 using traceview::SubscriptionManager;
@@ -279,7 +281,7 @@ void TestSubscriptionManager::limitedEffectiveRateIsNotReNotifiedOnRenewal() {
     // must not re-post the notification -- otherwise it would repeat every
     // renewInterval (half the granted lease) for as long as the topic stays
     // limited, which is indefinitely for a fixed override/schema pairing.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     h.manager.renewDueSubscriptions(now + 1500);  // past half the 2000 ms lease
     QCOMPARE(h.sent.size(), 2);
     h.grantSubscribe(h.lastSent(), /*subscriptionId=*/61, /*effectiveRateMillihz=*/50000,
@@ -324,7 +326,7 @@ void TestSubscriptionManager::busySourceIsAskedAgainWithBackoff() {
 
     h.manager.addSubscriber(kSourceId, kTopicId, 50000);
     reject();
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     h.manager.renewDueSubscriptions(now + 1000);
     QCOMPARE(h.sent.size(), 1);
     h.manager.renewDueSubscriptions(now + 5500);
@@ -367,7 +369,7 @@ void TestSubscriptionManager::aTopicTheSourceDoesNotKnowIsNotAskedAgain() {
     Harness h;
     h.manager.addSubscriber(kSourceId, kTopicId, 50000);
     h.grantSubscribe(h.lastSent(), 0, 0, 0, 0x01 /*REJECTED*/, 0x000B /*NOT_FOUND*/);
-    h.manager.renewDueSubscriptions(QDateTime::currentMSecsSinceEpoch() + 600000);
+    h.manager.renewDueSubscriptions(MonotonicClock::nowMs() + 600000);
     QCOMPARE(h.sent.size(), 1);
 }
 
@@ -395,7 +397,7 @@ void TestSubscriptionManager::aStaleBootAsksForTheNewOneAndSubscribesAgain() {
 void TestSubscriptionManager::nothingIsSentWhileTheSessionIsDown() {
     Harness h(/*bootIdKnown=*/true, /*sessionUp=*/false);
     h.manager.addSubscriber(kSourceId, kTopicId, 10000);
-    h.manager.renewDueSubscriptions(QDateTime::currentMSecsSinceEpoch() + 60000);
+    h.manager.renewDueSubscriptions(MonotonicClock::nowMs() + 60000);
     h.manager.onCatalogUpdated();
     h.manager.onPeerReconnected(kSourceId);
     QCOMPARE(h.sent.size(), 0);
@@ -406,7 +408,7 @@ void TestSubscriptionManager::nothingIsSentWhileTheSessionIsDown() {
 
     h.manager.onSessionLost();
     const quint64 late = h.manager.addSubscriber(kSourceId, kOtherTopicId, 10000);
-    h.manager.renewDueSubscriptions(QDateTime::currentMSecsSinceEpoch() + 60000);
+    h.manager.renewDueSubscriptions(MonotonicClock::nowMs() + 60000);
     h.manager.removeSubscriber(late);
     QCOMPARE(h.sent.size(), 1);
 
@@ -510,7 +512,7 @@ void TestSubscriptionManager::leaseIsRenewedWhileAConsumerExists() {
                      /*grantedLeaseMs=*/2000);
     QCOMPARE(h.sent.size(), 1);
 
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     h.manager.renewDueSubscriptions(now + 500);  // well inside the lease
     QCOMPARE(h.sent.size(), 1);
 

@@ -155,11 +155,11 @@ public:
         return m_peerSourceId;
     }
 
-    // Hub child only (else 0): wall-clock ms of the last frame that really
+    // Hub child only (else 0): MonotonicClock ms of the last frame that really
     // came from the robot (AEAD-opened, or forwarded on an unkeyed child). The
     // hub's own cached answers do not count. MainWindow polls it for the
     // card's presence dot.
-    qint64 lastPeerDataFrameMsSinceEpoch() const {
+    qint64 lastPeerDataFrameMs() const {
         return m_lastPeerDataFrameMs;
     }
 
@@ -358,7 +358,7 @@ private:
     // last MANIFEST_DATA (0 = none), compared to detect a reboot.
     bool m_peerOnline = true;
     quint32 m_childPeerBootId = 0;
-    // See lastPeerDataFrameMsSinceEpoch(); reset on each link-up.
+    // See lastPeerDataFrameMs(); reset on each link-up.
     qint64 m_lastPeerDataFrameMs = 0;
     // Rate-limits the boot-change-triggered catalog re-request in
     // onPeerPresence(), which is fed by a 1 Hz reconcile.
