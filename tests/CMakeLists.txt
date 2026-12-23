@@ -159,6 +159,8 @@ add_traceview_test(test_deviceconnection traceview_ui Qt6::Network)
 # directory (see the test's own initTestCase()) so it neither reads nor
 # leaves behind the real TraceView account list.
 add_traceview_test(test_usermodemanager traceview_ui)
+# Accounts stored by earlier versions, and resuming the login on a new launch.
+add_traceview_test(test_usermodelegacy traceview_ui)
 add_traceview_test(test_mainwindowchrome traceview_ui)
 # A device's script (lib/diagram): the engine itself, then the app keeping the
 # running script in step with the project.

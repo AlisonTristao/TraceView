@@ -9,11 +9,15 @@
 namespace traceview {
 
 // User mode (default) vs Developer mode, reached by logging in. The login
-// is remembered across launches until logout or until the account is
-// removed. MainWindow::applyUserMode() reacts to modeChanged().
+// is remembered across launches until logout, a password change or until the
+// account is removed. MainWindow::applyUserMode() reacts to modeChanged().
+//
+// This locks the interface, not the data: the project files, the settings and
+// the robot stay open to whoever uses the same computer account.
 //
 // Accounts are app-wide (QSettings), not per project; passwords are stored
-// as salted SHA-256. A default "admin" account is seeded when none exist.
+// as salted PBKDF2. An account from before that keeps its salted SHA-256 until
+// its next login. A default "admin" account is seeded when none exist.
 class UserModeManager : public QObject {
     Q_OBJECT
 
@@ -66,6 +70,10 @@ private:
         QString username;
         QByteArray passwordHash;
         QByteArray salt;
+        int iterations = 0;  // PBKDF2 rounds; 0 = one salted SHA-256
+        // Whether the password is the build's default. Kept, as telling it
+        // from the hash costs a whole PBKDF2.
+        bool defaultPassword = false;
     };
 
     void loadAccounts();
@@ -81,7 +89,12 @@ private:
     void seedDefaultAccount();
     int indexOfAccount(const QString& username) const;
     static QByteArray randomSalt();
-    static QByteArray hashPassword(const QString& password, const QByteArray& salt);
+    static QByteArray hashPassword(const QString& password, const QByteArray& salt,
+                                   int iterations);
+    static void setPassword(Account& account, const QString& password);
+    // Proof stored beside the remembered username: needs the account's own
+    // password hash, so the name alone does not log anyone in.
+    static QByteArray sessionToken(const Account& account);
 
     UserMode m_mode = UserMode::User;
     QString m_currentUserName;
