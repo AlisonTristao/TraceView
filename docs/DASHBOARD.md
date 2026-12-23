@@ -368,7 +368,7 @@ lives in its own module under
   `DashboardCell::hasHeader()` — see "Editing a layout" above), since there's
   no header height to stay legible above:
   - **Push Button** (`push_button`) — a momentary action button.
-    `pressedRequested()` fires per click.
+    `sendRequested()` carries each command and its kind.
   - **Toggle Switch** (`toggle_switch`) — an on/off switch that holds its
     state. `toggled(bool)` fires on each flip.
   - **Slider** (`slider`) — a bounded value control with a live value
@@ -382,25 +382,46 @@ lives in its own module under
 
   All three have a config editor — `widgets/controlconfigeditor.h`/`.cpp`
   (`PushButtonConfigEditor`/`ToggleSwitchConfigEditor`/`SliderConfigEditor`)
-  — covering label text, appearance, and the event/command shape a real
-  data-source binding will eventually consume:
+  — covering the device, label text, appearance and commands:
   - **Push Button**: color style; Mode (Momentary sends an On Press and an
     On Release command; Pulse sends only On Press, once per click); Repeat
     While Held (re-fires On Press on an interval); a Long Press command
     that only fires once held past a threshold; Debounce (minimum time
-    between triggers); Confirm Before Sending.
+    between triggers); Confirm Before Sending (Pulse only: the editor
+    disables it for Momentary, which acts while held. A saved Momentary
+    button that has it sends press and release together after Yes).
   - **Toggle Switch**: on/off text, starting state, On Command / Off
-    Command sent on each transition, Confirm Before Toggling.
+    Command sent on each transition, Confirm Before Toggling (the switch
+    keeps its position until Yes).
   - **Slider**: min/max/step/default/unit/whether the value is shown, a
     Command template (`{value}` is substituted), and Send mode —
     Continuous (throttled to a max rate while dragging) or On Release.
+    Keyboard steps count as released once the keys rest; the mouse wheel
+    scrolls the page and never moves a slider.
 
-  Front-end shell only, same as the chart types: none of the commands
-  above are wired to a live output yet, and — also same as the chart
-  types' series settings — the config isn't fed back into the on-canvas
-  widget's own appearance (e.g. a configured label doesn't yet relabel the
-  button you see on the grid); it only round-trips through the project
-  file for whenever a real data binding lands.
+  The commands are live: `SerialWidgetBridge` (`lib/core`) sends them to the
+  widget's device, as `Backend::sendControlCommand()`. A robot answers each
+  command, and only four may be waiting for an answer, so the kind of a
+  command (`lib/backend/controlcommand.h`) decides what happens when the
+  link is busy:
+
+  | Command | When it cannot go out at once |
+  |---|---|
+  | Press, long press | Refused with a message. It never acts late |
+  | Repeat while held | Skipped until the previous one is answered |
+  | Release | Waits, and goes out before anything else |
+  | Switch position, final slider value | Waits; a newer one replaces it |
+  | Slider value while dragging | Only the newest waits, one unanswered at a time |
+
+  If the connection drops, waiting commands are discarded. The exception is
+  a release whose press went out: the robot may still be moving, so it is
+  sent on reconnect, unless the robot restarted or the same button was
+  pressed again. A button that is hidden, removed or edited while held
+  sends its release first.
+
+  A switch whose command was refused goes back to its old position. Switch
+  and slider positions are kept while you change workspaces, for this
+  session only: the project file holds just the starting ones.
 
 `DashboardGrid`, `DashboardItem`, and `PropertiesPanel` treat every kind
 identically; only the widget's own implementation differs.

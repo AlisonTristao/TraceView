@@ -237,6 +237,13 @@ QJsonObject PushButtonConfigEditor::config() const {
 void PushButtonConfigEditor::updateRowsVisibility() {
     const bool momentary = kButtonModeIds.value(m_modeCombo->currentIndex()) == "momentary";
     setFormRowVisible(m_formLayout, m_onReleaseEdit, momentary);
+    // Holding a button makes no sense behind a question. The tick is kept: a
+    // saved Momentary button with it sends press and release after Yes.
+    m_confirmCheck->setEnabled(!momentary);
+    m_confirmCheck->setToolTip(
+        momentary ? tr("Only for Pulse buttons: a Momentary button acts while it is held, "
+                       "which a question would interrupt.")
+                  : tr("Asks before the command goes out."));
     setFormRowVisible(m_formLayout, m_repeatIntervalSpin, m_repeatCheck->isChecked());
     setFormRowVisible(m_formLayout, m_longPressThresholdSpin, m_longPressCheck->isChecked());
     setFormRowVisible(m_formLayout, m_longPressCommandEdit, m_longPressCheck->isChecked());

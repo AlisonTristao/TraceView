@@ -94,6 +94,7 @@ void DashboardGrid::pasteItem() {
 }
 
 void DashboardGrid::removeItem(const QString& itemId) {
+    retireCell(itemId);
     if (DashboardCell* cell = m_cells.take(itemId)) {
         cell->deleteLater();
     }
@@ -281,6 +282,7 @@ void DashboardGrid::applyTypeChange(const QString& itemId, const QString& typeId
     if (!item) {
         return;
     }
+    retireCell(itemId);
     item->typeId = typeId;
     if (DashboardCell* oldCell = m_cells.take(itemId)) {
         oldCell->deleteLater();

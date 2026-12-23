@@ -98,14 +98,17 @@ QJsonObject DashboardGrid::resolvedConfig(const QJsonObject& config) const {
 }
 
 QJsonObject DashboardGrid::configForWidget(DashboardWidget* widget) const {
+    const DashboardItem* item = itemById(itemIdForWidget(widget));
+    return item ? item->config : QJsonObject();
+}
+
+QString DashboardGrid::itemIdForWidget(DashboardWidget* widget) const {
     for (auto it = m_cells.constBegin(); it != m_cells.constEnd(); ++it) {
         if (it.value()->content() == widget) {
-            if (const DashboardItem* item = itemById(it.key())) {
-                return item->config;
-            }
+            return it.key();
         }
     }
-    return QJsonObject();
+    return QString();
 }
 
 QSet<QString> DashboardGrid::expandGroups(const QSet<QString>& ids) const {
@@ -545,7 +548,25 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
     }
 }
 
+void DashboardGrid::retireCell(const QString& itemId) {
+    DashboardCell* cell = m_cells.value(itemId);
+    const DashboardItem* item = itemById(itemId);
+    if (!cell || !item || !cell->content()) {
+        return;
+    }
+    cell->content()->aboutToBeRemoved();
+    const QVariant state = cell->content()->runtimeState();
+    if (state.isValid()) {
+        m_runtimeStates.insert(
+            itemId, {item->typeId, item->config.value("deviceId").toString(), state});
+    }
+}
+
 void DashboardGrid::clearItems() {
+    const QStringList ids = m_cells.keys();
+    for (const QString& id : ids) {
+        retireCell(id);
+    }
     qDeleteAll(m_cells);
     m_cells.clear();
     m_items.clear();
@@ -591,6 +612,11 @@ DashboardCell* DashboardGrid::createCell(const DashboardItem& item) {
         return nullptr;
     }
     content->setConfig(item.config);
+    const RuntimeState state = m_runtimeStates.value(item.id);
+    if (state.value.isValid() && state.typeId == item.typeId &&
+        state.deviceId == item.config.value("deviceId").toString()) {
+        content->restoreRuntimeState(state.value);
+    }
 
     auto* cell = new DashboardCell(item.id, item.typeId, displayNameFor(item), content, this);
     cell->setEditMode(m_editMode);

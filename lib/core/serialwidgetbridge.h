@@ -7,6 +7,8 @@
 #include <QString>
 #include <functional>
 
+#include "backend/controlcommand.h"
+
 namespace traceview {
 
 class DashboardGrid;
@@ -18,9 +20,11 @@ class SerialMonitorWidget;
 // Wires control, serial monitor and robot log widgets to the device in
 // their config ("deviceId"), resolved on every send.
 //
-// Controls: sendRequested() goes through Backend::sendCommand() (a
-// COMMAND_REQUEST; a no-op on USB HID), except on a dongle's serial port,
-// its console, where it is typed into the terminal with the line terminator.
+// Controls: sendRequested() goes through Backend::sendControlCommand() (a
+// COMMAND_REQUEST with the delivery its kind asks for; refused on USB HID),
+// except on a dongle's serial port, its console, where it is typed into the
+// terminal with the line terminator. A switch whose command was refused goes
+// back to its old position.
 //
 // Serial monitor and robot log have one tab per device. The monitor's
 // terminalInput(deviceId, bytes) goes to that device's sendTerminalIn();
@@ -46,12 +50,15 @@ public:
 
     // Backend::sendCommand(), or the terminal (Backend::sendTerminalIn() plus
     // the line terminator) on a dongle's serial port -- see the class comment
-    // above. Public for the
-    // AI assistant's send_command, which sends exactly what a button would.
+    // above. For the AI assistant's send_command: the same path as a button's,
+    // without a control behind it.
     static void sendControlCommand(DeviceConnection* connection, const QByteArray& command);
 
 private:
     void wireWidget(DashboardWidget* widget);
+    // Sends one command of a control; false when the device refused it.
+    bool sendFromControl(DashboardWidget* widget, const QByteArray& command,
+                         ControlCommandKind kind);
     DeviceConnection* deviceConnectionForWidget(DashboardWidget* widget) const;
     // Tears down `monitor`'s inbound connections and rebuilds one per distinct
     // non-empty device id in monitor->tabDeviceIds().

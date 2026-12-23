@@ -78,6 +78,12 @@ add_traceview_test(test_controldata traceview_dashboard)
 # The control style sheet, the LED widget and a paint smoke test of every
 # control in every style (widgets/controlstyle.h, controlwidgets.h).
 add_traceview_test(test_controlstyle traceview_dashboard)
+# What the controls send and when: a held button always released, questions
+# before sending, positions kept across workspaces, wheel and keyboard on a
+# slider (dashboard/widgets/controlwidgets.h).
+add_traceview_test(test_controlwidgets traceview_dashboard)
+# A control bound to a device that refuses its command (core/serialwidgetbridge.h).
+add_traceview_test(test_serialwidgetbridge traceview_ui)
 # Layout hints and the layout review behind check_layout
 # (dashboard/layoutadvisor.h).
 add_traceview_test(test_layoutadvisor traceview_dashboard)

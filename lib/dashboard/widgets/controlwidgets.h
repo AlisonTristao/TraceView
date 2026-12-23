@@ -4,13 +4,17 @@
 #include <QAbstractSlider>
 #include <QElapsedTimer>
 #include <QMargins>
+#include <QPointer>
 #include <QVariantAnimation>
+#include <functional>
 
+#include "backend/controlcommand.h"
 #include "dashboard/dashboardwidget.h"
 #include "dashboard/telemetryconsumer.h"
 #include "dashboard/widgets/controldata.h"
 #include "dashboard/widgets/controlstyle.h"
 
+class QDialog;
 class QTimer;
 class QHBoxLayout;
 class QVBoxLayout;
@@ -33,6 +37,7 @@ namespace traceview {
 class StyledControlWidget : public DashboardWidget {
 public:
     explicit StyledControlWidget(QWidget* parent = nullptr);
+    ~StyledControlWidget() override;
 
     bool wantsCellHeader() const override {
         return false;
@@ -53,7 +58,19 @@ public:
     // See "Spacing" in docs/LAYOUT.md.
     QMargins contentMargins() const;
 
+    // Also withdraws an open question.
+    void aboutToBeRemoved() override {
+        withdrawQuestion();
+    }
+
 protected:
+    // Asks `text` without blocking and runs `accepted` on Yes. One question
+    // at a time: a second one while it is open is ignored.
+    void askFirst(const QString& title, const QString& text, std::function<void()> accepted);
+    // Closes an open question as if the answer were No.
+    void withdrawQuestion();
+    void hideEvent(QHideEvent* event) override;
+
     // The styled background, then the style's screws (Panel) over it --
     // under the control itself, which keeps clear of the corners.
     void paintEvent(QPaintEvent* event) override;
@@ -71,6 +88,7 @@ private:
     // always in a style with screws (Panel) -- screws need a plate to sit in.
     void updatePanelFill();
 
+    QPointer<QDialog> m_question;
     ControlStyleChoice m_choice;
     bool m_editMode = false;
     ControlStyle m_style;
@@ -137,7 +155,9 @@ private:
 
 // A momentary button (no state). Uses pressed()/released(), not clicked(),
 // since Momentary and long press need both. Commands go out on
-// sendRequested(); SerialWidgetBridge forwards them to the device.
+// sendRequested(); SerialWidgetBridge forwards them to the device. A press
+// always gets its release: also when the button is hidden, disabled,
+// reconfigured or removed while held.
 class PushButtonWidget : public StyledControlWidget {
     Q_OBJECT
 
@@ -145,19 +165,25 @@ public:
     explicit PushButtonWidget(QWidget* parent = nullptr);
 
     void setConfig(const QJsonObject& config) override;
+    void aboutToBeRemoved() override;
 
 signals:
     // A fully-formed outbound command (SerialWidgetBridge sends it).
-    void sendRequested(const QByteArray& command);
+    void sendRequested(const QByteArray& command, traceview::ControlCommandKind kind);
 
 protected:
     void applyControlStyle() override;
     void resizeEvent(QResizeEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private:
     void onButtonPressed();
-    void onButtonReleased();
-    void sendCommand(const QString& text);
+    // Ends an accepted press, once: stops the timers and sends the release.
+    void finishPress();
+    // confirmBeforeSend: asks, then sends the click's commands together.
+    void onButtonClicked();
+    void sendCommand(const QString& text, ControlCommandKind kind);
 
     ControlButton* m_button = nullptr;
     PushButtonCommandConfig m_config;
@@ -165,7 +191,8 @@ private:
     QTimer* m_longPressTimer = nullptr;
     QElapsedTimer m_debounceElapsed;
     bool m_debounceValid = false;
-    bool m_pressSuppressed = false;
+    bool m_pressActive = false;
+    QElapsedTimer m_heldElapsed;  // confirmBeforeSend: how long it was held
 };
 
 // The switch itself, painted by paintControlSwitch() at the natural size
@@ -182,11 +209,24 @@ public:
                  const QString& onText);
     QSize sizeHint() const override;
 
+    // A click then only emits flipRequested() and the position stays.
+    void setAskBeforeFlip(bool ask) {
+        m_askBeforeFlip = ask;
+    }
+    // Shows a position at once, without toggled().
+    void showPosition(bool checked);
+
+signals:
+    void flipRequested(bool checked);
+
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void nextCheckState() override;
 
 private:
     void onToggled(bool checked);
+
+    bool m_askBeforeFlip = false;
 
     // 0 (off) .. 1 (on) slide progress, only read while running.
     QVariantAnimation m_slideAnim;
@@ -207,10 +247,16 @@ public:
     explicit ToggleSwitchWidget(QWidget* parent = nullptr);
 
     void setConfig(const QJsonObject& config) override;
+    // The position, once the user has flipped it.
+    QVariant runtimeState() const override;
+    void restoreRuntimeState(const QVariant& state) override;
+    // The command behind the last flip was refused: shows the old position
+    // again, since the robot is still in it.
+    void revertFlip();
 
 signals:
     void toggled(bool checked);
-    void sendRequested(const QByteArray& command);
+    void sendRequested(const QByteArray& command, traceview::ControlCommandKind kind);
 
 protected:
     void applyControlStyle() override;
@@ -229,6 +275,7 @@ private:
     bool m_formRow = false;
     ToggleCommandConfig m_config;
     bool m_configInitialized = false;
+    bool m_touched = false;
 };
 
 // The slider itself, painted by paintControlSlider(). A QAbstractSlider, so
@@ -248,6 +295,9 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    // Left to the page, which scrolls: turning the wheel over a slider must
+    // not move a robot.
+    void wheelEvent(QWheelEvent* event) override;
 
 private:
     int valueAt(qreal x) const;
@@ -280,7 +330,8 @@ private:
 
 // A slider over double min/max/step (mapped by controldata.h).
 // `defaultValue` applies on the first config only. Sends `commandTemplate`
-// with {value} while dragging (every `throttleMs`) or on release.
+// with {value} while dragging (every `throttleMs`) or on release. Keyboard
+// steps have no release: they count as one once the keys rest.
 class SliderWidget : public StyledControlWidget {
     Q_OBJECT
 
@@ -288,20 +339,27 @@ public:
     explicit SliderWidget(QWidget* parent = nullptr);
 
     void setConfig(const QJsonObject& config) override;
+    void aboutToBeRemoved() override;
+    // The value (not the tick), once the user has moved it.
+    QVariant runtimeState() const override;
+    void restoreRuntimeState(const QVariant& state) override;
 
 signals:
     void valueChanged(int value);
-    void sendRequested(const QByteArray& command);
+    void sendRequested(const QByteArray& command, traceview::ControlCommandKind kind);
 
 protected:
     void applyControlStyle() override;
+    void hideEvent(QHideEvent* event) override;
 
 private:
     void onSliderValueChanged(int index);
     void onSliderReleased();
+    // Sends what a pause of the keyboard or the throttle still holds back.
+    void flushPending();
     void updateValueLabel(double value);
     void scheduleContinuousSend(double value);
-    void sendCommandFor(double value);
+    void sendCommandFor(double value, ControlCommandKind kind);
     QString formatValue(double value) const;
 
     QVBoxLayout* m_layout = nullptr;
@@ -310,6 +368,8 @@ private:
     ControlReadout* m_readout = nullptr;
     SliderCommandConfig m_config;
     bool m_configInitialized = false;
+    bool m_touched = false;
+    QTimer* m_settleTimer = nullptr;  // restarted by every keyboard step
     bool m_throttleActive = false;
     bool m_hasPendingSend = false;
     double m_pendingValue = 0.0;

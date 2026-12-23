@@ -529,6 +529,34 @@ QMessageBox::StandardButton question(QWidget* parent, const QString& title, cons
     return execMessage(parent, title, text, buttons, defaultButton);
 }
 
+QDialog* ask(QWidget* parent, const QString& title, const QString& text,
+             std::function<void(bool yes)> answered) {
+    QDialog* dialog = nullptr;
+    if (embedActive()) {
+        auto* message = new MessageDialog(parent, title, text);
+        message->buttons()->setStandardButtons(QDialogButtonBox::Yes | QDialogButtonBox::No);
+        message->buttons()->button(QDialogButtonBox::No)->setDefault(true);
+        QObject::connect(message->buttons(), &QDialogButtonBox::clicked, message,
+                         [message](QAbstractButton* button) {
+                             message->done(message->buttons()->standardButton(button));
+                         });
+        dialog = message;
+    } else {
+        auto* box = new QMessageBox(QMessageBox::Question, title, text,
+                                    QMessageBox::Yes | QMessageBox::No, parent);
+        box->setDefaultButton(QMessageBox::No);
+        dialog = box;
+    }
+    dialog->setModal(true);
+    QObject::connect(dialog, &QDialog::finished, dialog,
+                     [dialog, answered = std::move(answered)](int result) {
+                         dialog->deleteLater();
+                         answered(result == QMessageBox::Yes);
+                     });
+    show(dialog, Style::Card);
+    return dialog;
+}
+
 void information(QWidget* parent, const QString& title, const QString& text) {
     if (!embedActive()) {
         QMessageBox::information(parent, title, text);

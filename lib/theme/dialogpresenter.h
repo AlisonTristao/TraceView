@@ -3,6 +3,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QString>
+#include <functional>
 
 class QDialog;
 class QWidget;
@@ -54,6 +55,12 @@ QMessageBox::StandardButton question(
     QWidget* parent, const QString& title, const QString& text,
     QMessageBox::StandardButtons buttons = QMessageBox::Yes | QMessageBox::No,
     QMessageBox::StandardButton defaultButton = QMessageBox::NoButton);
+// A Yes/No question that does not wait: returns the shown dialog at once and
+// runs `answered` when the user decides (closing it counts as No). For
+// callers that must not sit in a nested event loop, where they could be
+// deleted meanwhile. The dialog deletes itself.
+QDialog* ask(QWidget* parent, const QString& title, const QString& text,
+             std::function<void(bool yes)> answered);
 void information(QWidget* parent, const QString& title, const QString& text);
 void warning(QWidget* parent, const QString& title, const QString& text);
 QString getText(QWidget* parent, const QString& title, const QString& label,
