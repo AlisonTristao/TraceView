@@ -1,12 +1,20 @@
+#include <QComboBox>
 #include <QJsonObject>
 #include <QtTest>
 #include <cmath>
 
 #include "dashboard/widgets/audioanalyzerwidget.h"
+#include "dashboard/widgets/audiospectrumconfigeditor.h"
 #include "dashboard/widgets/audiostream.h"
 
 using traceview::AudioAnalyzerWidget;
+using traceview::AudioSpectrumConfigEditor;
 using traceview::AudioStreamBuffer;
+using traceview::CatalogTopicField;
+using traceview::CatalogTopicInfo;
+using traceview::DeviceOption;
+using traceview::isUsableSampleRate;
+using traceview::kMinSampleRate;
 using traceview::SpectrumAnalyzer;
 using traceview::TelemetryFieldBinding;
 
@@ -50,6 +58,8 @@ private slots:
     void bufferResamplesToTheOutputRate();
     void bufferCountsUnderrunsAndCatchesUp();
     void widgetDecodesAStreamAndCountsLostBlocks();
+    void unusableRatesAndSamplesAreDropped();
+    void editorUnbindsARateTheTopicDoesNotHave();
     void spectrogramAddsColumnsAtTheTonesRow();
     void viewSwitchesInTheGearMenu();
 };
@@ -186,6 +196,95 @@ void TestAudioStream::widgetDecodesAStreamAndCountsLostBlocks() {
     binding.topicId = 0x0102;
     widget.onArraySample(binding, 0, QVector<float>(1024, 0.0f));
     QCOMPARE(widget.receivedBlocks(), quint64(3));
+}
+
+void TestAudioStream::unusableRatesAndSamplesAreDropped() {
+    QVERIFY(isUsableSampleRate(48000.0));
+    QVERIFY(isUsableSampleRate(kMinSampleRate));
+    for (double bad : {0.0, -8000.0, 1.0, 1e12, qInf(), qQNaN()}) {
+        QVERIFY(!isUsableSampleRate(bad));
+    }
+
+    // An absurd rate neither resizes the buffer nor ends the current stream.
+    AudioStreamBuffer buffer;
+    buffer.setOutputRate(48000);
+    const QVector<float> tone = sine(1000, 96000, 9600, 1.0);
+    buffer.push(tone.constData(), tone.size(), 96000);
+    buffer.push(tone.constData(), tone.size(), qInf());
+    buffer.push(tone.constData(), tone.size(), 1e12);
+    QCOMPARE(buffer.stats().inputRate, 96000.0);
+
+    // A NaN sample must not poison the low-pass (96 kHz in, 48 kHz out).
+    QVector<float> dirty = tone;
+    dirty[0] = float(qQNaN());
+    dirty[1] = float(qInf());
+    buffer.clear();
+    buffer.push(dirty.constData(), dirty.size(), 96000);
+    QVector<float> out(2000);
+    buffer.pull(out.data(), out.size());
+    float peak = 0.0f;
+    for (float v : out) {
+        QVERIFY(std::isfinite(v));
+        peak = std::max(peak, std::fabs(v));
+    }
+    QVERIFY(peak > 0.5f);
+
+    // The widget keeps its last good rate.
+    AudioAnalyzerWidget widget;
+    widget.setConfig(QJsonObject{{"sourceId", "0x1"},
+                                 {"topicId", "0x0101"},
+                                 {"view", QJsonObject{{"play", false}, {"fft", "1024"}}}});
+    TelemetryFieldBinding binding;
+    binding.sourceId = 0x1;
+    binding.topicId = 0x0101;
+    binding.fieldId = 2;
+    widget.onFieldSample(binding, 0, qInf());
+    QCOMPARE(widget.sampleRate(), 0.0);
+    widget.onFieldSample(binding, 0, 32000.0);
+    widget.onFieldSample(binding, 0, qInf());
+    widget.onFieldSample(binding, 0, 1e12);
+    QCOMPARE(widget.sampleRate(), 32000.0);
+}
+
+void TestAudioStream::editorUnbindsARateTheTopicDoesNotHave() {
+    CatalogTopicField temperature;
+    temperature.fieldId = 2;  // the id a rate field has by default
+    temperature.name = QStringLiteral("temperature");
+    temperature.type = QStringLiteral("f32");
+    CatalogTopicField samples;
+    samples.fieldId = 3;
+    samples.name = QStringLiteral("samples");
+    samples.type = QStringLiteral("i16[256]");
+    CatalogTopicInfo topic;
+    topic.sourceId = 1;
+    topic.topicId = 0x0101;
+    topic.name = QStringLiteral("mic");
+    topic.fields = {temperature, samples};
+    DeviceOption device;
+    device.id = QStringLiteral("dev");
+    device.name = QStringLiteral("Robot");
+    device.selfSourceId = 1;
+    device.catalogTopics = {topic};
+
+    AudioSpectrumConfigEditor editor;
+    editor.setAvailableDevices({device});
+    editor.setConfig(QJsonObject{{"deviceId", "dev"}});
+    QComboBox* topics = nullptr;
+    for (QComboBox* combo : editor.findChildren<QComboBox*>()) {
+        if (combo->isEditable()) {
+            topics = combo;
+        }
+    }
+    QVERIFY(topics != nullptr);
+    const int index = topics->findText(QStringLiteral("mic"), Qt::MatchContains);
+    QVERIFY(index >= 0);
+    topics->setCurrentIndex(index);
+    emit topics->activated(index);
+    const QJsonObject config = editor.config();
+    QCOMPARE(config.value("topicId").toString(), QStringLiteral("0x0101"));
+    QCOMPARE(config.value("samplesFieldId").toInt(), 3);
+    QCOMPARE(config.value("rateFieldId").toInt(), 0);
+    QCOMPARE(config.value("seqFieldId").toInt(), 0);
 }
 
 void TestAudioStream::spectrogramAddsColumnsAtTheTonesRow() {

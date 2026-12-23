@@ -25,6 +25,10 @@ constexpr double kRateChangeTolerance = 0.005;
 
 }  // namespace
 
+bool isUsableSampleRate(double hz) {
+    return hz >= kMinSampleRate && hz <= kMaxSampleRate;
+}
+
 // ---- SpectrumAnalyzer -------------------------------------------------------
 
 SpectrumAnalyzer::SpectrumAnalyzer(int size) {
@@ -188,7 +192,7 @@ float AudioStreamBuffer::atLocked(int index) const {
 }
 
 void AudioStreamBuffer::push(const float* samples, int count, double inputRate) {
-    if (count <= 0 || inputRate <= 0.0) {
+    if (count <= 0 || !isUsableSampleRate(inputRate)) {
         return;
     }
     QMutexLocker lock(&m_mutex);
@@ -200,7 +204,8 @@ void AudioStreamBuffer::push(const float* samples, int count, double inputRate) 
         m_inputRate = inputRate;
     }
     for (int i = 0; i < count; ++i) {
-        float x = samples[i];
+        // One NaN would stay in the filter state for good.
+        float x = std::isfinite(samples[i]) ? samples[i] : 0.0f;
         if (m_filterOn) {
             x = m_lowPass[1].run(m_lowPass[0].run(x));
         }
