@@ -192,6 +192,11 @@ void MainWindow::onUpdateDownloadFinished(const QString& filePath) {
 }
 
 void MainWindow::installDownloadedUpdate(const QString& filePath) {
+    // Updating ends TraceView, and a firmware install with it.
+    if (installRunning() && !confirmStopInstall(this)) {
+        UpdateLog::write(QStringLiteral("cancelled: a firmware install is running"));
+        return;
+    }
 #if !defined(Q_OS_ANDROID)
     // Asked before install(): afterwards the installer is already waiting for
     // TraceView to end, and a cancelled quit would leave it armed.
