@@ -253,7 +253,8 @@ private:
 };
 
 OtaDevicePanel::OtaDevicePanel(const Device& device, QWidget* parent)
-    : QWidget(parent), m_device(device), m_lastEndpoint(reportedOtaEndpoint(device)), m_wasConnected(device.connected) {
+    : QWidget(parent), m_device(device), m_lastEndpoint(reportedOtaEndpoint(device)),
+      m_wasConnected(device.connected) {
     m_client = new OtaClient(this);
     connect(m_client, &OtaClient::statusChecked, this, &OtaDevicePanel::onStatusChecked);
     connect(m_client, &OtaClient::uploadProgress, this, &OtaDevicePanel::onUploadProgress);

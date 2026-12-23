@@ -193,7 +193,8 @@ void OtaClient::checkStatus(const QString& deviceId, const QString& address) {
 }
 
 bool OtaClient::dropUpload(const QString& deviceId) {
-    const bool resolving = m_pendingResolutions.remove(QStringLiteral("upload:%1").arg(deviceId)) > 0;
+    const bool resolving =
+        m_pendingResolutions.remove(QStringLiteral("upload:%1").arg(deviceId)) > 0;
     QNetworkReply* reply = m_uploadReplies.take(deviceId);
     if (reply != nullptr) {
         reply->disconnect(this);  // abort() reports through finished()

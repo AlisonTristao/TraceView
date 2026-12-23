@@ -289,7 +289,8 @@ void TraceKitDialog::addSettingRow(const QJsonObject& decl) {
     auto* defaultItem = new QTableWidgetItem(defaultText);
     if (decl.contains("min") && type != QLatin1String("text")) {
         defaultItem->setToolTip(tr("Range %1 to %2")
-                                    .arg(traceKitValueText(decl.value("min")), traceKitValueText(decl.value("max"))));
+                                    .arg(traceKitValueText(decl.value("min")),
+                                         traceKitValueText(decl.value("max"))));
     }
     m_settingsTable->setItem(row, kDefaultColumn, defaultItem);
 
@@ -402,7 +403,8 @@ void TraceKitDialog::resetSetting(int row) {
     const int generation = m_generation;
     QPointer<TraceKitDialog> self(this);
     setSettingsBusy(true);
-    m_runner(QStringLiteral("cfg -reset %1").arg(name), [self, generation](bool, const QString& output) {
+    m_runner(QStringLiteral("cfg -reset %1").arg(name),
+             [self, generation](bool, const QString& output) {
         if (!self || generation != self->m_generation) return;
         self->reloadAll();
         self->m_settingsState->setText(output.trimmed());
