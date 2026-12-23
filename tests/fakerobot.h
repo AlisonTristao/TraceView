@@ -14,6 +14,8 @@
 #include <memory>
 #include <vector>
 
+using FakeRobotNode = btp::StaticNode<4, 600, 2048, 2048, 8, 48, 8192, 8, 4, 768, 12>;
+
 // A robot on the local machine: a real BTP node behind a QTcpServer, for the
 // connection tests that need an actual session (HELLO, a silent peer, a
 // reboot) rather than a simulated transport. It serves a one-topic catalog.
@@ -33,7 +35,7 @@ public:
         transport = btp::kTcpTransport;
         m_decoder = std::make_unique<btp::SerialDecoder>(m_encoded.data(), m_encoded.size(),
                                                          m_decoded.data(), m_decoded.size());
-        m_node = std::make_unique<Node>(*this, 4000);
+        m_node = std::make_unique<FakeRobotNode>(*this, 4000);
         auto& catalog = m_node->catalog();
         catalog.add_source_info("name", "Name", "fake");
         auto topic = catalog.topic(1, 1, "topic");
@@ -125,8 +127,6 @@ public:
     }
 
 private:
-    using Node = btp::StaticNode<4, 600, 2048, 2048, 8, 48, 8192, 8, 4, 768, 12>;
-
     static std::uint64_t nowMs() {
         return std::uint64_t(QDateTime::currentMSecsSinceEpoch());
     }
@@ -155,7 +155,7 @@ private:
     std::vector<std::uint8_t> m_encoded;
     std::vector<std::uint8_t> m_decoded;
     std::unique_ptr<btp::SerialDecoder> m_decoder;
-    std::unique_ptr<Node> m_node;
+    std::unique_ptr<FakeRobotNode> m_node;
     btp::Hello m_hello{};
     QTcpServer m_server;
     QTcpSocket* m_client = nullptr;

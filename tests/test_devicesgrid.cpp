@@ -95,7 +95,7 @@ void TestDevicesGrid::undoingAnEditKeepsWhatWasLearnedSince() {
     renamed.name = "Renamed";
     grid.updateDevice(renamed);
     grid.setDeviceBlePeerUuid(id, "0x01020304");
-    grid.setDeviceTcpFallbackHost(id, "192.168.0.7");
+    grid.setDeviceTcpFallbackHost(id, "robot.local", "192.168.0.7");
 
     grid.undoStack()->undo();
     QCOMPARE(grid.devices().first().name, QString("Robot"));

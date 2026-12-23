@@ -1,6 +1,7 @@
 #include <QtTest>
 
 #include "core/serialmanager.h"
+#include "core/serialportlist.h"
 
 using traceview::SerialManager;
 
@@ -17,7 +18,24 @@ private slots:
     void openWithInvalidPortNameFailsAndEmitsError();
     void openAt1200BaudIsFoldedUpWithAWarning();
     void availablePortsDoesNotCrash();
+    void thePortCacheAsksAgainOnlyOnceItIsOld();
 };
+
+void TestSerialManager::thePortCacheAsksAgainOnlyOnceItIsOld() {
+    int reads = 0;
+    traceview::SerialPortCache cache(
+        [&reads] {
+            ++reads;
+            return QVector<traceview::SerialPortEntry>(reads);
+        },
+        200);
+    QCOMPARE(cache.entries().size(), 1);
+    QCOMPARE(cache.entries().size(), 1);
+    QCOMPARE(reads, 1);
+    QTest::qWait(300);
+    QCOMPARE(cache.entries().size(), 2);
+    QCOMPARE(reads, 2);
+}
 
 void TestSerialManager::startsDisconnected() {
     SerialManager manager;

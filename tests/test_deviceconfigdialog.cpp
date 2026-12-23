@@ -2,6 +2,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QToolButton>
 #include "devices/deviceconfigdialog.h"
@@ -45,6 +46,39 @@ private slots:
         const auto disabled = dialog.result();
         for (int i = 0; i < deviceLinkCount(disabled); ++i)
             QVERIFY(!deviceLinkUsable(disabled, deviceLinkAt(disabled, i)));
+    }
+
+    void fallbackAddressFollowsTheHostItBelongsTo() {
+        Device initial;
+        initial.id = "robot";
+        initial.robotName = "Robot A";
+        initial.transportType = TransportType::Tcp;
+        initial.autoTarget = true;
+        initial.tcpFallbackHost = "192.168.0.7";
+        initial.tcpFallbackOwner = "robot-a.local";
+        DeviceConfigDialog dialog(initial);
+        QCOMPARE(dialog.result().tcpFallbackHost, QString("192.168.0.7"));
+        QCOMPARE(dialog.result().tcpFallbackOwner, QString("robot-a.local"));
+
+        auto* panel = dialog.findChild<RobotLinksPanel*>();
+        auto* name = panel->findChildren<QComboBox*>().first();
+        name->setCurrentText("Robot B");
+        QCOMPARE(dialog.result().tcpFallbackHost, QString());
+        // Learned while the dialog is open.
+        dialog.setTcpFallback("192.168.0.8", "robot-b.local");
+        QCOMPARE(dialog.result().tcpFallbackHost, QString("192.168.0.8"));
+
+        // Typed by hand: the user's, for whatever host is configured.
+        QLineEdit* field = nullptr;
+        for (auto* edit : panel->findChildren<QLineEdit*>()) {
+            if (edit->text() == "192.168.0.8") field = edit;
+        }
+        QVERIFY(field);
+        field->selectAll();
+        QTest::keyClicks(field, "10.0.0.1");
+        dialog.setTcpFallback("192.168.0.9", "robot-b.local");
+        QCOMPARE(dialog.result().tcpFallbackHost, QString("10.0.0.1"));
+        QCOMPARE(dialog.result().tcpFallbackOwner, QString("robot-b.local"));
     }
 
     void asynchronousContentDoesNotResizeWindow() {
