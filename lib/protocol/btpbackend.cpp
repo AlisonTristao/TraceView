@@ -638,6 +638,7 @@ void BtpBackend::onNodeConnected() {
         // boot after a reboot is rejected as STALE_TARGET_BOOT.
         m_telemetryCatalog->registerSourceBootId(m_sessionPeerSourceId,
                                                  m_node->connected_peer_boot_id());
+        m_commandClient->setLinkUp(true);
     }
     m_btpHandshake->onSessionEstablished();
     m_keepaliveTimer->setInterval(m_sessionStartMode == SessionStartMode::DirectBtp
@@ -668,6 +669,7 @@ void BtpBackend::onNodeConnected() {
 void BtpBackend::onNodeConnectFailed(const QString& reason) {
     m_keepaliveTimer->stop();
     m_sessionEstablished = false;
+    m_commandClient->setLinkUp(false);
     emit statusMessage(tr("BTP handshake failed: %1").arg(reason), 8000, StatusSeverity::Error);
     emit sessionRecoveryNeeded();
 }
@@ -877,6 +879,11 @@ void BtpBackend::runCommand(const QString& commandLine, CommandResultFn done) {
     m_commandClient->query(commandLine, std::move(done));
 }
 
+bool BtpBackend::sendControlCommand(const QString& controlId, const QByteArray& text,
+                                    ControlCommandKind kind) {
+    return m_commandClient->sendControl(controlId, QString::fromUtf8(text), kind);
+}
+
 void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
     if ((frame.flags & btp::kFlagEncrypted) == 0U) {
         if (sealsDirectSession() && !isSessionHandshakeResponse(frame)) {
@@ -987,6 +994,7 @@ void BtpBackend::onTransportConnectionChanged(bool connected) {
             m_manifestClient->requestCatalogFor(m_peerSourceId);
             m_childCatalogRetryTimer->start();  // keep asking until it lands
             m_subscriptionManager->onSessionEstablished();
+            m_commandClient->setLinkUp(true);
             return;
         }
         // HELLO goes out as soon as the link is usable, on every transport.
@@ -1010,6 +1018,7 @@ void BtpBackend::onTransportConnectionChanged(bool connected) {
         m_sessionEstablished = false;
         m_sessionClosing = false;
         m_btpHandshake->onSessionLost();
+        m_commandClient->setLinkUp(false);
         // Local-only teardown for the next connect() -- no SESSION_CLOSE to
         // send, the transport is already gone.
         if (m_node) {
@@ -1035,6 +1044,7 @@ void BtpBackend::onPeerPresence(bool online, quint32 bootId) {
     }
     const bool wasOnline = m_peerOnline;
     m_peerOnline = online;  // drives only the "waiting vs failed" status text
+    m_commandClient->setPeerHeard(online);
 
     // Re-request the catalog only when:
     //  - the boot changed (robot power-cycled), or

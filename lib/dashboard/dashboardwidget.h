@@ -93,6 +93,21 @@ public:
         Q_UNUSED(config);
     }
 
+    // The grid is about to delete this widget (workspace switch, project
+    // load, removal, type change) while its item and wiring still exist: the
+    // last chance to send something, such as a held button's release.
+    virtual void aboutToBeRemoved() {}
+
+    // What the user did to this widget that the config does not hold (a
+    // switch's position). DashboardGrid keeps it per item for the session and
+    // hands it to the widget rebuilt for that item. Invalid = nothing.
+    virtual QVariant runtimeState() const {
+        return {};
+    }
+    virtual void restoreRuntimeState(const QVariant& state) {
+        Q_UNUSED(state);
+    }
+
     // The operational controls DashboardCell's header draws for this widget
     // in Run mode (see dashboard/dashboardcell.cpp): a connection-state dot
     // before the title, and buttons packed from the header's right edge in

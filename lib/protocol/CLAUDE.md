@@ -14,7 +14,7 @@ widgets. Manual: `docs/PROTOCOL.md`; the spec is in the BTP repo's `docs/`.
 | `telemetryfieldrouter.h` | Decodes samples into per-field signals |
 | `manifestclient.h`, `manifeststore.h` | MANIFEST_DATA -> catalog; on-disk manifest cache |
 | `subscriptionmanager.h` | Folds widget interest into one SUBSCRIBE per topic; leases, STATUS |
-| `commandclient.h` | Shell COMMAND_REQUEST/RESULT (control widgets, TraceKit queries) |
+| `commandclient.h` | Shell COMMAND_REQUEST/RESULT (control widgets, TraceKit queries); which control command waits, is skipped or refused |
 | `btphandshake.h` | Watches for the dongle's "BTP/1 CONSOLE" line |
 | `clocksync.h` | Corrects the dongle's clock |
 | `hubbinder.h` | Tells the dongle which robot each hub child talks to |

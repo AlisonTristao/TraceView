@@ -37,6 +37,9 @@ private slots:
 
     void buildSliderCommandSubstitutesValue();
     void buildSliderCommandEmptyTemplateYieldsEmptyBytes();
+    void buildSliderCommandNeverRoundsOrUsesExponents_data();
+    void buildSliderCommandNeverRoundsOrUsesExponents();
+    void confirmationIsParsed();
 };
 
 void TestControlData::pushButtonParsesDefaultsFromEmptyConfig() {
@@ -194,6 +197,41 @@ void TestControlData::buildSliderCommandEmptyTemplateYieldsEmptyBytes() {
 }
 
 }  // namespace
+
+void TestControlData::buildSliderCommandNeverRoundsOrUsesExponents_data() {
+    QTest::addColumn<double>("min");
+    QTest::addColumn<double>("step");
+    QTest::addColumn<double>("value");
+    QTest::addColumn<QByteArray>("text");
+    QTest::newRow("seven digits") << 0.0 << 0.01 << 12345.67 << QByteArray("12345.67");
+    QTest::newRow("million") << 0.0 << 1.0 << 1234567.0 << QByteArray("1234567");
+    QTest::newRow("negative") << -100000.0 << 0.01 << -99999.99 << QByteArray("-99999.99");
+    QTest::newRow("no trailing zeros") << 0.0 << 0.5 << 50.0 << QByteArray("50");
+    QTest::newRow("integer zeros stay") << 0.0 << 10.0 << 100.0 << QByteArray("100");
+    QTest::newRow("float noise") << 0.0 << 0.1 << 3 * 0.1 << QByteArray("0.3");
+    QTest::newRow("offset from min") << 0.25 << 1.0 << 2.25 << QByteArray("2.25");
+    QTest::newRow("small step") << 0.0 << 0.0001 << 0.0003 << QByteArray("0.0003");
+    QTest::newRow("no negative zero") << -1.0 << 0.1 << -1e-17 << QByteArray("0");
+}
+
+void TestControlData::buildSliderCommandNeverRoundsOrUsesExponents() {
+    QFETCH(double, min);
+    QFETCH(double, step);
+    QFETCH(double, value);
+    SliderCommandConfig config;
+    config.commandTemplate = "{value}";
+    config.min = min;
+    config.max = 2000000.0;
+    config.step = step;
+    QTEST(buildSliderCommand(config, value), "text");
+}
+
+void TestControlData::confirmationIsParsed() {
+    QVERIFY(!parsePushButtonCommandConfig({}).confirmBeforeSend);
+    QVERIFY(parsePushButtonCommandConfig({{"confirmBeforeSend", true}}).confirmBeforeSend);
+    QVERIFY(!parseToggleCommandConfig({}).confirmBeforeToggle);
+    QVERIFY(parseToggleCommandConfig({{"confirmBeforeToggle", true}}).confirmBeforeToggle);
+}
 
 QTEST_MAIN(TestControlData)
 #include "test_controldata.moc"

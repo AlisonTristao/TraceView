@@ -66,14 +66,15 @@ QString widgetAgentHelp(const QString& typeId) {
              "Button that sends a text command to a device. deviceId, label, variant "
              "default|success|warning|danger, mode momentary|pulse, onPress, onRelease "
              "(command text), repeatWhileHeld bool, repeatIntervalMs, longPress: {enabled, "
-             "thresholdMs, command}, debounceMs, confirmBeforeSend bool. style "
+             "thresholdMs, command}, debounceMs, confirmBeforeSend bool (asks "
+             "the user first; for pulse buttons). style "
              "app|dashboard|engineering|scientific|panel|retro (app = View > Control Style).")},
         {"toggle_switch",
          QStringLiteral(
              "On/off switch that sends a command on each change. deviceId, label, "
              "onLabel, offLabel, defaultState bool, onCommand, offCommand, "
-             "confirmBeforeToggle bool. style app|dashboard|engineering|scientific|panel|retro "
-             "(app = View > Control Style).")},
+             "confirmBeforeToggle bool (asks the user first). style "
+             "app|dashboard|engineering|scientific|panel|retro (app = View > Control Style).")},
         {"slider",
          QStringLiteral(
              "Slider that sends its value to a device. deviceId, label, min, max, step, "

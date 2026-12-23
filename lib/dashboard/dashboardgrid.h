@@ -14,6 +14,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUndoStack>
+#include <QVariant>
 #include <QVector>
 #include <QWidget>
 #include <array>
@@ -283,6 +284,9 @@ public:
     // The live config of the item wrapping `widget`, or empty. Looked up,
     // not cached.
     QJsonObject configForWidget(DashboardWidget* widget) const;
+    // The id of the item wrapping `widget`, or empty. The widget is rebuilt
+    // on every workspace switch; the id stays.
+    QString itemIdForWidget(DashboardWidget* widget) const;
 
     // Every item's id/display name, back-to-front (index 0 is the bottom of
     // the stack) -- the model-order counterpart to keyedWidgets() above, for
@@ -368,6 +372,9 @@ private:
     void scheduleFigureNumbers();
     void numberFigures();
     void clearItems();
+    // Before a cell is deleted: lets its widget finish and keeps its runtime
+    // state. Call while the item is still in m_items/m_cells.
+    void retireCell(const QString& itemId);
     void removeItem(const QString& itemId);
 
     // Mutators used by the QUndoCommand subclasses in dashboardcommands.h
@@ -470,6 +477,14 @@ private:
 
     QVector<DashboardItem> m_items;
     QMap<QString, DashboardCell*> m_cells;
+    // DashboardWidget::runtimeState() per item id, for this session only
+    // (never saved). Good only for the same widget type on the same device.
+    struct RuntimeState {
+        QString typeId;
+        QString deviceId;
+        QVariant value;
+    };
+    QHash<QString, RuntimeState> m_runtimeStates;
 
     std::optional<DragOp> m_drag;
 
