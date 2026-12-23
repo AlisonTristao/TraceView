@@ -194,8 +194,8 @@ QWidget* TraceKitDialog::buildSettingsTab() {
     m_settingsTable->horizontalHeader()->setSectionResizeMode(kDefaultColumn, QHeaderView::ResizeToContents);
     m_settingsTable->horizontalHeader()->setSectionResizeMode(kResetColumn, QHeaderView::ResizeToContents);
 
-    auto* reload = new QPushButton(tr("Reload"), page);
-    connect(reload, &QPushButton::clicked, this, &TraceKitDialog::reloadAll);
+    m_reloadButton = new QPushButton(tr("Reload"), page);
+    connect(m_reloadButton, &QPushButton::clicked, this, &TraceKitDialog::reloadAll);
     m_applyButton = new QPushButton(tr("Apply"), page);
     DialogChrome::setButtonVariant(m_applyButton, "primary");
     m_applyButton->setToolTip(tr("Saves every changed value on the device (cfg -set)."));
@@ -203,7 +203,7 @@ QWidget* TraceKitDialog::buildSettingsTab() {
 
     auto* row = new QHBoxLayout();
     row->addWidget(m_settingsState, 1);
-    row->addWidget(reload);
+    row->addWidget(m_reloadButton);
     row->addWidget(m_applyButton);
 
     auto* layout = new QVBoxLayout(page);
@@ -217,6 +217,7 @@ void TraceKitDialog::reloadAll() {
     ++m_generation;
     m_settings.clear();
     m_settingsTable->setRowCount(0);
+    setSettingsBusy(false);
     m_settingsState->setText(tr("Reading the settings\xE2\x80\xA6"));
     loadSetting(0);
     reloadWifi();
@@ -339,46 +340,58 @@ QString TraceKitDialog::editorText(const Setting& setting) const {
     return QString();
 }
 
+void TraceKitDialog::setSettingsBusy(bool busy) {
+    m_settingsTable->setEnabled(!busy);
+    m_reloadButton->setEnabled(!busy);
+    m_applyButton->setEnabled(!busy);
+}
+
 void TraceKitDialog::applySettings() {
-    QVector<int> changed;
+    QVector<Change> changed;
     for (int row = 0; row < m_settings.size(); ++row) {
-        if (editorText(m_settings[row]) != m_settings[row].loaded) changed.append(row);
+        const Setting& setting = m_settings[row];
+        const QString text = editorText(setting);
+        if (text != setting.loaded) {
+            changed.append({row, setting.decl.value("name").toString(), text});
+        }
     }
     if (changed.isEmpty()) {
         m_settingsState->setText(tr("Nothing changed."));
         return;
     }
-    m_applyButton->setEnabled(false);
+    setSettingsBusy(true);
     applyNext(changed, {});
 }
 
-void TraceKitDialog::applyNext(QVector<int> rows, QStringList report) {
-    if (rows.isEmpty()) {
-        m_applyButton->setEnabled(true);
+void TraceKitDialog::applyNext(QVector<Change> changes, QStringList report) {
+    if (changes.isEmpty()) {
+        setSettingsBusy(false);
         m_settingsState->setText(report.join(QStringLiteral("; ")));
         return;
     }
-    const int row = rows.takeFirst();
-    Setting& setting = m_settings[row];
-    const QString name = setting.decl.value("name").toString();
-    const QString text = editorText(setting);
+    const Change change = changes.takeFirst();
+    const int generation = m_generation;
     QPointer<TraceKitDialog> self(this);
-    m_runner(QStringLiteral("cfg -set %1, %2").arg(name, text),
-             [self, row, text, rows, report](bool ok, const QString& output) mutable {
-                 if (!self) return;
-                 if (ok && row < self->m_settings.size()) self->m_settings[row].loaded = text;
+    m_runner(QStringLiteral("cfg -set %1, %2").arg(change.name, change.text),
+             [self, generation, change, changes, report](bool ok, const QString& output) mutable {
+                 // Reloaded meanwhile (the connection dropped and came back):
+                 // the table shows what the device kept, there is no rest to send.
+                 if (!self || generation != self->m_generation) return;
+                 if (ok) self->m_settings[change.row].loaded = change.text;
                  report.append(output.trimmed().isEmpty() ? (ok ? QStringLiteral("ok") : QStringLiteral("failed"))
                                                           : output.trimmed());
-                 self->applyNext(rows, report);
+                 self->applyNext(changes, report);
              });
 }
 
 void TraceKitDialog::resetSetting(int row) {
     if (row < 0 || row >= m_settings.size()) return;
     const QString name = m_settings[row].decl.value("name").toString();
+    const int generation = m_generation;
     QPointer<TraceKitDialog> self(this);
-    m_runner(QStringLiteral("cfg -reset %1").arg(name), [self](bool, const QString& output) {
-        if (!self) return;
+    setSettingsBusy(true);
+    m_runner(QStringLiteral("cfg -reset %1").arg(name), [self, generation](bool, const QString& output) {
+        if (!self || generation != self->m_generation) return;
         self->reloadAll();
         self->m_settingsState->setText(output.trimmed());
     });

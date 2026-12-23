@@ -53,6 +53,9 @@ add_traceview_test(test_scenewidget traceview_dashboard traceview_project)
 add_traceview_test(test_device traceview_devices)
 add_traceview_test(test_deviceconfigdialog traceview_devices)
 add_traceview_test(test_devicesgrid traceview_devices)
+# The TraceKit panel against a fake device behind its Runner: applying settings,
+# a reconnect in the middle of it, value texts, closing.
+add_traceview_test(test_tracekitdialog traceview_devices)
 # hub.peers reassembly -- six parallel variable-length arrays arriving one
 # (field, element) at a time. Only traceview_devices: the accumulator lives
 # below the protocol layer on purpose (see lib/devices/hubpeeraccumulator.h),

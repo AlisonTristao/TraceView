@@ -88,8 +88,17 @@ private:
     void loadSetting(int index);
     void addSettingRow(const QJsonObject& decl);
     QString editorText(const Setting& setting) const;
+    // One value Apply sends, taken from its editor when Apply was pressed.
+    struct Change {
+        int row;
+        QString name;
+        QString text;
+    };
     void applySettings();
-    void applyNext(QVector<int> rows, QStringList report);
+    void applyNext(QVector<Change> changes, QStringList report);
+    // While commands that change settings run: no editing, no Reload, no
+    // second Apply. A reload (the device reconnected) ends it.
+    void setSettingsBusy(bool busy);
     void resetSetting(int row);
     void reloadWifi();
     void addWifi();
@@ -109,6 +118,7 @@ private:
     DialogHeader* m_header = nullptr;
     QLabel* m_settingsState = nullptr;
     QTableWidget* m_settingsTable = nullptr;
+    QPushButton* m_reloadButton = nullptr;
     QPushButton* m_applyButton = nullptr;
     QVector<Setting> m_settings;
     QLabel* m_wifiState = nullptr;
