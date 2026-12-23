@@ -103,7 +103,7 @@ protected:
     // target (about 120ms) while motion is animated, straight to it while
     // ThemeManager::reduceMotion(). Keeps repainting itself until every
     // value has settled; `range` (the value span) decides what "settled"
-    // means. NaN (no reading) never eases -- it shows at once.
+    // means. NaN (no reading) and infinities never ease -- they show at once.
     QVector<double> easedValues(const QVector<double>& targets, double range);
 
     // Re-applies the data color scheme (ThemeManager::seriesColor()) to the

@@ -378,6 +378,9 @@ AxisRange seriesDataRange(const QVector<QVector<double>>& buffers,
     bool any = false;
     for (const QVector<double>& buffer : buffers) {
         for (double value : buffer) {
+            if (!std::isfinite(value)) {
+                continue;
+            }
             if (!any) {
                 range.lo = range.hi = value;
                 any = true;

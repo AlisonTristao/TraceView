@@ -2,6 +2,7 @@
 #include <QJsonObject>
 #include <QtMath>
 #include <QtTest>
+#include <algorithm>
 
 #include "dashboard/widgets/chartdata.h"
 
@@ -16,6 +17,7 @@ using traceview::ChartYAxisMode;
 using traceview::GaugeConfig;
 using traceview::parseChartConfig;
 using traceview::parseGaugeConfig;
+using traceview::denseColumnSamples;
 using traceview::resizeChartBuffers;
 using traceview::SeriesStatistics;
 using traceview::seriesStatistics;
@@ -86,6 +88,8 @@ private slots:
     void statisticsOverTheWholeSeries();
     void statisticsOverASpanAndAnEmptyOne();
     void medianOfUnsortedDataAndSkippedMedian();
+    void statisticsSkipNonFiniteSamples();
+    void denseColumnsKeepExtremesNextToGaps();
 };
 
 void TestChartData::parsesDefaultsFromEmptyConfig() {
@@ -396,6 +400,38 @@ void TestChartData::medianOfUnsortedDataAndSkippedMedian() {
     QCOMPARE(noMedian.max, 9.0);
     QCOMPARE(noMedian.mean, 31.0 / 6.0);
     QCOMPARE(noMedian.median, 0.0);
+}
+
+void TestChartData::statisticsSkipNonFiniteSamples() {
+    const QVector<double> values = {qQNaN(), 3.0, -4.0, qInf(), 1.0, 2.0, qQNaN()};
+    const SeriesStatistics stats = seriesStatistics(values, 0, values.size() - 1);
+    QCOMPARE(stats.count, 4);
+    QCOMPARE(stats.min, -4.0);
+    QCOMPARE(stats.max, 3.0);
+    QCOMPARE(stats.mean, 0.5);
+    QCOMPARE(stats.median, 1.5);
+    QCOMPARE(stats.rms, std::sqrt(30.0 / 4.0));
+    QCOMPARE(seriesStatistics({qQNaN(), qInf()}, 0, 1).count, 0);
+}
+
+void TestChartData::denseColumnsKeepExtremesNextToGaps() {
+    // Ten samples per pixel column. The second column starts with a gap and
+    // peaks inside it: the peak must survive the reduction.
+    constexpr int kSamples = 40;
+    QVector<double> values(kSamples, 0.0);
+    values[10] = qQNaN();
+    values[14] = 9.0;
+    values[17] = -9.0;
+    // step 0.1, the newest sample at x = 3.95: columns 0..3.
+    const QVector<int> kept = denseColumnSamples(values, 3.95, 0.1);
+    QVERIFY(!kept.isEmpty());
+    QVERIFY(kept.contains(14));
+    QVERIFY(kept.contains(17));
+    QVERIFY(kept.contains(10));  // the gap itself still breaks the line
+    QVERIFY(std::is_sorted(kept.cbegin(), kept.cend()));
+
+    // Sparse series are drawn whole.
+    QVERIFY(denseColumnSamples(values, 400.0, 10.0).isEmpty());
 }
 
 }  // namespace

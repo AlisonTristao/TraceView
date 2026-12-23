@@ -154,7 +154,7 @@ QVector<double> StyledChartWidget::easedValues(const QVector<double>& targets, d
     for (int i = 0; i < targets.size(); ++i) {
         const double target = targets[i];
         double& shown = m_eased[i];
-        if (qIsNaN(target) || qIsNaN(shown)) {
+        if (!std::isfinite(target) || !std::isfinite(shown)) {
             shown = target;
             continue;
         }

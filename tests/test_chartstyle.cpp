@@ -42,6 +42,7 @@ private slots:
     void scientificAddsMarginWithoutSnapping();
     void declaredAndFixedRangesAreNeverWidened();
     void dataRangePrefersDeclaredRanges();
+    void dataRangeSkipsNonFiniteSamples();
     void stackedAxesShareTheZeroRow();
     void timeAxisRunsFromOldestToNow();
     void optionListOnlyOffersSupportedFeatures();
@@ -288,6 +289,18 @@ void TestChartStyle::dataRangePrefersDeclaredRanges() {
     QCOMPARE(partial.source, AxisRange::Source::Data);
 
     QCOMPARE(seriesDataRange({{}, {}}, {}, {}).source, AxisRange::Source::Empty);
+}
+
+void TestChartStyle::dataRangeSkipsNonFiniteSamples() {
+    // A NaN in the middle must not restart the running extremes, and an
+    // infinity must not stretch the axis.
+    const AxisRange gaps =
+        seriesDataRange({{qQNaN(), 1.0, 5.0, qQNaN(), 3.0, qInf()}, {-qInf(), -2.0}}, {}, {});
+    QCOMPARE(gaps.source, AxisRange::Source::Data);
+    QCOMPARE(gaps.lo, -2.0);
+    QCOMPARE(gaps.hi, 5.0);
+
+    QCOMPARE(seriesDataRange({{qQNaN(), qInf()}}, {}, {}).source, AxisRange::Source::Empty);
 }
 
 void TestChartStyle::timeAxisRunsFromOldestToNow() {

@@ -35,53 +35,9 @@ qreal xStepFor(const QRect& plotRect, int capacity) {
     return capacity > 1 ? qreal(plotRect.width()) / qreal(capacity - 1) : 0.0;
 }
 
-// When a series packs more than two samples into each pixel column (a long
-// time axis at a high rate), drawing every sample only overdraws the same
-// pixels: 60k points over 400 px is 150 per column. Keeps, per column, the
-// first, lowest, highest and last sample in their original order (the "M4"
-// reduction) -- the polyline through them covers exactly the pixels the full
-// one would, at most four points per column. Empty when not that dense.
-QVector<int> denseColumnSamples(const QVector<double>& values, const QRect& plotRect,
-                                qreal step) {
-    QVector<int> kept;
-    if (step <= 0.0 || step >= 0.5 || values.size() < 8) {
-        return kept;
-    }
-    kept.reserve(plotRect.width() * 4 + 4);
-    const int last = values.size() - 1;
-    auto columnOf = [&](int i) {
-        return qFloor(plotRect.right() - step * (last - i));
-    };
-    int i = 0;
-    while (i <= last) {
-        const int column = columnOf(i);
-        const int first = i;
-        int low = i;
-        int high = i;
-        // NaN never compares, so a gap sample is still kept as first/last.
-        while (i <= last && columnOf(i) == column) {
-            if (values[i] < values[low]) {
-                low = i;
-            }
-            if (values[i] > values[high]) {
-                high = i;
-            }
-            ++i;
-        }
-        const int end = i - 1;
-        const int a = qMin(low, high);
-        const int b = qMax(low, high);
-        for (const int index : {first, a, b, end}) {
-            if (kept.isEmpty() || kept.last() != index) {
-                kept.append(index);
-            }
-        }
-    }
-    return kept;
-}
-
 // One series: per-sample glyphs for Cross/Asterisk styles, else drawn per
-// `interpolation` (Linear, ZeroOrderHold steps, Stem from zero, None dots).
+// `interpolation` (Linear, ZeroOrderHold steps, Stem from zero, None dots). A
+// NaN or infinite sample is a gap: nothing is drawn there and the line breaks.
 void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
                      const ChartSeriesConfig& seriesConfig, const QVector<double>& values,
                      double yMin, double yMax, ChartLineInterpolation interpolation,
@@ -101,14 +57,18 @@ void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
     // Every drawing loop below walks sampleCount samples through sampleAt():
     // all of them, or the per-column reduction when they are denser than the
     // pixels they land on.
-    const QVector<int> dense = denseColumnSamples(values, plotRect, step);
+    const QVector<int> dense = denseColumnSamples(values, plotRect.right(), step);
     const int sampleCount = dense.isEmpty() ? int(values.size()) : int(dense.size());
     auto sampleAt = [&](int k) { return dense.isEmpty() ? k : dense[k]; };
+    auto isGap = [&](int k) { return !std::isfinite(values[sampleAt(k)]); };
 
     if (isChartMarkerStyle(seriesConfig.style)) {
         painter.setPen(QPen(seriesConfig.color, lineWidth));
         constexpr qreal kMarkerSize = 4.0;
         for (int k = 0; k < sampleCount; ++k) {
+            if (isGap(k)) {
+                continue;
+            }
             paintChartMarker(painter, pointAt(sampleAt(k)), seriesConfig.style, kMarkerSize);
         }
         return;
@@ -122,6 +82,9 @@ void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
         painter.setBrush(seriesConfig.color);
         constexpr qreal kDotRadius = 2.5;
         for (int k = 0; k < sampleCount; ++k) {
+            if (isGap(k)) {
+                continue;
+            }
             const QPointF p = pointAt(sampleAt(k));
             painter.drawLine(QPointF(p.x(), baselineY), p);
             painter.drawEllipse(p, kDotRadius, kDotRadius);
@@ -134,6 +97,9 @@ void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
         painter.setBrush(seriesConfig.color);
         constexpr qreal kDotRadius = 2.5;
         for (int k = 0; k < sampleCount; ++k) {
+            if (isGap(k)) {
+                continue;
+            }
             painter.drawEllipse(pointAt(sampleAt(k)), kDotRadius, kDotRadius);
         }
         return;
@@ -147,36 +113,53 @@ void paintLineSeries(QPainter& painter, const QRect& plotRect, int capacity,
     QPolygonF points;
     points.reserve(interpolation == ChartLineInterpolation::ZeroOrderHold ? sampleCount * 2 - 1
                                                                           : sampleCount);
+    // Draws the run of samples collected so far, which ends at a gap or at the
+    // newest sample.
+    auto drawRun = [&] {
+        if (points.isEmpty()) {
+            return;
+        }
+        if (fillArea && points.size() > 1) {
+            // Down to the plot's bottom edge, under the line itself; light
+            // enough that overlapping series still read through each other.
+            QPolygonF area = points;
+            area.append(QPointF(points.last().x(), plotRect.bottom()));
+            area.append(QPointF(points.first().x(), plotRect.bottom()));
+            QColor tint = seriesConfig.color;
+            tint.setAlphaF(0.2f);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(tint);
+            painter.drawPolygon(area);
+            painter.setBrush(Qt::NoBrush);
+        }
+        if (glowWidth > 0.0) {
+            // The style's glow (Panel/Retro): a wide faint stroke under the line.
+            QColor glow = seriesConfig.color;
+            glow.setAlphaF(0.2f);
+            painter.setPen(QPen(glow, lineWidth + glowWidth, Qt::SolidLine, Qt::RoundCap,
+                                Qt::RoundJoin));
+            painter.drawPolyline(points);
+        }
+        painter.setPen(QPen(seriesConfig.color, lineWidth, chartPenStyle(seriesConfig.style)));
+        if (points.size() == 1 && sampleCount > 1) {
+            painter.drawPoint(points.first());  // a lone reading between gaps
+        } else {
+            painter.drawPolyline(points);
+        }
+        points.clear();
+    };
     for (int k = 0; k < sampleCount; ++k) {
+        if (isGap(k)) {
+            drawRun();
+            continue;
+        }
         const QPointF p = pointAt(sampleAt(k));
-        if (k > 0 && interpolation == ChartLineInterpolation::ZeroOrderHold) {
+        if (!points.isEmpty() && interpolation == ChartLineInterpolation::ZeroOrderHold) {
             points.append(QPointF(p.x(), points.last().y()));
         }
         points.append(p);
     }
-    if (fillArea && points.size() > 1) {
-        // Down to the plot's bottom edge, under the line itself; light
-        // enough that overlapping series still read through each other.
-        QPolygonF area = points;
-        area.append(QPointF(points.last().x(), plotRect.bottom()));
-        area.append(QPointF(points.first().x(), plotRect.bottom()));
-        QColor tint = seriesConfig.color;
-        tint.setAlphaF(0.2f);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(tint);
-        painter.drawPolygon(area);
-        painter.setBrush(Qt::NoBrush);
-    }
-    if (glowWidth > 0.0) {
-        // The style's glow (Panel/Retro): a wide faint stroke under the line.
-        QColor glow = seriesConfig.color;
-        glow.setAlphaF(0.2f);
-        painter.setPen(QPen(glow, lineWidth + glowWidth, Qt::SolidLine, Qt::RoundCap,
-                            Qt::RoundJoin));
-        painter.drawPolyline(points);
-    }
-    painter.setPen(QPen(seriesConfig.color, lineWidth, chartPenStyle(seriesConfig.style)));
-    painter.drawPolyline(points);
+    drawRun();
 }
 
 // A line series' value at column `x`, placed exactly as paintLineSeries()
@@ -265,19 +248,22 @@ bool heldValueAtX(const QRect& plotRect, int capacity, const QVector<double>& va
 
 // The value markers and the crosshair read, matching what was drawn: Linear
 // interpolates, ZeroOrderHold holds, the rest snap to the nearest sample.
-// Callers place what they draw at *outX, not `x`.
+// Callers place what they draw at *outX, not `x`. False over a gap.
 bool valueAtX(ChartLineInterpolation interpolation, bool markerStyle, const QRect& plotRect,
               int capacity, const QVector<double>& values, double yMin, double yMax, qreal x,
               qreal* outX, qreal* outY, double* outValue) {
     if (markerStyle || interpolation == ChartLineInterpolation::Stem ||
         interpolation == ChartLineInterpolation::None) {
-        return nearestValueAtX(plotRect, capacity, values, yMin, yMax, x, outX, outY, outValue);
+        return nearestValueAtX(plotRect, capacity, values, yMin, yMax, x, outX, outY, outValue) &&
+               std::isfinite(*outValue);
     }
     *outX = x;
     if (interpolation == ChartLineInterpolation::ZeroOrderHold) {
-        return heldValueAtX(plotRect, capacity, values, yMin, yMax, x, outY, outValue);
+        return heldValueAtX(plotRect, capacity, values, yMin, yMax, x, outY, outValue) &&
+               std::isfinite(*outValue);
     }
-    return lineValueAtX(plotRect, capacity, values, yMin, yMax, x, outY, outValue);
+    return lineValueAtX(plotRect, capacity, values, yMin, yMax, x, outY, outValue) &&
+           std::isfinite(*outValue);
 }
 
 // "Show grid point values": a dot and value pill where each series crosses
@@ -602,7 +588,9 @@ void DummyLineChartWidget::paintInfoRows(QPainter& painter, const ChartCartesian
         reach = qMax(reach, 2.0 * qMax(qAbs(axis.scale.lo), qAbs(axis.scale.hi)));
     }
     const int decimals = qMax(0, m_config.decimals);
-    const int integerDigits = QString::number(qint64(std::floor(reach))).size();
+    // Capped where a double still fits qint64: a wider axis would only make
+    // room for digits nobody can read.
+    const int integerDigits = QString::number(qint64(std::floor(qMin(reach, 1e15)))).size();
     QString widest = QStringLiteral("-") + QString(integerDigits, QLatin1Char('0'));
     if (decimals > 0) {
         widest += QStringLiteral(".") + QString(decimals, QLatin1Char('0'));

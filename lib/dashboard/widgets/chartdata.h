@@ -104,10 +104,20 @@ struct SeriesStatistics {
         return max - min;
     }
 };
-// Statistics over values[first..last] (clamped). `withMedian` = false skips
-// the only O(n) copy + selection, leaving median at 0.
+// Statistics over the finite values of values[first..last] (clamped); a NaN or
+// infinite sample is a gap, not a reading. `withMedian` = false skips the only
+// O(n) copy + selection, leaving median at 0.
 SeriesStatistics seriesStatistics(const QVector<double>& values, int first, int last,
                                   bool withMedian = true);
+
+// When a series packs more than two samples into each pixel column (a long
+// time axis at a high rate), drawing every sample only overdraws the same
+// pixels: 60k points over 400 px is 150 per column. Keeps, per column, the
+// first, lowest, highest and last sample in their original order (the "M4"
+// reduction) -- the polyline through them covers exactly the pixels the full
+// one would, at most four points per column. Empty when not that dense. The
+// newest sample is at x = `right`, each older one `step` pixels before it.
+QVector<int> denseColumnSamples(const QVector<double>& values, qreal right, qreal step);
 
 // One buffer per series, keeping the history of a series at the same row
 // (so a name/colour edit keeps its data), trimmed to chartBufferCapacity().
