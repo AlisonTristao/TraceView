@@ -52,7 +52,7 @@ quint32 readLe32(const QByteArray& data, int offset) {
 // sequence and payload as they'd appear on the wire) instead of on a mock.
 class Harness {
 public:
-    explicit Harness(bool bootIdKnown = true) {
+    explicit Harness(bool bootIdKnown = true, bool sessionUp = true) {
         if (bootIdKnown) {
             // What ManifestClient records from MANIFEST_DATA; SUBSCRIBE needs
             // it for target_boot_id (commands.md section 4).
@@ -61,6 +61,9 @@ public:
         QObject::connect(&outbound, &BtpSession::bytesToWrite, &loopback, &BtpSession::feedBytes);
         QObject::connect(&loopback, &BtpSession::frameReceived, &loopback,
                          [this](const BtpFrame& frame) { sent.append(frame); });
+        if (sessionUp) {
+            manager.onSessionEstablished();
+        }
     }
 
     // Feeds an inbound CONTROL message, exactly as ProtocolRouter would after
@@ -119,6 +122,7 @@ private slots:
     void limitedEffectiveRateIsReportedNotAssumed();
     void limitedEffectiveRateIsNotReNotifiedOnRenewal();
     void rejectedSubscribeIsReportedAndLeavesNoGrant();
+    void nothingIsSentWhileTheSessionIsDown();
     void subscribeWaitsForTheSourceBootIdFromTheManifest();
     void reconnectResubscribesEveryLiveConsumer();
     void peerRebootResubscribesOnlyThatSourceAgainstTheNewBoot();
@@ -306,6 +310,30 @@ void TestSubscriptionManager::rejectedSubscribeIsReportedAndLeavesNoGrant() {
     // Nothing is retried on its own: an identical request would only be
     // rejected again.
     QCOMPARE(h.sent.size(), 1);
+}
+
+// A write on a dead link is reported as an error and restarts the recovery,
+// so opening a workspace while disconnected must stay silent.
+void TestSubscriptionManager::nothingIsSentWhileTheSessionIsDown() {
+    Harness h(/*bootIdKnown=*/true, /*sessionUp=*/false);
+    h.manager.addSubscriber(kSourceId, kTopicId, 10000);
+    h.manager.renewDueSubscriptions(QDateTime::currentMSecsSinceEpoch() + 60000);
+    h.manager.onCatalogUpdated();
+    h.manager.onPeerReconnected(kSourceId);
+    QCOMPARE(h.sent.size(), 0);
+
+    h.manager.onSessionEstablished();
+    QCOMPARE(h.sent.size(), 1);
+    h.grantSubscribe(h.lastSent(), /*subscriptionId=*/81, /*effectiveRateMillihz=*/10000);
+
+    h.manager.onSessionLost();
+    const quint64 late = h.manager.addSubscriber(kSourceId, kOtherTopicId, 10000);
+    h.manager.renewDueSubscriptions(QDateTime::currentMSecsSinceEpoch() + 60000);
+    h.manager.removeSubscriber(late);
+    QCOMPARE(h.sent.size(), 1);
+
+    h.manager.onSessionEstablished();
+    QCOMPARE(h.sent.size(), 2);  // only the consumer that is still open
 }
 
 void TestSubscriptionManager::subscribeWaitsForTheSourceBootIdFromTheManifest() {

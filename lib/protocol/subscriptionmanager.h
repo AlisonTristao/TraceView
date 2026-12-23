@@ -30,7 +30,8 @@ struct BtpFrame;
 // Consumers are opaque handles, no widget types (QtCore only).
 //
 // Grants belong to a session: onSessionEstablished() re-subscribes the live
-// consumers, onSessionLost() forgets grants but keeps consumers. Leases are
+// consumers, onSessionLost() forgets grants but keeps consumers, and nothing
+// is sent in between. Leases are
 // renewed while a consumer exists. Also reads CONTROL/STATUS (sections 5/5.1)
 // for the per-topic effective rate/bytes/drops of a status_version 2 peer.
 class SubscriptionManager : public QObject {
@@ -167,6 +168,9 @@ private:
 
     BtpSession* m_session;
     TelemetryCatalog* m_catalog;
+    // Nothing goes on the wire while down: a write on a dead link counts as a
+    // transport error and restarts the recovery.
+    bool m_sessionUp = false;
 
     quint32 m_clientSourceId;
     quint32 m_clientBootId;

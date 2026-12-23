@@ -675,6 +675,7 @@ void BtpBackend::onNodeConnectFailed(const QString& reason) {
     m_keepaliveTimer->stop();
     m_sessionEstablished = false;
     m_commandClient->setLinkUp(false);
+    m_subscriptionManager->onSessionLost();
     emit statusMessage(tr("BTP handshake failed: %1").arg(reason), 8000, StatusSeverity::Error);
     emit sessionRecoveryNeeded();
 }
@@ -688,6 +689,7 @@ void BtpBackend::onConsoleLineDetected() {
     }
     m_keepaliveTimer->stop();
     m_sessionEstablished = false;
+    m_subscriptionManager->onSessionLost();
     emit statusMessage(tr("device returned to console (BTP/1 CONSOLE)"), 8000,
                        StatusSeverity::Error);
     emit sessionRecoveryNeeded();

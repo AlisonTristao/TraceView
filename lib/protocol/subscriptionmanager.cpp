@@ -174,6 +174,9 @@ void SubscriptionManager::syncTopic(quint64 key) {
 }
 
 void SubscriptionManager::sendSubscribe(TopicState& topic, quint32 rateMillihz) {
+    if (!m_sessionUp) {
+        return;  // onSessionEstablished() subscribes every live consumer
+    }
     // target_boot_id must be non-zero and only MANIFEST_DATA tells the boot:
     // hold the request until then (onCatalogUpdated() retries).
     const quint32 bootId = m_catalog ? m_catalog->sourceBootId(topic.sourceId) : 0;
@@ -515,6 +518,7 @@ void SubscriptionManager::renewDueSubscriptions(qint64 nowMs) {
 }
 
 void SubscriptionManager::onSessionEstablished() {
+    m_sessionUp = true;
     // Grants belonged to the old session: drop them and re-subscribe below.
     m_pendingSubscribes.clear();
     m_pendingUnsubscribes.clear();
@@ -536,6 +540,7 @@ void SubscriptionManager::onSessionEstablished() {
 }
 
 void SubscriptionManager::onSessionLost() {
+    m_sessionUp = false;
     m_pendingSubscribes.clear();
     m_pendingUnsubscribes.clear();
     const QList<quint64> keys = m_topics.keys();
