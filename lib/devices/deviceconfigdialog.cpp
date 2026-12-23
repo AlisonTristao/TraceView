@@ -241,6 +241,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_btpIdEdit->setPlaceholderText(tr("(not connected yet)"));
     // source_info, one "label: value" line each; selectable for copying.
     m_reportedInfoLabel = new QLabel(reportedGroup);
+    m_reportedInfoLabel->setTextFormat(Qt::PlainText);
     m_reportedInfoLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_reportedInfoLabel->setWordWrap(true);
     auto* reportedLayout = new QFormLayout(reportedGroup);

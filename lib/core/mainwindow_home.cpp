@@ -342,6 +342,9 @@ void MainWindow::addNearbyRobotToProject(const NearbyRobot& robot) {
 void MainWindow::openStartupDashboard() {
     const QString path = DashboardGallery::startupPath();
     if (loadProjectFile(path)) {
+        if (ProjectStore::instance().isFromNewerVersion()) {
+            postStatus(newerProjectWarning(), 10000, StatusSeverity::Warning);
+        }
         return;
     }
     // A broken gallery entry must never leave the app on an empty screen --

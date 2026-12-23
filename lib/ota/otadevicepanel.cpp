@@ -99,6 +99,7 @@ QLabel* keyLabel(const QString& text, QWidget* parent) {
 
 QLabel* valueLabel(QWidget* parent) {
     auto* label = new QLabel(parent);
+    label->setTextFormat(Qt::PlainText);  // what the device reports
     label->setObjectName(QStringLiteral("otaValue"));
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     label->setWordWrap(true);
@@ -289,6 +290,7 @@ void OtaDevicePanel::buildUi() {
     deviceCard->addTitleWidget(m_stateBadge);
     m_stateHint = DialogChrome::hintLabel(QString(), m_deviceCard);
     m_appValue = valueLabel(m_deviceCard);
+    m_appValue->setTextFormat(Qt::RichText);  // bold version; its values are escaped
     m_builtValue = valueLabel(m_deviceCard);
     m_recoveryValue = valueLabel(m_deviceCard);
     m_addressValue = valueLabel(m_deviceCard);
@@ -878,7 +880,7 @@ void OtaDevicePanel::refreshFileCard() {
     } else {
         line = tr("ESP application image");
     }
-    if (!m_image.chip.isEmpty()) line += QStringLiteral(" · ") + m_image.chip;
+    if (!m_image.chip.isEmpty()) line += QStringLiteral(" · ") + m_image.chip.toHtmlEscaped();
 
     const QString deviceChip = m_recovery ? m_recovery->chip : reported("chip");
     const QString installed = installedVersion();

@@ -50,7 +50,8 @@ public:
     // A name has to work as a file name on every platform TraceView ships on.
     static bool isValidName(const QString& name, QString* error = nullptr);
 
-    // Reads the file cheaply (no ProjectStore); an unreadable one gives just
+    // Reads the file cheaply (no ProjectStore), and only again once its time
+    // or size changed; an unreadable one gives just
     // the name and path. The ...ForPath forms take any project file path,
     // the built-in example included.
     static GalleryEntryInfo info(const QString& name);
@@ -61,6 +62,12 @@ public:
     static bool setIcon(const QString& name, const QString& iconId, QString* error = nullptr);
     static bool setIconForPath(const QString& path, const QString& iconId,
                                QString* error = nullptr);
+
+    // Copies a dashboard (a gallery entry's path or the built-in example) to a
+    // file outside the app, replacing it. A failure leaves an existing
+    // target as it was.
+    static bool exportTo(const QString& sourcePath, const QString& target,
+                         QString* error = nullptr);
 
     // Both keep the default pointer in step (renamed along / cleared).
     static bool rename(const QString& oldName, const QString& newName, QString* error = nullptr);

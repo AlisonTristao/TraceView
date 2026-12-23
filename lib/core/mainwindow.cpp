@@ -161,6 +161,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // (inserted to its left, by index, below) and the "permanent" ones
     // (appended to its right, further down) end up.
     m_statusMessageLabel = new QLabel(m_statusRow);
+    m_statusMessageLabel->setTextFormat(Qt::PlainText);
     m_statusMessageLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     statusRowLayout->addWidget(m_statusMessageLabel, /*stretch=*/1);
     m_statusMessageTimer = new QTimer(this);

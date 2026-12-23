@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include "backend/plaintext.h"
 #include "core/deviceconnection.h"
 #include "ota/mdnsbrowser.h"
 
@@ -177,7 +178,7 @@ QVector<NearbyRobot> NearbyRobotsService::robots() const {
 }
 
 NearbyRobot& NearbyRobotsService::upsert(const QString& name, const QString& fallbackKey) {
-    const QString trimmed = name.trimmed();
+    const QString trimmed = advertisedName(name);
     const QString key = trimmed.isEmpty() ? fallbackKey : trimmed.toLower();
     auto it = m_robots.find(key);
     if (it == m_robots.end()) {

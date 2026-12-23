@@ -152,7 +152,8 @@ void MainWindow::onSaveProject() {
     }
 
     syncProjectSections();
-    if (path.isEmpty()) {
+    // A newer version's file is not replaced by a plain Save.
+    if (path.isEmpty() || ProjectStore::instance().isFromNewerVersion()) {
         onSaveProjectAs();
         return;
     }
@@ -207,7 +208,8 @@ void MainWindow::onAddToGallery() {
         DialogPresenter::warning(this, tr("Add to Gallery"), error);
         return;
     }
-    if (name != current && DashboardGallery::contains(name) &&
+    if ((name != current || ProjectStore::instance().isFromNewerVersion()) &&
+        DashboardGallery::contains(name) &&
         DialogPresenter::question(
             this, tr("Add to Gallery"),
             tr("The gallery already has a dashboard named \"%1\". Replace it?").arg(name)) !=
@@ -264,6 +266,14 @@ void MainWindow::openRecentFile(const QString& path) {
         return;
     }
     addRecentFile(path);
+    if (ProjectStore::instance().isFromNewerVersion()) {
+        DialogPresenter::warning(this, tr("Open Project"), newerProjectWarning());
+    }
+}
+
+QString MainWindow::newerProjectWarning() {
+    return tr("This project was saved by a newer version of TraceView. Parts of it may be "
+              "missing here, so Save asks for a new file instead of replacing this one.");
 }
 
 bool MainWindow::loadProjectFile(const QString& path) {

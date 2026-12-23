@@ -5,6 +5,7 @@
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QStyle>
+#include <QTextDocument>
 #include <QVBoxLayout>
 
 #include "theme/dialogpresenter.h"
@@ -57,10 +58,16 @@ QVBoxLayout* DialogChrome::setupRootLayout(QWidget* dialog) {
 }
 
 QLabel* DialogChrome::hintLabel(const QString& text, QWidget* parent) {
-    auto* label = new QLabel(text, parent);
+    auto* label = new QLabel(parent);
+    label->setTextFormat(Qt::PlainText);
+    label->setText(text);
     label->setObjectName(QStringLiteral("dialogHint"));
     label->setWordWrap(true);
     return label;
+}
+
+QString DialogChrome::plainToolTip(const QString& text) {
+    return Qt::mightBeRichText(text) ? Qt::convertFromPlainText(text) : text;
 }
 
 void DialogChrome::setButtonVariant(QAbstractButton* button, const char* variant) {
@@ -81,6 +88,7 @@ QHBoxLayout* DialogChrome::footer(QDialogButtonBox* buttons, std::initializer_li
 // --- StatusBadge -----------------------------------------------------------
 
 StatusBadge::StatusBadge(QWidget* parent) : QLabel(parent) {
+    setTextFormat(Qt::PlainText);
     setObjectName(QStringLiteral("statusBadge"));
     setProperty("tone", QString::fromLatin1(toneName(m_tone)));
 }
@@ -98,10 +106,14 @@ void StatusBadge::setStatus(const QString& text, Tone tone) {
 DialogHeader::DialogHeader(const QString& title, const QString& subtitle, QWidget* parent, Level level)
     : QWidget(parent), m_level(level) {
     setObjectName(QStringLiteral("dialogHeader"));
-    m_title = new QLabel(title, this);
+    m_title = new QLabel(this);
+    m_title->setTextFormat(Qt::PlainText);  // often a device name
+    m_title->setText(title);
     m_title->setObjectName(QStringLiteral("dialogTitle"));
     m_title->setWordWrap(true);
-    m_subtitle = new QLabel(subtitle, this);
+    m_subtitle = new QLabel(this);
+    m_subtitle->setTextFormat(Qt::PlainText);
+    m_subtitle->setText(subtitle);
     m_subtitle->setObjectName(QStringLiteral("dialogSubtitle"));
     m_subtitle->setWordWrap(true);
     m_subtitle->setVisible(!subtitle.isEmpty());

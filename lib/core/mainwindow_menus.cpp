@@ -547,8 +547,16 @@ void MainWindow::buildAppearanceMenus(QMenu* viewMenu) {
     m_globalAppearance =
         QJsonDocument::fromJson(QSettings().value("appearance/global").toByteArray()).object();
     if (m_globalAppearance.isEmpty()) {
-        m_globalAppearance = appearanceToJson(currentAppearance());
+        // First start: recorded now, before a project can show a pinned
+        // look, which the next start would otherwise take for the app's.
+        saveGlobalAppearance(appearanceToJson(currentAppearance()));
     }
+}
+
+void MainWindow::saveGlobalAppearance(const QJsonObject& appearance) {
+    m_globalAppearance = appearance;
+    QSettings().setValue("appearance/global",
+                         QJsonDocument(appearance).toJson(QJsonDocument::Compact));
 }
 
 void MainWindow::onSaveAppearancePreset() {
@@ -618,9 +626,7 @@ void MainWindow::onAppearanceChanged() {
         workspaces.setAppearanceFor(active, current);
         return;
     }
-    m_globalAppearance = current;
-    QSettings().setValue("appearance/global",
-                         QJsonDocument(m_globalAppearance).toJson(QJsonDocument::Compact));
+    saveGlobalAppearance(current);
 }
 
 void MainWindow::setWorkspaceAppearancePinned(bool pinned) {

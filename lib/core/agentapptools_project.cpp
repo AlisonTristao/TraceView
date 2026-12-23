@@ -110,6 +110,11 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
                         "TraceView: %1.")
                         .arg(off.join(QStringLiteral(", ")));
         }
+        if (ProjectStore::instance().isFromNewerVersion()) {
+            text += QStringLiteral(
+                " It was saved by a newer TraceView, so parts of it may be missing here: to save "
+                "it, pass save_project a path (another file keeps the original whole).");
+        }
         reply(AgentToolResult::text(text));
     };
 
@@ -360,8 +365,8 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
     save.title = "Save project";
     save.description =
         "Writes the project (devices and every workspace) to its .tvproj file. Without a path "
-        "it saves over the open file; a project that has none yet needs an absolute path. "
-        "Overwriting another file asks the user first.";
+        "it saves over the open file; a project that has none yet, or one written by a newer "
+        "TraceView, needs an absolute path. Overwriting another file asks the user first.";
     save.inputSchema =
         AgentSchema().string("path", "Absolute path of the .tvproj file to write.").toJson();
     save.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
@@ -372,6 +377,13 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
             if (path.isEmpty() || DashboardGallery::isBuiltInExample(path)) {
                 reply(AgentToolResult::error(
                     QStringLiteral("This project has no file yet: pass an absolute path.")));
+                return;
+            }
+            if (store.isFromNewerVersion()) {
+                reply(AgentToolResult::error(QStringLiteral(
+                    "Not saved: the open file was written by a newer TraceView, and saving over "
+                    "it would drop what this version does not know. Pass an absolute path: "
+                    "another file, or the same one to replace it.")));
                 return;
             }
         } else if (!QDir::isAbsolutePath(path)) {

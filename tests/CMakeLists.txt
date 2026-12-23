@@ -198,8 +198,17 @@ add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.
 target_sources(test_startupbreakpoint PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
 set_target_properties(test_startupbreakpoint PROPERTIES AUTORCC ON)
+# The app-wide look against the looks pinned to workspaces, and number fields
+# of the Settings page that apply once typed.
+add_traceview_test(test_workspaceappearance traceview_ui)
+# Opening and saving a file of a newer TraceView through the MCP tools.
+add_traceview_test(test_newerproject traceview_ui)
 # Status messages as floating translucent cards over the dashboard.
 add_traceview_test(test_notificationtoasts traceview_ui)
+
+# Names and messages from a device or the network are never read as markup:
+# labels, message dialogs and tooltips (theme/dialogchrome.h).
+add_traceview_test(test_untrustedtext traceview_ui)
 
 # Generic telemetry value types (lib/telemetry) -- no BTP dependency at all
 # (traceview_telemetry links just Qt6::Core; see lib/CMakeLists.txt).

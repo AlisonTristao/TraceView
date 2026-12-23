@@ -51,6 +51,8 @@ void show(QDialog* dialog, Style style);
 // Same contracts as the QMessageBox/QInputDialog static functions of the
 // same name. Closing an embedded one with Back counts as the escape
 // button (No/Cancel/Close), like closing a QMessageBox's window does.
+// Texts are shown as plain text, never as markup: they often quote names and
+// errors sent by a device.
 QMessageBox::StandardButton question(
     QWidget* parent, const QString& title, const QString& text,
     QMessageBox::StandardButtons buttons = QMessageBox::Yes | QMessageBox::No,

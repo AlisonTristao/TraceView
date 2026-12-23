@@ -589,7 +589,6 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
     autoDelete->setSingleStep(5);
     autoDelete->setSuffix(tr(" s"));
     autoDelete->setSpecialValueText(tr("Never"));
-    autoDelete->setKeyboardTracking(false);  // not on every digit typed
     autoDelete->setToolTip(tr("Each notification is deleted this many seconds after it arrived."));
     formFor(notificationSection)->addRow(tr("Delete automatically after"), autoDelete);
     const auto syncNotificationFields = [popups, errorPopups, pinStyle, autoDelete, &settings] {
@@ -717,6 +716,9 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
     }
     for (QSpinBox* spin : pages->findChildren<QSpinBox*>()) {
         m_fieldWidgets.append(spin);
+        // Applied when the number is finished, not on every digit: typing 20
+        // passes through 2, and most of these limits drop data at once.
+        spin->setKeyboardTracking(false);
     }
     for (QWidget* field : std::as_const(m_fieldWidgets)) {
         field->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);

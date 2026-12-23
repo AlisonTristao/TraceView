@@ -21,6 +21,9 @@ private slots:
     void saveWithoutPathFails();
     void saveAsWritesFormatVersionMeta();
     void saveDelegatesToCurrentPath();
+    void onlyContentAddressesAreWrittenInPlace();
+    void aFailedWriteKeepsTheOldFile();
+    void aNewerFormatIsRecognized();
     void loadRoundTripsSections();
     void loadInvalidJsonFailsWithoutCorruptingState();
 };
@@ -66,6 +69,52 @@ void TestProjectStore::saveDelegatesToCurrentPath() {
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
     QCOMPARE(doc.object().value("test_delegate").toObject().value("value").toString(),
              QString("updated"));
+}
+
+void TestProjectStore::onlyContentAddressesAreWrittenInPlace() {
+    // What Android's file picker returns; writing it needs Android itself.
+    QVERIFY(ProjectStore::writesInPlace(
+        "content://com.android.externalstorage.documents/document/primary%3Aa.tvproj"));
+    QVERIFY(!ProjectStore::writesInPlace("C:/content/a.tvproj"));
+    QVERIFY(!ProjectStore::writesInPlace("/home/user/content:/a.tvproj"));
+    QVERIFY(!ProjectStore::writesInPlace("a.tvproj"));
+}
+
+void TestProjectStore::aFailedWriteKeepsTheOldFile() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath("a.bin");
+    QString error;
+    QVERIFY(ProjectStore::writeFile(path, "longer content", {}, &error));
+    QVERIFY(ProjectStore::writeFile(path, "short", {}, &error));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), QByteArray("short"));
+    QVERIFY(!ProjectStore::writeFile(dir.filePath("missing/a.bin"), "x", {}, &error));
+    QVERIFY(!error.isEmpty());
+}
+
+void TestProjectStore::aNewerFormatIsRecognized() {
+    QTemporaryDir dir;
+    ProjectStore& store = ProjectStore::instance();
+    const auto load = [&](const QByteArray& json) {
+        const QString path = dir.filePath("version.tvproj");
+        QString error;
+        return ProjectStore::writeFile(path, json, {}, &error) && store.load(path);
+    };
+    QVERIFY(load(R"({"traceview": {"formatVersion": 2}})"));
+    QVERIFY(store.isFromNewerVersion());
+    // Current, and from before the version was written.
+    QVERIFY(load(R"({"traceview": {"formatVersion": 1}})"));
+    QVERIFY(!store.isFromNewerVersion());
+    QVERIFY(load(R"({"dashboard": {}})"));
+    QVERIFY(!store.isFromNewerVersion());
+    // Saved by this version, the file is of this version.
+    QVERIFY(load(R"({"traceview": {"formatVersion": 2}})"));
+    QVERIFY(store.saveAs(dir.filePath("copy.tvproj")));
+    QVERIFY(!store.isFromNewerVersion());
+    QVERIFY(load(R"({"traceview": {"formatVersion": 2}})"));
+    store.reset();
+    QVERIFY(!store.isFromNewerVersion());
 }
 
 void TestProjectStore::loadRoundTripsSections() {

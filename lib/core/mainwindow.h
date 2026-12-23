@@ -304,6 +304,8 @@ private:
     // (m_globalAppearance), which records changes made in unpinned ones.
     void applyWorkspaceAppearance();
     void onAppearanceChanged();
+    // Remembers the app-wide look, here and in the settings.
+    void saveGlobalAppearance(const QJsonObject& appearance);
     void setWorkspaceAppearancePinned(bool pinned);
     // Re-applies m_dockController's geometry to every docked panel. Called
     // whenever m_contentRow resizes (see eventFilter) since the panels are
@@ -619,6 +621,9 @@ private:
     // dialog or recent-files bookkeeping. False (ProjectStore::lastError()
     // says why) leaves the current dashboard untouched.
     bool loadProjectFile(const QString& path);
+    // Shown after opening a file of a newer TraceView
+    // (ProjectStore::isFromNewerVersion()).
+    static QString newerProjectWarning();
     // Opens the gallery's default dashboard, falling back to the built-in
     // example -- run once at startup, after the window is first shown so the
     // breakpoint is picked against its real size.
