@@ -36,6 +36,16 @@ bool sameBinding(const SceneBinding& a, const SceneBinding& b) {
            a.fieldId == b.fieldId;
 }
 
+// A project file (or the AI assistant) can hold any number, the editor's spin
+// boxes only those in range. The scenes draw, and loop over, what they are
+// given: an absurd length crashed the painter, an absurd radius never ended.
+double clampedSceneParam(const SceneParam& param, double value) {
+    if (param.toggle) {
+        return value != 0.0 ? 1.0 : 0.0;
+    }
+    return qBound(param.minimum, value, param.maximum);
+}
+
 constexpr double kMinZoom = 0.1;
 constexpr double kMaxZoom = 20.0;
 
@@ -157,7 +167,9 @@ void SceneWidget::setConfig(const QJsonObject& config) {
         const QJsonObject params = config.value(QLatin1String("params")).toObject();
         const QMutexLocker lock(m_rendererMutex.get());
         for (const SceneParam& param : m_renderer->params()) {
-            m_renderer->setParam(param.name, params.value(param.name).toDouble(param.defaultValue));
+            m_renderer->setParam(
+                param.name,
+                clampedSceneParam(param, params.value(param.name).toDouble(param.defaultValue)));
         }
         for (auto it = m_documents.constBegin(); it != m_documents.constEnd(); ++it) {
             m_renderer->document(it.key(), it.value());

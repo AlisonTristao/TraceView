@@ -108,6 +108,7 @@ private slots:
     void samplesReachTheScene();
     void topicRequestsAreOnePerTopic();
     void keysEmitTheAction();
+    void paramsStayInsideTheirDeclaredRange();
 
 private:
     QTemporaryDir m_settingsDir;
@@ -347,6 +348,38 @@ void TestSceneWidget::keysEmitTheAction() {
     QCOMPARE(spy.count(), 1);
     QCOMPARE(spy.at(0).at(0).toString(), QString("sim.disturb"));
     QCOMPARE(spy.at(0).at(1).toDouble(), 5.0);
+}
+
+// The params come from the project file, not only from the editor's spin
+// boxes: an absurd one must neither crash the drawing nor keep it busy for
+// ever (the floor dots cover the render radius).
+void TestSceneWidget::paramsStayInsideTheirDeclaredRange() {
+    SceneWidget widget;
+    widget.resize(320, 240);
+    for (const char* type : {FurutaScene::kTypeId, DiffDriveScene::kTypeId}) {
+        for (const double value : {1e300, -1e300}) {
+            widget.setConfig({{"scene", QString::fromLatin1(type)}});
+            QVERIFY(widget.renderer());
+            const QList<SceneParam> declared = widget.renderer()->params();
+            QJsonObject params;
+            for (const SceneParam& param : declared) {
+                params[param.name] = value;
+            }
+            widget.setConfig({{"scene", QString::fromLatin1(type)}, {"params", params}});
+            for (const SceneParam& param : declared) {
+                double applied = 0.0;
+                if (auto* furuta = dynamic_cast<FurutaScene*>(widget.renderer())) {
+                    applied = furuta->param(param.name);
+                } else if (auto* car = dynamic_cast<DiffDriveScene*>(widget.renderer())) {
+                    applied = car->param(param.name);
+                }
+                const double expected =
+                    param.toggle ? 1.0 : (value > 0.0 ? param.maximum : param.minimum);
+                QVERIFY2(applied == expected, qPrintable(param.name));
+            }
+            QVERIFY(!widget.grab().isNull());
+        }
+    }
 }
 
 QTEST_MAIN(TestSceneWidget)
