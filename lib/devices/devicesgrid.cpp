@@ -224,7 +224,10 @@ void DevicesGrid::notifyCatalogChanged(const QString& id) {
 
 void DevicesGrid::applyInsertDevice(const Device& device, int index) {
     const int clampedIndex = qBound(0, index, m_devices.size());
-    m_devices.insert(clampedIndex, device);
+    // Nothing is connected yet, whatever the snapshot of a removed device says.
+    Device inserted = device;
+    copyLiveState(inserted, Device{});
+    m_devices.insert(clampedIndex, inserted);
 
     auto* card = new DeviceCard(this);
     connect(card, &DeviceCard::configRequested, this, &DevicesGrid::handleConfigRequested);
@@ -237,7 +240,7 @@ void DevicesGrid::applyInsertDevice(const Device& device, int index) {
     refreshCard(clampedIndex);
 
     relayout();
-    emit deviceAdded(device);
+    emit deviceAdded(inserted);
 }
 
 void DevicesGrid::applyRemoveDeviceById(const QString& id) {
@@ -259,14 +262,23 @@ void DevicesGrid::applyRemoveDeviceById(const QString& id) {
     emit deviceRemoved(id);
 }
 
-void DevicesGrid::applyUpdateDevice(const Device& device) {
+void DevicesGrid::applyUpdateDevice(const Device& device, const Device& replaced) {
     const int idx = indexOfDevice(device.id);
     if (idx < 0) {
         return;
     }
-    m_devices[idx] = device;
+    const Device current = m_devices.at(idx);
+    Device updated = device;
+    copyLiveState(updated, current);
+    if (device.tcpFallbackHost == replaced.tcpFallbackHost) {
+        updated.tcpFallbackHost = current.tcpFallbackHost;
+    }
+    if (device.blePeerUuid == replaced.blePeerUuid) {
+        updated.blePeerUuid = current.blePeerUuid;
+    }
+    m_devices[idx] = updated;
     refreshCard(idx);
-    emit deviceUpdated(device);
+    emit deviceUpdated(updated);
 }
 
 void DevicesGrid::resizeEvent(QResizeEvent* event) {

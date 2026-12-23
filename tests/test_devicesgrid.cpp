@@ -49,7 +49,84 @@ private slots:
     void toJsonFromJsonRoundTripsTheWholeList();
     void fromJsonReplacesRatherThanMerges();
     void removingAHubWithChildrenIsRefusedAndExplained();
+    void editingKeepsTheLiveStateOfTheMoment();
+    void undoingAnEditKeepsWhatWasLearnedSince();
+    void undoingARemovalStartsDisconnected();
 };
+
+// The config dialog hands back a snapshot taken when it opened.
+void TestDevicesGrid::editingKeepsTheLiveStateOfTheMoment() {
+    DevicesGrid grid;
+    const QString id = grid.addDevice(makeDevice("Robot"));
+    grid.setDeviceKeyRejected(id, true);
+    Device snapshot = grid.devices().first();
+
+    grid.setDeviceKeyRejected(id, false);
+    grid.setDeviceConnected(id, true);
+    grid.setDeviceIdentity(id, "BTP/1", "0x01020304");
+    grid.setDeviceReportedInfo(id, {{"fw_version", "Firmware", "1.0"}});
+    grid.setDevicePeerState(id, true, true, 7, -40, 12);
+    snapshot.peerPassword = "right";
+    QSignalSpy updates(&grid, &DevicesGrid::deviceUpdated);
+    grid.updateDevice(snapshot);
+
+    const auto checkLive = [&grid](const Device& device) {
+        QVERIFY(!device.keyRejected);
+        QVERIFY(device.connected);
+        QCOMPARE(device.btpId, QString("0x01020304"));
+        QCOMPARE(device.reportedInfo.size(), 1);
+        QVERIFY(device.peerOnline);
+        QCOMPARE(device.peerBootId, 7u);
+    };
+    checkLive(grid.devices().first());
+    checkLive(cardFor(grid, id)->device());
+    checkLive(updates.at(0).at(0).value<Device>());
+    QCOMPARE(grid.devices().first().peerPassword, QString("right"));
+
+    grid.undoStack()->undo();
+    checkLive(grid.devices().first());
+    QVERIFY(grid.devices().first().peerPassword.isEmpty());
+}
+
+void TestDevicesGrid::undoingAnEditKeepsWhatWasLearnedSince() {
+    DevicesGrid grid;
+    const QString id = grid.addDevice(makeDevice("Robot"));
+    Device renamed = grid.devices().first();
+    renamed.name = "Renamed";
+    grid.updateDevice(renamed);
+    grid.setDeviceBlePeerUuid(id, "0x01020304");
+    grid.setDeviceTcpFallbackHost(id, "192.168.0.7");
+
+    grid.undoStack()->undo();
+    QCOMPARE(grid.devices().first().name, QString("Robot"));
+    QCOMPARE(grid.devices().first().blePeerUuid, QString("0x01020304"));
+    QCOMPARE(grid.devices().first().tcpFallbackHost, QString("192.168.0.7"));
+
+    // An address typed by hand is an edit like any other.
+    Device typed = grid.devices().first();
+    typed.tcpFallbackHost = "192.168.0.9";
+    grid.updateDevice(typed);
+    QCOMPARE(grid.devices().first().tcpFallbackHost, QString("192.168.0.9"));
+    grid.undoStack()->undo();
+    QCOMPARE(grid.devices().first().tcpFallbackHost, QString("192.168.0.7"));
+}
+
+void TestDevicesGrid::undoingARemovalStartsDisconnected() {
+    DevicesGrid grid;
+    const QString id = grid.addDevice(makeDevice("Robot"));
+    grid.setDeviceConnected(id, true);
+    grid.setDeviceKeyRejected(id, true);
+    grid.setDeviceIdentity(id, "BTP/1", "0x01020304");
+    grid.removeDevice(id);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // its card
+
+    grid.undoStack()->undo();
+    QCOMPARE(grid.devices().size(), 1);
+    QVERIFY(!grid.devices().first().connected);
+    QVERIFY(!grid.devices().first().keyRejected);
+    QVERIFY(grid.devices().first().btpId.isEmpty());
+    QVERIFY(!cardFor(grid, id)->device().connected);
+}
 
 void TestDevicesGrid::addDeviceReturnsUsableIdAndOrdersLeftToRightThenWraps() {
     DevicesGrid grid;
@@ -117,14 +194,12 @@ void TestDevicesGrid::updateDeviceRefreshesCardData() {
 
     Device updated = grid.devices().first();
     updated.name = "Alpha Renamed";
-    updated.connected = true;
     updated.description = "Updated description";
     grid.updateDevice(updated);
 
     DeviceCard* card = cardFor(grid, id);
     QVERIFY(card != nullptr);
     QCOMPARE(card->device().name, QString("Alpha Renamed"));
-    QVERIFY(card->device().connected);
     QCOMPARE(card->device().description, QString("Updated description"));
 
     // updateDevice() must not disturb the other entries/order -- only one

@@ -46,8 +46,9 @@ public:
     // for a device nothing rides, which is every device until someone
     // configures a hub channel.
     QStringList childDeviceIds(const QString& id) const;
-    // A user edit, undoable. Live state goes through the setDevice*()
-    // mirrors below instead, which are not undoable.
+    // A user edit, undoable. The live fields of `device` are ignored: that
+    // state goes through the setDevice*() mirrors below, which are not
+    // undoable.
     void updateDevice(const Device& device);
     // Live mirror, not undoable. Emits deviceLiveStateChanged(), not
     // deviceUpdated().
@@ -185,7 +186,10 @@ private:
     // undo commands.
     void applyInsertDevice(const Device& device, int index);
     void applyRemoveDeviceById(const QString& id);
-    void applyUpdateDevice(const Device& device);
+    // Makes `device` the stored entry, going from the snapshot `replaced`.
+    // Both may be older than the entry: its live fields are kept, and so is a
+    // field the app learned by itself unless the two snapshots differ in it.
+    void applyUpdateDevice(const Device& device, const Device& replaced);
 
     QVector<Device> m_devices;     // insertion order = display order
     QVector<DeviceCard*> m_cards;  // parallel to m_devices, same order/index

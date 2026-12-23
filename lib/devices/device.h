@@ -252,6 +252,10 @@ Device deviceWithLink(const Device& device, const DeviceLink& link);
 // transport fields in place of the primary ones. The same Device when the
 // primary link is in use (or activeLink is out of range).
 Device effectiveDevice(const Device& device);
+// Copies every live field (session state: connected, identity, presence, link
+// in use...) from `source` into `target`, leaving its configuration alone.
+// From a default Device it clears them.
+void copyLiveState(Device& target, const Device& source);
 // Whether `link` names something to dial at all (a port, a host, an
 // address, a parent + robot) -- an empty row in the table is skipped.
 bool deviceLinkConfigured(const DeviceLink& link);

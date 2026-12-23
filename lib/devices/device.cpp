@@ -113,6 +113,21 @@ Device effectiveDevice(const Device& device) {
     return deviceWithLink(device, device.extraLinks.at(device.activeLink - 1));
 }
 
+void copyLiveState(Device& target, const Device& source) {
+    target.connected = source.connected;
+    target.keyRejected = source.keyRejected;
+    target.recoveryAddress = source.recoveryAddress;
+    target.btpVersion = source.btpVersion;
+    target.btpId = source.btpId;
+    target.reportedInfo = source.reportedInfo;
+    target.peerOnline = source.peerOnline;
+    target.peerPresenceKnown = source.peerPresenceKnown;
+    target.peerBootId = source.peerBootId;
+    target.peerRssi = source.peerRssi;
+    target.peerRttMs = source.peerRttMs;
+    target.activeLink = source.activeLink;
+}
+
 QByteArray deviceLinksSignature(const Device& device) {
     QJsonArray links;
     // Automatic links are reached through the name, so renaming the robot is
