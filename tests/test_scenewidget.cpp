@@ -109,6 +109,7 @@ private slots:
     void topicRequestsAreOnePerTopic();
     void keysEmitTheAction();
     void paramsStayInsideTheirDeclaredRange();
+    void unknownSceneWhileARenderIsQueued();
 
 private:
     QTemporaryDir m_settingsDir;
@@ -380,6 +381,25 @@ void TestSceneWidget::paramsStayInsideTheirDeclaredRange() {
             QVERIFY(!widget.grab().isNull());
         }
     }
+}
+
+// A sample queues a render for the next repaint tick; the scene can become
+// one this build doesn't have before that tick comes.
+void TestSceneWidget::unknownSceneWhileARenderIsQueued() {
+    SceneWidget widget;
+    widget.resize(200, 150);
+    widget.setConfig(sceneConfig());
+    widget.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&widget));
+    // view() counts the frames that came back from the render thread.
+    QTRY_VERIFY(widget.view().renderFps > 0.0);
+    widget.onFieldSample({kSource, kTruth, 1, 0}, 1000, 1.5);
+    widget.setConfig({{"scene", "no_such_scene"}});
+    QTest::qWait(200);
+    QVERIFY(!widget.renderer());
+    // And back: it renders again.
+    widget.setConfig(sceneConfig());
+    QTRY_VERIFY(widget.view().renderFps > 0.0);
 }
 
 QTEST_MAIN(TestSceneWidget)

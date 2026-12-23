@@ -416,6 +416,11 @@ void SceneWidget::noteFrame() {
 }
 
 void SceneWidget::startRender() {
+    // Queued on the repaint clock, it can run after setConfig() left the
+    // widget without a renderer (a scene type this build doesn't have).
+    if (!m_renderer) {
+        return;
+    }
     if (m_rendering) {
         m_renderAgain = true;  // once this one is back
         return;
