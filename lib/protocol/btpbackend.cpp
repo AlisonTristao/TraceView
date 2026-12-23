@@ -632,7 +632,16 @@ void BtpBackend::onNodeConnected() {
                        StatusSeverity::Success);
     m_sessionClosing = false;
     m_sessionEstablished = true;
-    m_sessionPeerSourceId = m_node->connected_peer_source_id();
+    const quint32 peerSourceId = m_node->connected_peer_source_id();
+    if (m_sessionPeerSourceId != 0 && peerSourceId != m_sessionPeerSourceId) {
+        m_manifestClient->forgetCatalog();  // the address or port leads to another device
+    }
+    m_sessionPeerSourceId = peerSourceId;
+    // HELLO_RESULT names the current boot. Record it: MANIFEST_DATA is
+    // skipped when the revision is unchanged, and SUBSCRIBE with an old boot
+    // after a reboot is rejected as STALE_TARGET_BOOT.
+    m_telemetryCatalog->registerSourceBootId(m_sessionPeerSourceId,
+                                             m_node->connected_peer_boot_id());
     if (m_sessionStartMode == SessionStartMode::DirectBtp) {
         // Direct session: the peer is the robot, known only now. Configured
         // like a hub child's, so sendCommand() needs a key either way, except
@@ -640,11 +649,6 @@ void BtpBackend::onNodeConnected() {
         m_commandClient->configure(m_sessionPeerSourceId, m_telemetryCatalog, [this] {
             return m_cleartextDirectLink || !m_endpointKey.isEmpty();
         });
-        // HELLO_RESULT names the current boot. Record it: MANIFEST_DATA is
-        // skipped when the revision is unchanged, and SUBSCRIBE with an old
-        // boot after a reboot is rejected as STALE_TARGET_BOOT.
-        m_telemetryCatalog->registerSourceBootId(m_sessionPeerSourceId,
-                                                 m_node->connected_peer_boot_id());
         m_commandClient->setLinkUp(true);
     }
     m_btpHandshake->onSessionEstablished();
@@ -655,9 +659,10 @@ void BtpBackend::onNodeConnected() {
     if (m_sessionStartMode == SessionStartMode::DirectBtp) {
         // Ask the robot for its catalog with the cached revision (or not at
         // all with "skip on HELLO" and a matching revision).
-        m_manifestClient->requestCatalogFor(m_sessionPeerSourceId);
+        m_manifestClient->onDirectSessionEstablished(m_sessionPeerSourceId);
     } else {
-        m_manifestClient->onSessionEstablished(m_node->connected_peer_config_revision());
+        m_manifestClient->onSessionEstablished(m_sessionPeerSourceId,
+                                               m_node->connected_peer_config_revision());
     }
     m_subscriptionManager->onSessionEstablished();
     // Clock sync is a dongle shell command; robots have none.
@@ -707,6 +712,9 @@ void BtpBackend::feedBytes(const QByteArray& data) {
 
 void BtpBackend::setHubEndpoint(quint32 selfSourceId, quint32 peerSourceId,
                                 const QByteArray& endpointKey) {
+    if (m_peerSourceId != 0 && peerSourceId != m_peerSourceId) {
+        m_manifestClient->forgetCatalog();
+    }
     m_selfSourceId = selfSourceId;
     m_peerSourceId = peerSourceId;
     m_endpointKey = endpointKey;
@@ -764,13 +772,11 @@ void BtpBackend::sendSessionKeepalive() {
         return;  // session dropped between the timer firing and here
     }
 
-    // Console backend: until the dongle's catalog arrived (the one
-    // enumeration can be lost), each keepalive is a real enumeration, since
-    // MainWindow needs hub.peers. Children have m_childCatalogRetryTimer.
-    if (m_peerSourceId == 0 && m_telemetryCatalog->allSchemas().isEmpty()) {
-        m_manifestClient->requestFullCatalog();
-        return;
-    }
+    // The one catalog request of this session, or its answer, can be lost.
+    // Besides the keepalive, not instead of it: a device that cannot answer
+    // for its catalog still answers the keepalive below. Hub children have
+    // m_childCatalogRetryTimer.
+    m_manifestClient->retryOutstandingCatalog();
 
     // MANIFEST_REQUEST (commands.md 3.1: source_id, boot_id, revision, all
     // uint32_le) for a source that cannot exist; the dongle's NOT_FOUND

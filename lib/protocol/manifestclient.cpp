@@ -15,6 +15,10 @@ namespace {
 
 constexpr qint64 kUnknownSchemaRequestCooldownMs = 3000;
 
+// retryOutstandingCatalog(): so many calls in a row ask again, then one in N.
+constexpr int kFastCatalogRetries = 5;
+constexpr int kSlowCatalogRetryEvery = 12;
+
 // TELEMETRY.md section 5 field type codes. TelemetryFieldType's own values
 // are defined identically (see telemetrycatalog.h).
 bool valid_field_type(quint8 type) {
@@ -133,15 +137,53 @@ ManifestClient::~ManifestClient() {
     m_node.on_manifest(nullptr, nullptr);
 }
 
-void ManifestClient::onSessionEstablished(quint32 peerConfigRevision) {
-    if (m_haveDongleConfigRevision && m_lastDongleConfigRevision == peerConfigRevision) {
+void ManifestClient::onSessionEstablished(quint32 peerSourceId, quint32 peerConfigRevision) {
+    if (peerSourceId != 0 && m_confirmedSource == peerSourceId &&
+        m_confirmedRevision == peerConfigRevision) {
         // Same dongle catalog as last session in this process -- the existing
         // TelemetryCatalog contents are still valid, skip the re-enumeration.
+        m_awaitedSource = 0;
         return;
     }
-    m_haveDongleConfigRevision = true;
-    m_lastDongleConfigRevision = peerConfigRevision;
+    expectCatalog(peerSourceId, peerConfigRevision, /*enumerate=*/true);
     requestFullCatalog();
+}
+
+void ManifestClient::onDirectSessionEstablished(quint32 peerSourceId) {
+    // Before the request: "skip on HELLO" answers it from the cache at once.
+    expectCatalog(peerSourceId, 0, /*enumerate=*/false);
+    requestCatalogFor(peerSourceId);
+}
+
+void ManifestClient::expectCatalog(quint32 peerSourceId, quint32 peerConfigRevision,
+                                   bool enumerate) {
+    m_awaitedSource = peerSourceId;
+    m_awaitedRevision = peerConfigRevision;
+    m_awaitedByEnumeration = enumerate;
+    m_awaitedRetries = 0;
+}
+
+void ManifestClient::retryOutstandingCatalog() {
+    if (m_awaitedSource == 0) {
+        return;
+    }
+    ++m_awaitedRetries;
+    if (m_awaitedRetries > kFastCatalogRetries && m_awaitedRetries % kSlowCatalogRetryEvery != 0) {
+        return;
+    }
+    if (m_awaitedByEnumeration) {
+        requestFullCatalog();
+    } else {
+        requestCatalogFor(m_awaitedSource);
+    }
+}
+
+void ManifestClient::forgetCatalog() {
+    m_awaitedSource = 0;
+    m_confirmedSource = 0;
+    m_lastRequestMsBySource.clear();
+    m_catalog->clear();
+    emit catalogUpdated();
 }
 
 void ManifestClient::onUnknownSchema(quint32 sourceId, quint16 /*topicId*/,
@@ -181,9 +223,7 @@ bool ManifestClient::primeFromCache(quint32 sourceId) {
     if (!readCached(sourceId, &topics, nullptr)) {
         return false;
     }
-    for (const TelemetryTopicSchema& topic : topics) {
-        m_catalog->registerSchema(topic);
-    }
+    m_catalog->replaceSource(sourceId, topics);
     emit catalogUpdated();
     return true;
 }
@@ -259,8 +299,13 @@ void ManifestClient::applyManifest(const btp::NodeManifest& manifest) {
         emit sourceInfoReported(source, info);
     }
 
-    for (const TelemetryTopicSchema& topic : topics) {
-        m_catalog->registerSchema(topic);
+    if (complete) {
+        m_catalog->replaceSource(source, topics);
+    }
+    if (source == m_awaitedSource) {
+        m_confirmedSource = source;
+        m_confirmedRevision = m_awaitedRevision;
+        m_awaitedSource = 0;
     }
     emit sourceDescribed(source, header.described_boot_id, header.config_revision);
     emit catalogUpdated();

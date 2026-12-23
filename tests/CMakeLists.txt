@@ -202,6 +202,9 @@ add_traceview_test(test_sessionclose traceview_protocol btp::codec)
 # (a full 512-byte line fits), the result back into the serial monitor, and
 # a second command while the first is still pending.
 add_traceview_test(test_serialrobotcommand traceview_protocol btp::codec btp::messages)
+# The catalog across sessions, against a real BTP node in the same process
+# (btppeer.h): lost manifest, reflash, another robot, restarted dongle.
+add_traceview_test(test_btpcatalogsession traceview_protocol btp::codec btp::messages)
 add_traceview_test(test_telemetryfieldrouter traceview_protocol)
 # topico 17 (assinaturas e controle de taxa): the STATUS v1/v2 payload parser
 # and the reference-counted SUBSCRIBE/UNSUBSCRIBE aggregation, both pure
