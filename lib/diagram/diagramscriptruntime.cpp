@@ -253,6 +253,7 @@ void DiagramScriptRuntime::clearAllTimers() {
 
 void DiagramScriptRuntime::appendToHistory(const QString& line) {
     m_logHistory.append(line);
+    ++m_logLinesWritten;
     if (m_logHistory.size() > kMaxLogHistory) {
         m_logHistory.removeFirst();
     }

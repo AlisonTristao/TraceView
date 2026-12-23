@@ -97,6 +97,15 @@ public:
     QStringList recentLog() const {
         return m_logHistory;
     }
+    // How many lines were ever written, and those written after such a count
+    // as far as recentLog() still has them: its size stops growing once full.
+    qint64 logLinesWritten() const {
+        return m_logLinesWritten;
+    }
+    QStringList logSince(qint64 mark) const {
+        return m_logHistory.mid(m_logHistory.size() -
+                                qBound<qint64>(0, m_logLinesWritten - mark, m_logHistory.size()));
+    }
 
     // device.log(text) from the script.
     Q_INVOKABLE void log(const QString& text);
@@ -159,6 +168,7 @@ private:
     int m_callDepth = 0;  // a script's command can call back into it
     bool m_timerLimitReported = false;
     QStringList m_logHistory;
+    qint64 m_logLinesWritten = 0;
     QHash<int, QTimer*> m_timers;
     int m_nextTimerId = 1;
 };

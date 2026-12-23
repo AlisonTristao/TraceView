@@ -466,15 +466,14 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
                                          const std::function<void()>& send,
                                          const AgentToolReply& reply) {
         const qint64 mark = window->m_agentFeed.terminalReceived(id);
-        const int logsBefore = window->m_agentFeed.logs(id).size();
+        const qint64 logMark = window->m_agentFeed.logsReceived(id);
         send();
         QTimer::singleShot(
-            qBound(0, waitMs, kMaxReplyWaitMs), window, [window, id, mark, logsBefore, reply] {
-                const QVector<DeviceFeedBuffer::LogLine> logs = window->m_agentFeed.logs(id);
+            qBound(0, waitMs, kMaxReplyWaitMs), window, [window, id, mark, logMark, reply] {
                 reply(AgentToolResult::json(QJsonObject{
                     {"sent", true},
                     {"terminal", window->m_agentFeed.terminalSince(id, mark)},
-                    {"log", logJson(logs.mid(qMin(logsBefore, int(logs.size()))))},
+                    {"log", logJson(window->m_agentFeed.logsSince(id, logMark))},
                 }));
             });
     };
@@ -729,7 +728,7 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
             return;
         }
         ScriptTrust::accept(script);
-        const QStringList before = runtime->recentLog();
+        const qint64 logMark = runtime->logLinesWritten();
         if (runtime->script() == script) {
             runtime->setScript(script);  // asked to start it: from the beginning
         }
@@ -737,10 +736,9 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
         updated.script = script;
         window->m_devicesGrid->updateDevice(updated);  // starts a new one
         const bool ok = runtime->isRunning() || script.trimmed().isEmpty();
-        const QStringList after = runtime->recentLog();
         reply(AgentToolResult::json(QJsonObject{
             {"evaluated", ok},
-            {"output", QJsonArray::fromStringList(after.mid(qMin(before.size(), after.size())))},
+            {"output", QJsonArray::fromStringList(runtime->logSince(logMark))},
         }));
     };
     registry->registerTool(setScript);
