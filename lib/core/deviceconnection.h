@@ -96,6 +96,13 @@ public:
     bool wantsConnection() const {
         return m_shouldBeConnected;
     }
+    // True from disconnectFrom() until the next connectTo*(). Tells a device
+    // somebody switched off from one that is only waiting for a target (a hub
+    // child whose parent does not exist yet): both have wantsConnection()
+    // false, but only the second may be dialed without being asked.
+    bool switchedOff() const {
+        return m_switchedOff;
+    }
     // While true, the retry timer's ticks do nothing -- set while this
     // device's config dialog is open, so it stops redialing with settings
     // the user is in the middle of changing. An explicit connect (dialog
@@ -136,6 +143,12 @@ public:
     // Marks intent "offline" and closes. Stops the retry timer -- unlike a
     // transport drop, this does not come back on its own.
     void disconnectFrom();
+
+    // Tries again from the event loop instead of at the next retry tick, for a
+    // link that just dropped. Asynchronous so it can be called from inside
+    // connectionStateChanged. Does nothing with auto-reconnect off, and
+    // otherwise obeys the same conditions (intent, pause, backoff) as a tick.
+    void retrySoon();
 
     // Platform/lifecycle boundary. Availability does not erase the user's
     // connection intent: suspension closes the current session and pauses
@@ -220,6 +233,7 @@ private:
     quint16 m_tcpPort = 0;
     QString m_bleAddress;
     bool m_shouldBeConnected = false;
+    bool m_switchedOff = false;
     bool m_reconnectPaused = false;
     bool m_transportAvailable = true;
     bool m_attemptInProgress = false;

@@ -298,7 +298,7 @@ void MainWindow::reattachHubChildren() {
             continue;
         }
         DeviceConnection* connection = m_deviceConnections.value(device.id);
-        if (connection != nullptr) {
+        if (connection != nullptr && !connection->switchedOff()) {
             applyDeviceTarget(connection, device);
         }
     }

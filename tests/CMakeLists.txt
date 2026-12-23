@@ -151,6 +151,11 @@ add_traceview_test(test_usbhidmanager traceview_ui)
 # intent) -- see lib/core/deviceconnection.h. traceview_ui so it can
 # construct a BtpBackend the same way DeviceConnection itself does.
 add_traceview_test(test_deviceconnection traceview_ui Qt6::Network)
+# MainWindow, DevicesGrid and DeviceConnection wired as in the app, against a
+# robot on 127.0.0.1 (fakerobot.h, a real btp::Node behind a QTcpServer).
+add_traceview_test(test_devicelifecycle traceview_ui Qt6::Network btp::node btp::codec)
+target_sources(test_devicelifecycle PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
+set_target_properties(test_devicelifecycle PROPERTIES AUTORCC ON)
 # Developer/User access mode (lib/core/usermodemanager.h): default "admin"
 # account seeding on first run, login/logout, and the account-management
 # mutators' Developer-mode gating (refusing to touch accounts, or to drop

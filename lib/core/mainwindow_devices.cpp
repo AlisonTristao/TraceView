@@ -509,9 +509,9 @@ void MainWindow::onDeviceUpdated(const Device& edited) {
 }
 
 void MainWindow::onDeviceLiveStateChanged(const Device& device) {
-    // Same re-apply as an edit (in particular reattachHubChildren(): a hub
-    // child must be re-pointed the moment its parent comes up or goes down,
-    // see test_hubtransport), minus lifting the config dialog's pause.
+    // As an edit (in particular reattachHubChildren(): a hub child must be
+    // re-pointed the moment its parent comes up or goes down, see
+    // test_hubtransport), minus dialing and lifting the config dialog's pause.
     applyDeviceChange(device, /*userEdit=*/false);
 }
 
@@ -533,7 +533,12 @@ void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
         stored.activeLink = 0;
     }
     const Device device = effectiveDevice(stored);
+    // A live change is no request to connect: it also arrives from inside the
+    // drop a Disconnect causes, and dialing then would undo it. Getting back
+    // to a device that dropped by itself is the connection's own business.
+    bool dial = userEdit;
     if (connection->transportType() != device.transportType) {
+        dial = dial || connection->wantsConnection();  // the new one starts without it
         // DeviceConnection's Transport/Backend pair is fixed at construction
         // (deviceconnection.h) -- can't repoint a live SerialManager-backed
         // connection at a HID path or vice versa. Rebuild it in place.
@@ -547,7 +552,9 @@ void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
     if (userEdit) {
         connection->setReconnectPaused(false);
     }
-    applyDeviceTarget(connection, device);
+    if (dial) {
+        applyDeviceTarget(connection, device);
+    }
     reattachHubChildren();
     refreshDeviceStatusLabel();
     // Renaming/reconfiguring a device changes what every widget's own
@@ -621,6 +628,10 @@ void MainWindow::onDeviceConnectionStateChanged(const QString& deviceId, bool co
         // frames actually arriving again, not assume it.
         m_devicesGrid->setDevicePeerState(deviceId, false, false, 0, 0, 0);
         m_hubChildOfflineTicks.remove(deviceId);
+        // A no-op for a device that was disconnected on purpose.
+        if (DeviceConnection* connection = m_deviceConnections.value(deviceId)) {
+            connection->retrySoon();
+        }
     } else {
         // A hub child coming up needs its parent's hub.peers watch, and the
         // reconcile that follows, promptly -- not on the next 1 s tick.

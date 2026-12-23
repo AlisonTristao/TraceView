@@ -273,11 +273,9 @@ bool DeviceConnection::isConnected() const {
 void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
     const bool targetChanged = target != m_target || baudRate != m_baudRate;
     // Same target, already wanted, already up or on its way up: nothing to
-    // do. MainWindow calls this on every deviceUpdated and on every
-    // deviceLiveStateChanged (connected, HELLO identity) -- from inside
-    // this very connection's own signals. Falling through would knock the
-    // phase back to Connecting mid-handshake, and in Connecting both the
-    // Ready promotion and a later drop are ignored.
+    // do. MainWindow calls this on every deviceUpdated, whatever was edited.
+    // Falling through would knock the phase back to Connecting mid-handshake,
+    // and in Connecting both the Ready promotion and a later drop are ignored.
     if (!targetChanged && !target.isEmpty() && m_shouldBeConnected && m_transportAvailable &&
         (m_transport->isConnected() || m_attemptInProgress)) {
         if (AppSettings::instance().autoReconnect() && !m_retryTimer->isActive()) {
@@ -289,6 +287,7 @@ void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
     m_target = target;
     m_baudRate = baudRate;
     m_shouldBeConnected = !target.isEmpty();
+    m_switchedOff = false;
     m_attemptInProgress = false;
     if (targetChanged || !wasWanted) {
         resetReconnectBackoff();
@@ -331,6 +330,7 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     m_tcpPort = port;
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedHost.isEmpty() && port != 0;
+    m_switchedOff = false;
 
     // Before the link comes up: a sealed reply may arrive with the first
     // bytes. Not setHubEndpoint() (see BtpBackend::setDirectEndpointKey()).
@@ -386,6 +386,7 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
     m_bleAddress = trimmedAddress;
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedAddress.isEmpty();
+    m_switchedOff = false;
 
     // As in connectToTcp().
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
@@ -445,6 +446,7 @@ void DeviceConnection::connectVia(DeviceConnection* parentConnection, quint32 se
     // behavior a hub needs, since the parent going away is the common case
     // (unplugging the dongle) and not an instruction from the user.
     const bool wantConnection = parentConnection != nullptr && peerSourceId != 0;
+    m_switchedOff = false;
 
     // MainWindow::reattachHubChildren() re-issues this for every child on
     // every device update -- including the parent's own connected/identity
@@ -497,10 +499,17 @@ void DeviceConnection::connectVia(DeviceConnection* parentConnection, quint32 se
 void DeviceConnection::disconnectFrom() {
     qCInfo(lcConnection) << "disconnect requested for" << m_target;
     m_shouldBeConnected = false;
+    m_switchedOff = true;
     m_attemptInProgress = false;
     m_retryTimer->stop();
     closeTransportGracefully();
     reportConnected(false);
+}
+
+void DeviceConnection::retrySoon() {
+    if (AppSettings::instance().autoReconnect()) {
+        QTimer::singleShot(0, this, &DeviceConnection::attemptReconnect);
+    }
 }
 
 void DeviceConnection::setAvailable(bool available) {

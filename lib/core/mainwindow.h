@@ -454,13 +454,14 @@ private:
     // saved device list in order, and nothing guarantees a hub comes before
     // the devices that ride it. Cheap enough to just re-run after any device
     // add/remove/update rather than tracking which children a change could
-    // possibly have affected.
+    // possibly have affected. Skips a child that was switched off.
     void reattachHubChildren();
     void onDeviceAdded(const Device& device);
     void onDeviceRemoved(const QString& id);
     void onDeviceUpdated(const Device& device);
     void onDeviceLiveStateChanged(const Device& device);
-    // Shared body of the two above; `userEdit` = false for live state.
+    // Shared body of the two above; `userEdit` = false for live state, which
+    // does not dial.
     void applyDeviceChange(const Device& device, bool userEdit);
     // Mirrors a DeviceConnection's real state back into DevicesGrid's own
     // Device::connected (DeviceCard's status dot reads that field).
