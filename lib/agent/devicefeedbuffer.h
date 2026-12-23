@@ -34,6 +34,13 @@ public:
     QString terminal(const QString& deviceId, int maxBytes = 0) const;
     // The last `maxLines` log lines, oldest first (all of them if <= 0).
     QVector<LogLine> logs(const QString& deviceId, int maxLines = 0) const;
+    // Total log lines ever received from `deviceId` -- the mark logsSince()
+    // takes. logs().size() is no mark: it stops growing once the buffer is
+    // full.
+    qint64 logsReceived(const QString& deviceId) const;
+    // The log lines received after `mark` (an earlier logsReceived()), as far
+    // as the buffer still holds them, oldest first.
+    QVector<LogLine> logsSince(const QString& deviceId, qint64 mark) const;
     // Total terminal bytes ever received from `deviceId` -- lets a caller
     // read only what arrived after a known point (see terminalSince()).
     qint64 terminalReceived(const QString& deviceId) const;
@@ -47,7 +54,11 @@ private:
         qint64 received = 0;
     };
     QHash<QString, Terminal> m_terminals;
-    QHash<QString, QVector<LogLine>> m_logs;
+    struct Log {
+        QVector<LogLine> lines;
+        qint64 received = 0;
+    };
+    QHash<QString, Log> m_logs;
 };
 
 }  // namespace traceview

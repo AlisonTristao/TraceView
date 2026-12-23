@@ -370,6 +370,16 @@ void TestAgent::feedBufferKeepsTheTail() {
     }
     QCOMPARE(feed.logs("a").size(), DeviceFeedBuffer::kLogCapacity);
     QCOMPARE(feed.logs("a", 2).last().message, QString::number(DeviceFeedBuffer::kLogCapacity + 4));
+
+    // What arrived after a mark, with the buffer already full.
+    const qint64 logMark = feed.logsReceived("a");
+    QVERIFY(feed.logsSince("a", logMark).isEmpty());
+    DeviceFeedBuffer::LogLine fresh;
+    fresh.message = "fresh";
+    feed.appendLog("a", fresh);
+    QCOMPARE(feed.logsSince("a", logMark).size(), 1);
+    QCOMPARE(feed.logsSince("a", logMark).first().message, QString("fresh"));
+    QCOMPARE(feed.logsSince("a", 0).size(), DeviceFeedBuffer::kLogCapacity);
     feed.forget("a");
     QVERIFY(feed.logs("a").isEmpty());
 }
