@@ -597,6 +597,9 @@ private:
     // dialog or recent-files bookkeeping. False (ProjectStore::lastError()
     // says why) leaves the current dashboard untouched.
     bool loadProjectFile(const QString& path);
+    // Shown after opening a file of a newer TraceView
+    // (ProjectStore::isFromNewerVersion()).
+    static QString newerProjectWarning();
     // Opens the gallery's default dashboard, falling back to the built-in
     // example -- run once at startup, after the window is first shown so the
     // breakpoint is picked against its real size.

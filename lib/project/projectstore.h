@@ -35,6 +35,14 @@ public:
     // written directly.
     static bool writesInPlace(const QString& filePath);
 
+    // True while the open file was written by a newer TraceView, whose format
+    // this one does not fully know: saving over it would drop what only the
+    // newer one understands. Cleared by a successful save, which leaves a
+    // file of this version.
+    bool isFromNewerVersion() const {
+        return m_fromNewerVersion;
+    }
+
     // Drops all sections and the current path, as if the app had just
     // started — used by New Project to start from a blank slate.
     void reset();
@@ -58,6 +66,7 @@ private:
     QJsonObject m_root;
     QString m_currentPath;
     QString m_lastError;
+    bool m_fromNewerVersion = false;
 };
 
 }  // namespace traceview

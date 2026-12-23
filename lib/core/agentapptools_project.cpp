@@ -92,7 +92,13 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
             return;
         }
         window->addRecentFile(path);
-        reply(AgentToolResult::text(QStringLiteral("Opened %1.").arg(label)));
+        QString text = QStringLiteral("Opened %1.").arg(label);
+        if (ProjectStore::instance().isFromNewerVersion()) {
+            text += QStringLiteral(
+                " It was saved by a newer TraceView, so parts of it may be missing here: to save "
+                "it, pass save_project a path (another file keeps the original whole).");
+        }
+        reply(AgentToolResult::text(text));
     };
 
     AgentTool open;
@@ -348,6 +354,13 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
             if (path.isEmpty() || DashboardGallery::isBuiltInExample(path)) {
                 reply(AgentToolResult::error(
                     QStringLiteral("This project has no file yet: pass an absolute path.")));
+                return;
+            }
+            if (store.isFromNewerVersion()) {
+                reply(AgentToolResult::error(QStringLiteral(
+                    "Not saved: the open file was written by a newer TraceView, and saving over "
+                    "it would drop what this version does not know. Pass an absolute path: "
+                    "another file, or the same one to replace it.")));
                 return;
             }
         } else if (!QDir::isAbsolutePath(path)) {

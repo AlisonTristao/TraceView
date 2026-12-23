@@ -50,6 +50,7 @@ bool ProjectStore::saveAs(const QString& filePath) {
     }
 
     m_currentPath = filePath;
+    m_fromNewerVersion = false;
     return true;
 }
 
@@ -94,12 +95,16 @@ bool ProjectStore::load(const QString& filePath) {
 
     m_root = doc.object();
     m_currentPath = filePath;
+    // Files from before the version was written count as the first one.
+    m_fromNewerVersion =
+        section("traceview").value("formatVersion").toInt(kFormatVersion) > kFormatVersion;
     return true;
 }
 
 void ProjectStore::reset() {
     m_root = QJsonObject();
     m_currentPath.clear();
+    m_fromNewerVersion = false;
     m_lastError.clear();
 }
 
