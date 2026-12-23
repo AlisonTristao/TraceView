@@ -41,7 +41,12 @@ Nobody has to type it. `otaAddressFor()` takes, in order:
    fixed IP);
 2. the `ota_endpoint` the device announced in its manifest (`source_info`) —
    TraceKit announces `<name>.local`;
-3. the TCP host the device is connected through.
+3. the TCP host the device is connected through;
+4. where a refused TCP connection already found its recovery answering.
+
+The announced `ota_endpoint` goes away with the connection, which is what
+restarting into the recovery ends. The tab and the Firmware page keep the last
+one for the session, and an upload uses the address it started with.
 
 The status poll runs at 1 Hz and only while the tab is visible
 (`OtaTab::setActive`), plus while an upload waits for its device to reach the

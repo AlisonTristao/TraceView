@@ -253,7 +253,7 @@ private:
 };
 
 OtaDevicePanel::OtaDevicePanel(const Device& device, QWidget* parent)
-    : QWidget(parent), m_device(device), m_wasConnected(device.connected) {
+    : QWidget(parent), m_device(device), m_lastEndpoint(reportedOtaEndpoint(device)), m_wasConnected(device.connected) {
     m_client = new OtaClient(this);
     connect(m_client, &OtaClient::statusChecked, this, &OtaDevicePanel::onStatusChecked);
     connect(m_client, &OtaClient::uploadProgress, this, &OtaDevicePanel::onUploadProgress);
@@ -504,8 +504,8 @@ void OtaDevicePanel::poll() {
     }
 
     if (m_phase != Phase::Uploading && !m_client->statusRequestInFlight(m_device.id)) {
-        const QString address = otaAddressFor(m_device);
-        if (!address.isEmpty()) m_client->checkStatus(m_device.id, address);
+        const QString recoveryAddress = address();
+        if (!recoveryAddress.isEmpty()) m_client->checkStatus(m_device.id, recoveryAddress);
     }
     if (!busy() && !isVisible()) m_pollTimer->stop();
 }
@@ -533,6 +533,8 @@ void OtaDevicePanel::onStatusChecked(const QString& deviceId, bool reachable, co
 void OtaDevicePanel::setDevice(const Device& device) {
     const bool cameBack = device.connected && !m_wasConnected;
     m_device = device;
+    const QString endpoint = reportedOtaEndpoint(device);
+    if (!endpoint.isEmpty()) m_lastEndpoint = endpoint;
     m_wasConnected = device.connected;
     if (m_phase == Phase::Starting && device.connected) {
         const QString running = reported("fw_version");
@@ -663,6 +665,7 @@ void OtaDevicePanel::install() {
     if (busy() || !m_image.valid) return;
     const bool inRecovery = m_recovery.has_value() && m_recovery->otaReady;
     if (!inRecovery && !m_device.connected) return;  // the button is disabled then
+    m_installAddress = address();
 
     const QString deviceChip = m_recovery ? m_recovery->chip : reported("chip");
     if (!m_image.chip.isEmpty() && !deviceChip.isEmpty() && m_image.chip != deviceChip &&
@@ -696,7 +699,7 @@ void OtaDevicePanel::beginUpload(const QByteArray& keyE) {
     m_sendTotal = 0;
     setPhase(Phase::Uploading);
     m_pollTimer->start();
-    m_client->uploadFirmware(m_device.id, otaAddressFor(m_device), keyE, m_filePath);
+    m_client->uploadFirmware(m_device.id, address(), keyE, m_filePath);
 }
 
 void OtaDevicePanel::cancelInstall() {
@@ -718,7 +721,7 @@ void OtaDevicePanel::backToApp() {
     }
     m_toAppButton->setEnabled(false);
     m_progressText->setText(tr("Leaving the recovery\xE2\x80\xA6"));
-    m_client->rebootToApp(m_device.id, otaAddressFor(m_device), keyE);
+    m_client->rebootToApp(m_device.id, address(), keyE);
 }
 
 void OtaDevicePanel::setPhase(Phase phase, const QString& detail) {
@@ -732,6 +735,10 @@ void OtaDevicePanel::setPhase(Phase phase, const QString& detail) {
     m_phaseDetail = detail;
     if (!busy() && !isVisible()) m_pollTimer->stop();
     refreshView();
+}
+
+QString OtaDevicePanel::address() const {
+    return busy() ? m_installAddress : otaAddressFor(m_device, m_lastEndpoint);
 }
 
 bool OtaDevicePanel::busy() const {
@@ -760,7 +767,7 @@ void OtaDevicePanel::refreshView() {
 }
 
 void OtaDevicePanel::refreshDeviceCard() {
-    const QString address = otaAddressFor(m_device);
+    const QString recoveryAddress = address();
 
     QString badge;
     StatusBadge::Tone tone = StatusBadge::Tone::Neutral;
@@ -776,7 +783,7 @@ void OtaDevicePanel::refreshDeviceCard() {
         badge = tr("Running");
         tone = StatusBadge::Tone::Success;
         hint = tr("Install restarts it into the recovery, sends the image and starts it.");
-    } else if (address.isEmpty()) {
+    } else if (recoveryAddress.isEmpty()) {
         badge = tr("No address");
         hint = tr("Connect it once over Wi-Fi so it reports where its recovery answers, or set "
                   "the OTA address in Device Settings.");
@@ -786,7 +793,7 @@ void OtaDevicePanel::refreshDeviceCard() {
         badge = tr("Offline");
         hint = tr("Not connected and no recovery answers at %1%2. Connect it to install a "
                   "firmware.")
-                   .arg(address, m_lastError.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_lastError));
+                   .arg(recoveryAddress, m_lastError.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_lastError));
     }
     m_stateBadge->setStatus(badge, tone);
     m_stateHint->setText(hint);
@@ -815,7 +822,7 @@ void OtaDevicePanel::refreshDeviceCard() {
         m_recoveryValue->setText(chip.isEmpty() ? tr("details once it is in the recovery")
                                                 : tr("%1 · details once it is in the recovery").arg(chip));
     }
-    m_addressValue->setText(address.isEmpty() ? dash : address);
+    m_addressValue->setText(recoveryAddress.isEmpty() ? dash : recoveryAddress);
     m_addressValue->setToolTip(m_device.otaAddress.trimmed().isEmpty()
                                    ? tr("From the device itself (the address it reported, or its TCP host).")
                                    : tr("Set in Device Settings."));
@@ -965,7 +972,7 @@ void OtaDevicePanel::refreshButtons() {
     const bool reachable = inRecovery || m_device.connected;
     m_installButton->setText(inRecovery ? tr("Install") : tr("Restart and install"));
     m_installButton->setEnabled(!busy() && m_image.valid && !tooLarge && reachable &&
-                                !otaAddressFor(m_device).isEmpty());
+                                !address().isEmpty());
     if (!m_image.valid) {
         m_installButton->setToolTip(tr("Choose a firmware image first."));
     } else if (!reachable) {

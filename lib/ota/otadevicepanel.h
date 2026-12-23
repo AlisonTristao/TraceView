@@ -55,6 +55,9 @@ public:
     // Password -> key E (MainWindow::channelKeyFor, cached PBKDF2).
     void setKeyProvider(std::function<QByteArray(const QString& password)> provider);
 
+    // What choosing or dropping a .bin does.
+    void setFile(const QString& filePath);
+
     // Same budget as OtaTab::kRecoveryWaitMs: the restart plus joining Wi-Fi.
     static constexpr int kRecoveryWaitMs = 90000;
     // After a good upload: how long "Starting the new firmware" waits for the
@@ -87,7 +90,6 @@ private:
                           OtaFailure failure);
 
     void chooseFile();
-    void setFile(const QString& filePath);
     void install();
     void beginUpload(const QByteArray& keyE);
     void cancelInstall();
@@ -103,10 +105,15 @@ private:
     void refreshProgress();
     void refreshButtons();
     bool busy() const;
+    // Where the recovery answers; during an install, what it was when it
+    // started (the connection that told it is gone by then).
+    QString address() const;
     QString reported(const char* key) const;
     QString installedVersion() const;
 
     Device m_device;
+    QString m_lastEndpoint;    // last reportedOtaEndpoint()
+    QString m_installAddress;  // set while busy()
     std::function<QByteArray(const QString&)> m_keyProvider;
     OtaClient* m_client;
     QTimer* m_pollTimer;

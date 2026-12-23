@@ -52,8 +52,16 @@ enum class OtaFailure {
 // The address the OTA tab talks to for `device`: its own otaAddress when the
 // user set one, else the endpoint the device announced in its manifest
 // (source_info "ota_endpoint", which TraceKit fills in), else the TCP host it
-// connects through. Empty when none of those exists.
-QString otaAddressFor(const Device& device);
+// connects through, else where its recovery already answered. Empty when none
+// of those exists.
+//
+// The announced endpoint goes away with the connection, i.e. as soon as the
+// device restarts into the recovery: a caller that follows it there keeps the
+// last reportedOtaEndpoint() and passes it as `lastEndpoint`, the last resort.
+QString otaAddressFor(const Device& device, const QString& lastEndpoint = QString());
+
+// The device's own "ota_endpoint", empty while it has reported none.
+QString reportedOtaEndpoint(const Device& device);
 
 // HTTP client for the TraceKit recovery -- the firmware a TraceKit device
 // restarts into on `btp -recovery`, a crash loop, or a failed update: GET

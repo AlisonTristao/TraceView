@@ -62,18 +62,21 @@ OtaFailure failureOf(const QNetworkReply* reply) {
 }
 }  // namespace
 
-QString otaAddressFor(const Device& device) {
-    const QString own = device.otaAddress.trimmed();
-    if (!own.isEmpty()) {
-        return own;
-    }
+QString reportedOtaEndpoint(const Device& device) {
     for (const DeviceInfoRecord& entry : device.reportedInfo) {
         if (entry.key == QLatin1String("ota_endpoint") && !entry.value.trimmed().isEmpty()) {
             return entry.value.trimmed();
         }
     }
-    if (device.transportType == TransportType::Tcp) {
-        return device.tcpHost.trimmed();
+    return QString();
+}
+
+QString otaAddressFor(const Device& device, const QString& lastEndpoint) {
+    const QString tcpHost =
+        device.transportType == TransportType::Tcp ? device.tcpHost : QString();
+    for (const QString& candidate : {device.otaAddress, reportedOtaEndpoint(device), tcpHost,
+                                     device.recoveryAddress, lastEndpoint}) {
+        if (!candidate.trimmed().isEmpty()) return candidate.trimmed();
     }
     return QString();
 }

@@ -30,6 +30,7 @@ constexpr int kSettleMs = 12000;
 // with the first dialog still open.
 class DialogDriver : public QObject {
 public:
+    bool enabled = true;
     int prompts = 0;
     QStringList messages;
     std::function<void()> whileOpen;
@@ -42,7 +43,7 @@ public:
 private:
     void answer() {
         auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-        if (dialog == nullptr) return;
+        if (dialog == nullptr || !enabled) return;
         if (whileOpen) std::exchange(whileOpen, nullptr)();
         if (auto* input = qobject_cast<QInputDialog*>(dialog)) {
             ++prompts;
@@ -78,6 +79,22 @@ Device connectedDevice(const QString& endpoint) {
     return device;
 }
 
+// The same device after `btp -recovery`: the session ended, and what the
+// device had reported went with it.
+Device disconnectedDevice() {
+    Device device = connectedDevice(QString());
+    device.connected = false;
+    device.reportedInfo.clear();
+    return device;
+}
+
+QPushButton* button(const QWidget* parent, const QString& text) {
+    for (QPushButton* candidate : parent->findChildren<QPushButton*>()) {
+        if (candidate->text() == text) return candidate;
+    }
+    return nullptr;
+}
+
 QByteArray image() {
     return QByteArray(1, char(0xE9)) + QByteArray(4000, 'x');
 }
@@ -99,6 +116,10 @@ class TestOtaInstall : public QObject {
 private slots:
     void aWrongPasswordIsAskedAgainInAnyLanguage();
     void cancelFreesTheRowWhileRestartingAndWhileUploading();
+    void theAddressOutlivesTheConnection();
+    void aTabUploadFollowsTheDeviceIntoItsRecovery();
+    void aPanelInstallFollowsTheDeviceIntoItsRecovery();
+    void aRestartWithoutAnAddressStillEnds();
 };
 
 void TestOtaInstall::aWrongPasswordIsAskedAgainInAnyLanguage() {
@@ -137,25 +158,97 @@ void TestOtaInstall::cancelFreesTheRowWhileRestartingAndWhileUploading() {
     tab.setDevices({connectedDevice(recovery.address())});
     tab.show();
     tab.setActive(true);
-    const auto button = [&tab](const QString& text) {
-        for (QPushButton* candidate : tab.findChildren<QPushButton*>()) {
-            if (candidate->text() == text) return candidate;
-        }
-        return static_cast<QPushButton*>(nullptr);
-    };
-    QVERIFY(button(QStringLiteral("Cancel")) != nullptr);
-    QVERIFY(!button(QStringLiteral("Cancel"))->isVisible());
+    QVERIFY(button(&tab, QStringLiteral("Cancel")) != nullptr);
+    QVERIFY(!button(&tab, QStringLiteral("Cancel"))->isVisible());
 
     tab.uploadFile(kId, path);  // sends `btp -recovery` and waits
-    QVERIFY(button(QStringLiteral("Cancel"))->isVisible());
-    button(QStringLiteral("Cancel"))->click();
-    QVERIFY(!button(QStringLiteral("Cancel"))->isVisible());
+    QVERIFY(button(&tab, QStringLiteral("Cancel"))->isVisible());
+    button(&tab, QStringLiteral("Cancel"))->click();
+    QVERIFY(!button(&tab, QStringLiteral("Cancel"))->isVisible());
 
     recovery.inRecovery = true;
     tab.uploadFile(kId, path);
     QTRY_COMPARE_WITH_TIMEOUT(recovery.count("/update"), 1, kSettleMs);
-    button(QStringLiteral("Cancel"))->click();
-    QVERIFY(!button(QStringLiteral("Cancel"))->isVisible());
+    button(&tab, QStringLiteral("Cancel"))->click();
+    QVERIFY(!button(&tab, QStringLiteral("Cancel"))->isVisible());
+}
+
+void TestOtaInstall::theAddressOutlivesTheConnection() {
+    Device device = connectedDevice(QStringLiteral("bancada.local"));
+    QCOMPARE(otaAddressFor(device), QStringLiteral("bancada.local"));
+    const QString last = reportedOtaEndpoint(device);
+    QCOMPARE(last, QStringLiteral("bancada.local"));
+
+    // The connection is gone, and what the device reported with it.
+    device.connected = false;
+    device.reportedInfo.clear();
+    QCOMPARE(reportedOtaEndpoint(device), QString());
+    QCOMPARE(otaAddressFor(device), QString());
+    QCOMPARE(otaAddressFor(device, last), QStringLiteral("bancada.local"));
+
+    device.recoveryAddress = QStringLiteral("10.0.0.7");
+    QCOMPARE(otaAddressFor(device, last), QStringLiteral("10.0.0.7"));
+    device.tcpHost = QStringLiteral("10.0.0.8");
+    QCOMPARE(otaAddressFor(device, last), QStringLiteral("10.0.0.7"));  // not a TCP device
+    device.transportType = traceview::TransportType::Tcp;
+    QCOMPARE(otaAddressFor(device, last), QStringLiteral("10.0.0.8"));
+    device.otaAddress = QStringLiteral(" 10.0.0.9 ");
+    QCOMPARE(otaAddressFor(device, last), QStringLiteral("10.0.0.9"));
+}
+
+void TestOtaInstall::aTabUploadFollowsTheDeviceIntoItsRecovery() {
+    FakeRecovery recovery;
+    recovery.inRecovery = false;
+    DialogDriver driver;
+    QTemporaryFile file;
+    OtaTab tab;
+    tab.setKeyProvider([](const QString&) { return testKey(); });
+    tab.setDevices({connectedDevice(recovery.address())});
+    tab.show();
+    tab.setActive(true);
+    connect(&tab, &OtaTab::recoveryRequested, &tab, [&] {
+        tab.updateDevice(disconnectedDevice());
+        recovery.inRecovery = true;
+    });
+    tab.uploadFile(kId, writeImage(file, image()));
+    QTRY_COMPARE_WITH_TIMEOUT(recovery.count("/update"), 1, kSettleMs);
+}
+
+void TestOtaInstall::aPanelInstallFollowsTheDeviceIntoItsRecovery() {
+    FakeRecovery recovery;
+    recovery.inRecovery = false;
+    DialogDriver driver;
+    QTemporaryFile file;
+    OtaDevicePanel panel(connectedDevice(recovery.address()));
+    panel.setKeyProvider([](const QString&) { return testKey(); });
+    panel.show();
+    connect(&panel, &OtaDevicePanel::recoveryRequested, &panel, [&] {
+        panel.setDevice(disconnectedDevice());
+        recovery.inRecovery = true;
+    });
+    panel.setFile(writeImage(file, image()));
+    button(&panel, QStringLiteral("Restart and install"))->click();
+    QTRY_COMPARE_WITH_TIMEOUT(recovery.count("/update"), 1, kSettleMs);
+}
+
+void TestOtaInstall::aRestartWithoutAnAddressStillEnds() {
+    // No address at all: nothing is polled, so no answer ever comes to carry
+    // the row to its deadline.
+    DialogDriver driver;
+    QTemporaryFile file;
+    Device device = connectedDevice(QString());
+    device.peerPassword = QStringLiteral("secret");
+    OtaTab tab;
+    tab.setKeyProvider([](const QString&) { return testKey(); });
+    tab.setRecoveryWait(200);
+    tab.setDevices({device});
+    tab.show();
+    tab.setActive(true);
+    tab.uploadFile(kId, writeImage(file, image()));
+    QCOMPARE(driver.messages.size(), 1);  // the confirmation
+    QVERIFY(button(&tab, QStringLiteral("Cancel"))->isVisible());
+    QTRY_COMPARE_WITH_TIMEOUT(driver.messages.size(), 2, kSettleMs);
+    QVERIFY(!button(&tab, QStringLiteral("Cancel"))->isVisible());
 }
 
 QTEST_MAIN(TestOtaInstall)
