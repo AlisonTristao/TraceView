@@ -115,7 +115,12 @@ signals:
     void subscriptionRateLimited(quint32 sourceId, quint16 topicId, quint32 requestedMillihz,
                                  quint32 effectiveMillihz);
     // SUBSCRIBE_RESULT came back with a non-SUCCESS status (section 1 codes).
+    // Once per reason, not on every retry. A stale boot is staleBootReported().
     void subscriptionRejected(quint32 sourceId, quint16 topicId, quint8 status, quint16 errorCode);
+    // The source restarted and this side holds its old boot_id. The answer to
+    // a manifest request brings the new one, and onCatalogUpdated() then
+    // subscribes again.
+    void staleBootReported(quint32 sourceId);
     // A STATUS message was decoded (either version).
     void statusReceived();
 
@@ -139,6 +144,8 @@ private:
         quint32 effectiveRateMillihz = 0;
         quint32 grantedLeaseMs = 0;
         qint64 renewAtMs = 0;
+        int rejections = 0;    // in a row, since the last grant or session
+        qint64 retryAtMs = 0;  // rejected for a passing reason: when to ask again
         bool deferredForBootId = false;  // waiting on MANIFEST_DATA for target_boot_id
         quint8 lastStatus = 0;
         quint16 lastErrorCode = 0;
@@ -163,6 +170,8 @@ private:
     void handleSubscribeResult(const BtpFrame& frame);
     void handleUnsubscribeResult(const BtpFrame& frame);
     void handleStatus(const BtpFrame& frame);
+    // Asks again for `sourceId`'s topics that wait in retryAtMs.
+    void retryRejected(quint32 sourceId);
     // Erases `key` once it has no consumers, no grant and nothing in flight.
     void dropTopicIfIdle(quint64 key);
 

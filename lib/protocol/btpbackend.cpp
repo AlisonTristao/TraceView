@@ -406,6 +406,8 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
                         .arg(errorCode, 4, 16, QChar('0')),
                     8000, StatusSeverity::Error);
             });
+    connect(m_subscriptionManager, &SubscriptionManager::staleBootReported, m_manifestClient,
+            &ManifestClient::requestCatalogFor);
     connect(m_subscriptionManager, &SubscriptionManager::subscriptionsChanged, this,
             &Backend::subscriptionsChanged);
     connect(m_subscriptionManager, &SubscriptionManager::statusReceived, this,

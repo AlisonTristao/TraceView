@@ -42,6 +42,30 @@ constexpr qint64 kSubscribePendingTimeoutMs = 1500;
 // (local state was released when the request went out).
 constexpr qint64 kUnsubscribePendingTimeoutMs = 10000;
 
+// Wait before a SUBSCRIBE the source had no room for is sent again: doubles on
+// each rejection, up to the ceiling.
+constexpr qint64 kRejectedRetryMs = 5000;
+constexpr qint64 kMaxRejectedRetryMs = 60000;
+
+// Whether the same request can succeed later. The rest (no such topic, not
+// authorized, malformed) is the source's final answer.
+bool isPassing(quint8 status, quint16 errorCode) {
+    if (status == quint8(btp::ResultStatus::Busy) ||
+        status == quint8(btp::ResultStatus::Timeout)) {
+        return true;
+    }
+    switch (static_cast<btp::ResultError>(errorCode)) {
+        case btp::ResultError::CapacityExhausted:
+        case btp::ResultError::ExecutionTimeout:
+        case btp::ResultError::InternalError:
+        case btp::ResultError::RequestConflict:
+        case btp::ResultError::StaleTargetBoot:
+            return true;
+        default:
+            return false;
+    }
+}
+
 // A ByteView over a QByteArray, for the btp::messages decoders.
 const std::uint8_t* asBytes(const QByteArray& data) {
     return reinterpret_cast<const std::uint8_t*>(data.constData());
@@ -207,6 +231,7 @@ void SubscriptionManager::sendSubscribe(TopicState& topic, quint32 rateMillihz) 
     topic.inFlightSequence = sequence;
     topic.subscribeSentAtMs = QDateTime::currentMSecsSinceEpoch();
     topic.deferredForBootId = false;
+    topic.retryAtMs = 0;
     m_pendingSubscribes.insert(sequence, makeKey(topic.sourceId, topic.topicId));
 }
 
@@ -329,10 +354,13 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
     const quint32 effectiveRate = result.effective_rate_millihz;
     const quint32 grantedLease = result.granted_lease_ms;
 
+    const bool sameAnswer = topic.rejections > 0 && topic.lastStatus == status &&
+                            topic.lastErrorCode == errorCode;
     topic.lastStatus = status;
     topic.lastErrorCode = errorCode;
 
     if (status == kStatusSuccess && subscriptionId != 0) {
+        topic.rejections = 0;
         const quint32 requested = topic.sentRateMillihz;
         topic.subscriptionId = subscriptionId;
         topic.effectiveRateMillihz = effectiveRate;
@@ -357,10 +385,25 @@ void SubscriptionManager::handleSubscribeResult(const BtpFrame& frame) {
         topic.effectiveRateMillihz = 0;
         topic.grantedLeaseMs = 0;
         topic.renewAtMs = 0;
-        // Forget the request so a later change retries it. No automatic
-        // retry: the same request would be rejected again.
+        // Forget the request so a later change retries it.
         topic.sentRateMillihz = 0;
-        emit subscriptionRejected(topic.sourceId, topic.topicId, status, errorCode);
+        const quint32 sourceId = topic.sourceId;
+        const quint16 topicId = topic.topicId;
+        ++topic.rejections;
+        if (isPassing(status, errorCode)) {
+            const int doublings = qMin(topic.rejections - 1, 10);
+            topic.retryAtMs = QDateTime::currentMSecsSinceEpoch() +
+                              qMin(kRejectedRetryMs << doublings, kMaxRejectedRetryMs);
+        }
+        if (errorCode == quint16(btp::ResultError::StaleTargetBoot)) {
+            emit staleBootReported(sourceId);
+        } else if (!sameAnswer) {
+            emit subscriptionRejected(sourceId, topicId, status, errorCode);
+        }
+        // `topic` may be gone: a listener can add or remove consumers.
+        dropTopicIfIdle(key);
+        emit subscriptionsChanged();
+        return;
     }
 
     // Reconcile with whatever happened to the consumers while the request was
@@ -405,6 +448,7 @@ void SubscriptionManager::handleUnsubscribeResult(const BtpFrame& frame) {
     m_pendingUnsubscribes.erase(pending);
     // Local state was released on send; this only drops the topic entry.
     dropTopicIfIdle(key);
+    retryRejected(static_cast<quint32>(key >> 16));
     emit subscriptionsChanged();
 }
 
@@ -504,16 +548,32 @@ void SubscriptionManager::renewDueSubscriptions(qint64 nowMs) {
             continue;
         }
 
-        if (topic.subscriptionId == 0 || topic.renewAtMs == 0 || nowMs < topic.renewAtMs) {
+        const qint64 dueAtMs = topic.subscriptionId != 0 ? topic.renewAtMs : topic.retryAtMs;
+        if (dueAtMs == 0 || nowMs < dueAtMs) {
             continue;
         }
         const quint32 desired = desiredRateFor(key);
         if (desired == 0) {
             continue;  // no consumer left; syncTopic() already unsubscribed
         }
-        // A new sequence with the same bytes renews (re-creates atomically)
-        // the same session's subscription for this topic -- section 4.
+        // Rejected for a passing reason: ask again. Granted: a new sequence
+        // with the same bytes renews (re-creates atomically) the same
+        // session's subscription for this topic -- section 4.
         sendSubscribe(topic, desired);
+    }
+}
+
+void SubscriptionManager::retryRejected(quint32 sourceId) {
+    const QList<quint64> keys = m_topics.keys();
+    for (const quint64 key : keys) {
+        const auto it = m_topics.find(key);
+        if (it == m_topics.end() || it.value().sourceId != sourceId || it.value().retryAtMs == 0) {
+            continue;
+        }
+        const quint32 desired = desiredRateFor(key);
+        if (desired != 0) {
+            sendSubscribe(it.value(), desired);
+        }
     }
 }
 
@@ -530,6 +590,8 @@ void SubscriptionManager::onSessionEstablished() {
         topic.sentRateMillihz = 0;
         topic.inFlightSequence = 0;
         topic.renewAtMs = 0;
+        topic.retryAtMs = 0;
+        topic.rejections = 0;
         topic.deferredForBootId = false;
     }
     const QList<quint64> keys = m_topics.keys();
@@ -556,6 +618,8 @@ void SubscriptionManager::onSessionLost() {
         topic.sentRateMillihz = 0;
         topic.inFlightSequence = 0;
         topic.renewAtMs = 0;
+        topic.retryAtMs = 0;
+        topic.rejections = 0;
         topic.deferredForBootId = false;
         // Consumers stay registered: they are widgets that are still open.
         dropTopicIfIdle(key);
@@ -581,6 +645,8 @@ void SubscriptionManager::onPeerRebooted(quint32 sourceId) {
         topic.inFlightSequence = 0;
         topic.renewAtMs = 0;
         topic.targetBootId = 0;
+        topic.retryAtMs = 0;
+        topic.rejections = 0;
         topic.deferredForBootId = false;
         affected.append(it.key());
     }
@@ -648,7 +714,14 @@ void SubscriptionManager::onCatalogUpdated() {
     const QList<quint64> keys = m_topics.keys();
     for (quint64 key : keys) {
         const auto it = m_topics.constFind(key);
-        if (it != m_topics.constEnd() && it.value().deferredForBootId) {
+        if (it == m_topics.constEnd()) {
+            continue;
+        }
+        // Rejected by the previous boot: the new one may answer differently.
+        const TopicState& topic = it.value();
+        const bool newBoot = topic.rejections > 0 && topic.inFlightSequence == 0 && m_catalog &&
+                             m_catalog->sourceBootId(topic.sourceId) != topic.targetBootId;
+        if (topic.deferredForBootId || newBoot) {
             syncTopic(key);
         }
     }
