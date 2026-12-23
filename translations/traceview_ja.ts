@@ -4770,7 +4770,7 @@ Drops: %2</source>
         <translation>グループ解除</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+330"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
@@ -5186,7 +5186,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>名前:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-889"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
@@ -5241,7 +5241,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>ワークスペース「%1」を削除しました。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+877"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>ウィジェットを追加</translation>

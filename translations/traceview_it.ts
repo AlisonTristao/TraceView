@@ -4777,7 +4777,7 @@ Perdite: %2</translation>
         <translation>Separa</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+330"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>Annulla</translation>
@@ -5193,7 +5193,7 @@ Scegli Più tardi per continuare a lavorare -- le modifiche verranno applicate l
         <translation>Nome:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-889"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
@@ -5248,7 +5248,7 @@ Scegli Più tardi per continuare a lavorare -- le modifiche verranno applicate l
         <translation>Spazio di lavoro «%1» eliminato.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+877"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>Aggiungi widget</translation>

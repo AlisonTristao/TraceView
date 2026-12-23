@@ -821,16 +821,19 @@ void TestDashboardGrid::cellHasIdleBorderAndSelectedBorderOverlaysIt() {
 
             cell.setEditMode(true);
             cell.setSelected(true);
-            QTest::qWait(180);  // selection outline animation is 150ms
-
-            rendered.fill(Qt::transparent);
-            cell.render(&rendered);
             // Selection overlays a distinct accent outline on top of
-            // whatever idle state (border or none) came before.
-            const QColor selectedEdge = rendered.pixelColor(0, cell.height() / 2);
-            QVERIFY2(
-                colorDistance(selectedEdge, selectedBorder) <
-                    colorDistance(selectedEdge, contentColor),
+            // whatever idle state (border or none) came before. It fades in,
+            // so its color is polled rather than read after a fixed wait.
+            QColor selectedEdge;
+            const auto outlineShown = [&] {
+                rendered.fill(Qt::transparent);
+                cell.render(&rendered);
+                selectedEdge = rendered.pixelColor(0, cell.height() / 2);
+                return colorDistance(selectedEdge, selectedBorder) <
+                       colorDistance(selectedEdge, contentColor);
+            };
+            QTRY_VERIFY2(
+                outlineShown(),
                 qPrintable(QString("theme=%1 wantsHeader=%2 selected-edge=%3 accent=%4 content=%5")
                                .arg(themeId, wantsHeader ? "true" : "false",
                                     selectedEdge.name(QColor::HexArgb),
@@ -1285,15 +1288,10 @@ void TestDashboardGrid::openGearMenuSurvivesItsWidgetGoingAway() {
     grid.show();
     QVERIFY(QTest::qWaitForWindowExposed(&grid));
 
-    bool wasOpen = false;
-    QTimer::singleShot(100, &grid, [&] {
-        wasOpen = QApplication::activePopupWidget() != nullptr;
-        grid.fromJson({});
-    });
     pressGear(grid);
-    QTest::qWait(250);
-    QVERIFY(wasOpen);
-    QVERIFY(!QApplication::activePopupWidget());
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    grid.fromJson({});
+    QTRY_VERIFY(!QApplication::activePopupWidget());
     QVERIFY(grid.items().isEmpty());
 }
 
@@ -1305,32 +1303,24 @@ void TestDashboardGrid::gearMenuAppliesOptionsAndGoesAwayWhenClosed() {
     grid.show();
     QVERIFY(QTest::qWaitForWindowExposed(&grid));
 
-    QPointer<QWidget> menu;
-    bool checkedAfter = false;
-    bool stillOpen = false;
-    QTimer::singleShot(100, &grid, [&] {
-        menu = QApplication::activePopupWidget();
-        if (!menu) {
-            return;
-        }
-        for (QAction* action : menu->actions()) {
-            if (action->isCheckable()) {
-                const bool before = action->isChecked();
-                action->trigger();
-                checkedAfter = action->isChecked() != before;
-                break;
-            }
-        }
-        stillOpen = menu && menu->isVisible();
-        menu->close();
-    });
     pressGear(grid);
-    QTest::qWait(250);
+    QTRY_VERIFY(QApplication::activePopupWidget());
+    const QPointer<QWidget> menu = QApplication::activePopupWidget();
+    bool checkedAfter = false;
+    for (QAction* action : menu->actions()) {
+        if (action->isCheckable()) {
+            const bool before = action->isChecked();
+            action->trigger();
+            checkedAfter = action->isChecked() != before;
+            break;
+        }
+    }
     QVERIFY(checkedAfter);
-    QVERIFY(stillOpen);
+    QVERIFY(menu && menu->isVisible());
+    menu->close();
     QVERIFY(grid.findItem(id)->config.contains("view"));
     QCOMPARE(grid.undoStack()->undoText(), QString("Set Widget Config"));
-    QVERIFY(!menu);
+    QTRY_VERIFY(!menu);
 }
 
 namespace {
