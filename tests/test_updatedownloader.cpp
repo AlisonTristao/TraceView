@@ -67,6 +67,8 @@ private slots:
     void initTestCase();
     void cleanup();
     void savesInTheUsersOwnFolder();
+    void givesUpWhenTheServerGoesSilent_data();
+    void givesUpWhenTheServerGoesSilent();
     void findsMatchingLine();
     void isCaseInsensitiveOnFilename();
     void returnsEmptyWhenNotListed();
@@ -102,6 +104,28 @@ void TestUpdateDownloader::savesInTheUsersOwnFolder() {
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
     QCOMPARE(file.readAll(), QByteArray("new version"));
+}
+
+void TestUpdateDownloader::givesUpWhenTheServerGoesSilent_data() {
+    QTest::addColumn<QByteArray>("stalled");
+    QTest::newRow("checksums") << QByteArray("/sums");
+    QTest::newRow("asset") << QByteArray("/app");
+}
+
+void TestUpdateDownloader::givesUpWhenTheServerGoesSilent() {
+    QFETCH(QByteArray, stalled);
+    FakeServer server;
+    server.files = {{"/app", "new version"}, {"/sums", sha256("new version") + "  app.bin\n"}};
+    server.stalled = stalled;
+    UpdateDownloader downloader;
+    downloader.setTransferTimeout(300);
+    QSignalSpy finished(&downloader, &UpdateDownloader::finished);
+    QSignalSpy failed(&downloader, &UpdateDownloader::failed);
+    downloader.download(server.url("/app"), "app.bin", server.url("/sums"));
+    QVERIFY(failed.wait(5000));
+    QCOMPARE(finished.count(), 0);
+    // Nothing half-written is left under the final name.
+    QVERIFY(!QFile::exists(UpdateDownloader::targetDirectory() + "/app.bin"));
 }
 
 void TestUpdateDownloader::findsMatchingLine() {

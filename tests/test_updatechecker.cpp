@@ -2,6 +2,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTcpServer>
 
 #include "updater/updatechecker.h"
 
@@ -10,6 +11,7 @@ using namespace traceview;
 // UpdateChecker's own checkForUpdates() is a live network round trip against
 // GitHub -- not something to exercise here (see test_otaclient.cpp's own
 // comment on why "reachable over the real network" isn't testable offline).
+// The one exception is a server on 127.0.0.1 that never answers.
 // What IS worth pinning is parseReleasesResponse(): the parsing/comparison
 // logic UpdateChecker's network callback hands off to, fed hand-built JSON
 // the same way test_manifestclient.cpp feeds hand-built BTP bytes.
@@ -26,6 +28,7 @@ private slots:
     void failsOnUnparseableTag();
     void picksUpChecksumsAsset();
     void picksHighestVersionNotFirst();
+    void givesUpWhenTheServerNeverAnswers();
     void skipsReleaseWithoutThisPlatformsPackage();
     void reportsNewerReleaseWithoutAnyPackage();
 };
@@ -140,6 +143,18 @@ void TestUpdateChecker::picksHighestVersionNotFirst() {
     const auto fromNewest = parseReleasesResponse(list, SemVer{5, 0, 0});
     QVERIFY(fromNewest.has_value());
     QVERIFY(!fromNewest->hasUpdate);
+}
+
+void TestUpdateChecker::givesUpWhenTheServerNeverAnswers() {
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    UpdateChecker checker;
+    checker.setReleasesUrl(QUrl(QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort())));
+    checker.setTransferTimeout(300);
+    QSignalSpy failed(&checker, &UpdateChecker::checkFailed);
+    checker.checkForUpdates();
+    QVERIFY(failed.wait(5000));
+    QVERIFY(!checker.checkInFlight());  // the next check can start
 }
 
 #if defined(TRACEVIEW_FLATPAK_BUILD) || defined(Q_OS_IOS)

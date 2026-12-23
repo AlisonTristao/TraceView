@@ -10,6 +10,7 @@
 
 #include "core/updatelog.h"
 #include "traceview/version.h"
+#include "updater/updatedownloader.h"
 
 namespace traceview {
 
@@ -150,6 +151,9 @@ void UpdateChecker::checkForUpdates() {
     }
 
     QNetworkRequest request{m_releasesUrl};
+    // Without it a connection that goes silent leaves the check in flight, and
+    // no other one starts until TraceView is closed.
+    request.setTransferTimeout(m_transferTimeoutMs);
     // GitHub's REST API answers 403 to requests with no User-Agent at all,
     // regardless of rate limit -- anything identifying satisfies it.
     request.setRawHeader("User-Agent", "TraceView-UpdateChecker");
@@ -162,8 +166,8 @@ void UpdateChecker::checkForUpdates() {
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
-            UpdateLog::write(QStringLiteral("check failed: %1").arg(reply->errorString()));
-            emit checkFailed(reply->errorString());
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(replyErrorText(reply)));
+            emit checkFailed(replyErrorText(reply));
             return;
         }
 

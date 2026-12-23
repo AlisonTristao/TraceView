@@ -37,6 +37,13 @@ QString fileSha256(const QString& filePath) {
     return QString::fromLatin1(hash.result().toHex());
 }
 
+QString replyErrorText(const QNetworkReply* reply) {
+    // Nothing here ever calls abort().
+    return reply->error() == QNetworkReply::OperationCanceledError
+               ? QObject::tr("the server stopped responding")
+               : reply->errorString();
+}
+
 UpdateDownloader::UpdateDownloader(QObject* parent) : QObject(parent) {
     m_manager = new QNetworkAccessManager(this);
     connect(this, &UpdateDownloader::failed, this, [](const QString& reason) {
@@ -60,12 +67,18 @@ void UpdateDownloader::download(const QUrl& assetUrl, const QString& assetName,
     downloadChecksums();
 }
 
+QNetworkReply* UpdateDownloader::get(const QUrl& url) {
+    QNetworkRequest request{url};
+    request.setTransferTimeout(m_transferTimeoutMs);
+    return m_manager->get(request);
+}
+
 void UpdateDownloader::downloadChecksums() {
-    QNetworkReply* reply = m_manager->get(QNetworkRequest(m_checksumsUrl));
+    QNetworkReply* reply = get(m_checksumsUrl);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError) {
-            emit failed(tr("Couldn't download SHA256SUMS.txt: %1").arg(reply->errorString()));
+            emit failed(tr("Couldn't download SHA256SUMS.txt: %1").arg(replyErrorText(reply)));
             return;
         }
         // sha256sum/CertUtil line format: "<hex hash>  <filename>".
@@ -118,7 +131,7 @@ void UpdateDownloader::downloadAsset(const QString& expectedHash) {
     auto hash = std::make_shared<QCryptographicHash>(QCryptographicHash::Sha256);
     auto writeOk = std::make_shared<bool>(true);
 
-    QNetworkReply* reply = m_manager->get(QNetworkRequest(m_assetUrl));
+    QNetworkReply* reply = get(m_assetUrl);
 
     auto drain = [reply, file, hash, writeOk]() {
         const QByteArray chunk = reply->readAll();
@@ -138,7 +151,7 @@ void UpdateDownloader::downloadAsset(const QString& expectedHash) {
                 if (reply->error() != QNetworkReply::NoError) {
                     file->cancelWriting();
                     emit failed(
-                        tr("Couldn't download %1: %2").arg(m_assetName, reply->errorString()));
+                        tr("Couldn't download %1: %2").arg(m_assetName, replyErrorText(reply)));
                     return;
                 }
                 drain();  // whatever arrived after the last readyRead

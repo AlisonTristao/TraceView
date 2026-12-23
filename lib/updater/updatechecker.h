@@ -49,6 +49,10 @@ public:
     // updater/headlessupdate.h).
     void setReleasesUrl(const QUrl& url);
 
+    // Gives up after this long with nothing received (default 30 s); a slow
+    // transfer that keeps moving is not cut. For tests.
+    void setTransferTimeout(int ms) { m_transferTimeoutMs = ms; }
+
 signals:
     // info.version is newer than traceview::kVersion.
     void updateAvailable(const UpdateInfo& info);
@@ -60,6 +64,7 @@ private:
     QNetworkAccessManager* m_manager;
     QNetworkReply* m_reply = nullptr;
     QUrl m_releasesUrl;
+    int m_transferTimeoutMs = 30000;
 };
 
 }  // namespace traceview
