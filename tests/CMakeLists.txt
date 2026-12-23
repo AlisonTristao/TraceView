@@ -147,6 +147,11 @@ add_traceview_test(test_tcptransport traceview_ui Qt6::Network)
 # hardware in CI" paths: starts disconnected, closes/writes cleanly with
 # nothing open, invalid target fails without crashing).
 add_traceview_test(test_usbhidmanager traceview_ui)
+# The same class over a fake hidapi defined by the test: what reaches the app
+# when a device is closed, reopened or unplugged.
+if(TRACEVIEW_ENABLE_USB_HID)
+    add_traceview_test(test_usbhidsession traceview_ui hidapi::hidapi)
+endif()
 # One device's real connection (Transport + Backend pair, ambient reconnect
 # intent) -- see lib/core/deviceconnection.h. traceview_ui so it can
 # construct a BtpBackend the same way DeviceConnection itself does.
