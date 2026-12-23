@@ -212,10 +212,11 @@ cmake --build --preset linux-ninja-release
 bash scripts/build_linux_appimage.sh build/linux-ninja-release
 ```
 
-The script downloads linuxdeploy and linuxdeploy-plugin-qt into the build
-folder, installs into a fresh AppDir and produces
+The script downloads linuxdeploy, linuxdeploy-plugin-qt and the AppImage
+runtime (fixed files, checked by SHA-256) into the build folder, installs into a fresh AppDir and produces
 `build/linux-ninja-release/TraceView-<version>-linux-x64.AppImage`.
-Set `LINUXDEPLOY` and `LINUXDEPLOY_PLUGIN_QT` to use existing tools.
+Set `LINUXDEPLOY`, `LINUXDEPLOY_PLUGIN_QT` and `LDAI_RUNTIME_FILE` to use
+existing ones.
 The Qt plugin bundles libraries, plugins and translations; see its
 [configuration](https://github.com/linuxdeploy/linuxdeploy-plugin-qt).
 The legacy manual Qt bundling script has been replaced by linuxdeploy.

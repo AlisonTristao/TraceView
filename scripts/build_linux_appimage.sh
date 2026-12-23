@@ -12,24 +12,47 @@ version=${2-$(cat "$build/appimage-version.txt")}
 }
 tools="$build/appimage-tools"
 mkdir -p "$tools"
+# Everything downloaded here ends up in, or builds, what users run, so each file
+# is a fixed one: a different file under the same URL stops the build. To move
+# to a new version, change the tag and the SHA-256 together.
 fetch_tool() {
-    local name=$1 repo=$2
-    if [[ ! -x "$tools/$name" ]]; then
-        curl --fail --location --retry 3 \
-            "https://github.com/linuxdeploy/$repo/releases/download/continuous/$name" \
-            -o "$tools/$name.download"
-        chmod +x "$tools/$name.download"
+    local name=$1 url=$2 sha256=$3
+    if ! echo "$sha256  $tools/$name" | sha256sum --check --status 2>/dev/null; then
+        curl --fail --location --retry 3 "$url" -o "$tools/$name.download"
+        if ! echo "$sha256  $tools/$name.download" | sha256sum --check --status; then
+            echo "$url is not the expected file (SHA-256 $sha256)." >&2
+            rm -f -- "$tools/$name.download"
+            exit 1
+        fi
         mv "$tools/$name.download" "$tools/$name"
     fi
+    chmod +x "$tools/$name"
 }
 if [[ -z ${LINUXDEPLOY:-} ]]; then
-    fetch_tool linuxdeploy-x86_64.AppImage linuxdeploy
+    fetch_tool linuxdeploy-x86_64.AppImage \
+        https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage \
+        c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
     LINUXDEPLOY="$tools/linuxdeploy-x86_64.AppImage"
 fi
 if [[ -z ${LINUXDEPLOY_PLUGIN_QT:-} ]]; then
-    fetch_tool linuxdeploy-plugin-qt-x86_64.AppImage linuxdeploy-plugin-qt
+    # The rolling build of commit 9b9fca17: the last numbered release does not
+    # deploy Qt 6's Wayland shell integration. When upstream replaces it the
+    # check above fails until the new file is reviewed and its hash set here.
+    fetch_tool linuxdeploy-plugin-qt-x86_64.AppImage \
+        https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage \
+        cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617
     LINUXDEPLOY_PLUGIN_QT="$tools/linuxdeploy-plugin-qt-x86_64.AppImage"
 fi
+# The code that starts the AppImage. Without it linuxdeploy would download
+# whatever is newest while packaging.
+if [[ -z ${LDAI_RUNTIME_FILE:-} ]]; then
+    fetch_tool runtime-x86_64 \
+        https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
+        2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+    LDAI_RUNTIME_FILE="$tools/runtime-x86_64"
+fi
+LDAI_RUNTIME_FILE=$(realpath "$LDAI_RUNTIME_FILE")
+export LDAI_RUNTIME_FILE
 LINUXDEPLOY=$(realpath "$LINUXDEPLOY")
 LINUXDEPLOY_PLUGIN_QT=$(realpath "$LINUXDEPLOY_PLUGIN_QT")
 # A fresh AppDir prevents stale libraries entering a new build.
