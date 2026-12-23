@@ -6,8 +6,22 @@
 #include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 
 namespace traceview {
+
+namespace {
+
+// How long a refused connection gets to read its last line.
+constexpr int kRefusedLingerMs = 2000;
+
+// "POST / HTTP/1.1": a browser or an HTTP library, which could not read a
+// JSON Lines answer anyway.
+bool looksLikeHttp(const QByteArray& line) {
+    return line.contains(" HTTP/");
+}
+
+}  // namespace
 
 ScriptBridgeServer::ScriptBridgeServer(ScriptBridgeBackend* backend, QObject* parent)
     : QObject(parent), m_backend(backend) {}
@@ -75,6 +89,9 @@ void ScriptBridgeServer::publishSample(const QString& device, const QString& top
             continue;
         }
         QTcpSocket* socket = it.key();
+        if (socket->state() != QAbstractSocket::ConnectedState) {
+            continue;  // onDisconnected() is on its way
+        }
         if (socket->bytesToWrite() > kMaxQueuedBytes) {
             ++it->dropped;  // reported by onBytesWritten() once it drains
             continue;
@@ -94,6 +111,10 @@ void ScriptBridgeServer::publishSample(const QString& device, const QString& top
 
 void ScriptBridgeServer::onNewConnection() {
     while (QTcpSocket* socket = m_server->nextPendingConnection()) {
+        if (m_clients.size() >= kMaxClients) {
+            refuse(socket, QStringLiteral("too many clients"));
+            continue;
+        }
         // Nagle off: a 50 Hz loop can't wait for the next segment to fill.
         socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         m_clients.insert(socket, Client{});
@@ -122,14 +143,25 @@ void ScriptBridgeServer::onReadyRead(QTcpSocket* socket) {
         }
         const qsizetype newline = it->input.indexOf('\n');
         if (newline < 0) {
-            if (it->input.size() > kMaxLineBytes) {
+            if (it->discarding) {
                 it->input.clear();
+            } else if (it->input.size() > kMaxLineBytes) {
+                if (!it->accepted) {
+                    refuse(socket, QStringLiteral("line longer than 64 KB"));
+                    return;
+                }
+                it->input.clear();
+                it->discarding = true;
                 replyError(socket, QJsonValue(), QStringLiteral("line longer than 64 KB"));
             }
             return;
         }
         const QByteArray line = it->input.left(newline).trimmed();
         it->input.remove(0, newline + 1);
+        if (it->discarding) {
+            it->discarding = false;
+            continue;
+        }
         if (!line.isEmpty()) {
             handleLine(socket, line);
         }
@@ -173,12 +205,48 @@ void ScriptBridgeServer::releaseSubscriptions(Client& client) {
     client.subscriptions.clear();
 }
 
+void ScriptBridgeServer::refuse(QTcpSocket* socket, const QString& error) {
+    auto it = m_clients.find(socket);
+    if (it != m_clients.end()) {
+        releaseSubscriptions(*it);
+        m_clients.erase(it);
+        emit clientDisconnected(QStringLiteral("%1:%2")
+                                    .arg(socket->peerAddress().toString())
+                                    .arg(socket->peerPort()));
+    }
+    socket->disconnect(this);
+    connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
+    // Thrown away rather than left unread: closing with unread input resets
+    // the connection, and the peer could lose the last line.
+    connect(socket, &QTcpSocket::readyRead, socket, [socket] { socket->readAll(); });
+    QTimer::singleShot(kRefusedLingerMs, socket, [socket] {
+        socket->abort();
+        socket->deleteLater();
+    });
+    if (!error.isEmpty()) {
+        replyError(socket, QJsonValue(), error);
+    }
+    socket->disconnectFromHost();
+}
+
 void ScriptBridgeServer::handleLine(QTcpSocket* socket, const QByteArray& line) {
     QJsonParseError parseError{};
     const QJsonDocument document = QJsonDocument::fromJson(line, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        const auto it = m_clients.constFind(socket);
+        if (it != m_clients.constEnd() && !it->accepted) {
+            // Not one of our clients. Reading on would run whatever it says
+            // next: the body of a web page's POST can hold a valid command.
+            refuse(socket, looksLikeHttp(line)
+                               ? QString()
+                               : QStringLiteral("the first line must be a JSON object"));
+            return;
+        }
         replyError(socket, QJsonValue(), QStringLiteral("invalid JSON object"));
         return;
+    }
+    if (auto it = m_clients.find(socket); it != m_clients.end()) {
+        it->accepted = true;
     }
     const QJsonObject request = document.object();
     const QJsonValue id = request.value("id");
@@ -273,6 +341,13 @@ void ScriptBridgeServer::replyError(QTcpSocket* socket, const QJsonValue& id,
 }
 
 void ScriptBridgeServer::writeLine(QTcpSocket* socket, const QJsonObject& object) {
+    if (socket->state() != QAbstractSocket::ConnectedState) {
+        return;
+    }
+    if (socket->bytesToWrite() > kMaxUnreadBytes) {
+        socket->abort();
+        return;
+    }
     QByteArray line = QJsonDocument(object).toJson(QJsonDocument::Compact);
     line.append('\n');
     socket->write(line);
