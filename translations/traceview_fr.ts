@@ -3085,6 +3085,21 @@ Autorisés : %1</translation>
         <source>%1: %2</source>
         <translation>%1 : %2</translation>
     </message>
+    <message>
+        <location filename="../lib/devices/devicecard.cpp"/>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <location filename="../lib/devices/devicecard.cpp"/>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <location filename="../lib/devices/devicecard.cpp"/>
+        <source>Connect</source>
+        <translation>Connecter</translation>
+    </message>
 </context>
 <context>
     <name>traceview::DeviceConfigDialog</name>

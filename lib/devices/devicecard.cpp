@@ -4,6 +4,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPushButton>
 
 #include "devices/tracekitdialog.h"
 #include "traceview/framestyle.h"
@@ -19,6 +20,8 @@ constexpr int kIconMargin = 6;
 constexpr int kStatusDotSize = 8;
 constexpr int kBodyMargin = 10;
 constexpr int kBodyLineHeight = 18;
+constexpr int kConnectButtonHeight = 26;
+constexpr int kConnectButtonGap = 6;
 constexpr int kSignalBarsCount = 5;
 constexpr int kSignalIconWidth = 16;
 constexpr int kSignalIconHeight = 11;
@@ -159,15 +162,47 @@ void drawToolsIcon(QPainter& painter, const QRect& r, const QColor& color) {
 }
 }  // namespace
 
-DeviceCard::DeviceCard(QWidget* parent) : QWidget(parent) {
+DeviceCard::DeviceCard(QWidget* parent) : QWidget(parent), m_connectButton(new QPushButton(this)) {
     setFixedSize(kDeviceCardSize);
+    m_connectButton->setObjectName(QStringLiteral("deviceConnectButton"));
+    connect(m_connectButton, &QPushButton::clicked, this,
+            [this] { emit connectToggleRequested(m_device.id); });
+    refreshConnectButton();
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this,
             [this](const ThemePalette&) { update(); });
 }
 
 void DeviceCard::setDevice(const Device& device) {
     m_device = device;
+    refreshConnectButton();
     update();
+}
+
+void DeviceCard::setConnectionWanted(bool wanted) {
+    if (m_connectionWanted == wanted) {
+        return;
+    }
+    m_connectionWanted = wanted;
+    refreshConnectButton();
+}
+
+void DeviceCard::refreshConnectButton() {
+    const bool active = m_device.connected || m_connectionWanted;
+    m_connectButton->setText(m_device.connected ? tr("Disconnect")
+                             : active           ? tr("Stop")
+                                                : tr("Connect"));
+    // Nothing to dial until some link has a target.
+    bool reachable = active;
+    for (int i = 0; !reachable && i < deviceLinkCount(m_device); ++i) {
+        const DeviceLink link = deviceLinkAt(m_device, i);
+        reachable = deviceLinkConfigured(link) ||
+                    (link.autoTarget && !m_device.robotName.isEmpty());
+    }
+    m_connectButton->setEnabled(reachable);
+    const int buttonWidth = m_connectButton->sizeHint().width();
+    m_connectButton->setGeometry(width() - kBodyMargin - buttonWidth,
+                                 height() - kBodyMargin - kConnectButtonHeight, buttonWidth,
+                                 kConnectButtonHeight);
 }
 
 void DeviceCard::setCachedInfo(const QVector<DeviceInfoRecord>& info) {
@@ -317,7 +352,8 @@ void DeviceCard::paintEvent(QPaintEvent*) {
 
     // Body: the reported info, then the reported BTP version/ID if any.
     const QRect body =
-        rect().adjusted(kBodyMargin, kHeaderHeight + kBodyMargin, -kBodyMargin, -kBodyMargin);
+        rect().adjusted(kBodyMargin, kHeaderHeight + kBodyMargin, -kBodyMargin,
+                        -(kBodyMargin + kConnectButtonHeight + kConnectButtonGap));
     QFont bodyFont = painter.font();
     bodyFont.setBold(false);
     painter.setFont(bodyFont);

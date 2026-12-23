@@ -170,6 +170,8 @@ set_target_properties(test_devicelifecycle PROPERTIES AUTORCC ON)
 # leaves behind the real TraceView account list.
 add_traceview_test(test_usermodemanager traceview_ui)
 add_traceview_test(test_mainwindowchrome traceview_ui)
+# Disconnecting from the card or by the assistant tool, in the real window.
+add_traceview_test(test_devicedisconnect traceview_ui Qt6::Network btp::node btp::codec)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.

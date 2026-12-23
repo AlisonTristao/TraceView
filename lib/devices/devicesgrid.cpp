@@ -98,6 +98,13 @@ void DevicesGrid::setDeviceConnected(const QString& id, bool connected) {
     emit deviceLiveStateChanged(m_devices[idx]);
 }
 
+void DevicesGrid::setDeviceConnectionWanted(const QString& id, bool wanted) {
+    const int idx = indexOfDevice(id);
+    if (idx >= 0) {
+        m_cards[idx]->setConnectionWanted(wanted);
+    }
+}
+
 void DevicesGrid::setDeviceKeyRejected(const QString& id, bool rejected) {
     const int idx = indexOfDevice(id);
     if (idx < 0 || m_devices[idx].keyRejected == rejected) {

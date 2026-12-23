@@ -7,6 +7,13 @@ release flow.
 
 ## [Unreleased]
 
+### Added
+
+- **Disconnect button** on every device card: Connect, Stop (while it keeps
+  retrying) or Disconnect. The status dot still works as a shortcut.
+- **AI assistants**: `connect_device` also reports whether TraceView is still
+  trying (`connecting`), and disconnecting never asks for permission.
+
 ## [5.2.0] - 2026-12-14
 
 ### Added

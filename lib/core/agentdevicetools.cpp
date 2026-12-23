@@ -289,9 +289,10 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
     connect.name = "connect_device";
     connect.title = "Connect device";
     connect.description =
-        "Connects (dialing its links in order) or disconnects a device. Connecting touches real "
-        "hardware, so the first time the user is asked to allow it. Returns once connected, or "
-        "after waitMs (default 5000) with the state so far.";
+        "Connects (dialing its links in order) or disconnects a device. A disconnected device "
+        "stays off until it is connected again, and disconnecting never asks the user. Connecting "
+        "touches real hardware, so the first time the user is asked to allow it. Returns once "
+        "connected, or after waitMs (default 5000), with connected and connecting (still trying).";
     connect.inputSchema = AgentSchema()
                               .string("deviceId", "Device id (get_app_state).", true)
                               .boolean("connected", "true connects, false disconnects.", true)
@@ -309,24 +310,31 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
             reply(AgentToolResult::error(QStringLiteral("The user declined.")));
             return;
         }
-        if (connection->wantsConnection() != wanted) {
+        if (window->deviceConnectionWanted(id) != wanted) {
             window->onDeviceConnectToggleRequested(id);
+            // Going back to the primary link may have rebuilt the connection.
+            connection = window->m_deviceConnections.value(id);
         }
-        if (!wanted || connection->isConnected()) {
-            reply(AgentToolResult::json(QJsonObject{{"connected", connection->isConnected()}}));
+        const auto state = [window, id] {
+            const DeviceConnection* current = window->m_deviceConnections.value(id);
+            const bool up = current != nullptr && current->isConnected();
+            return AgentToolResult::json(QJsonObject{
+                {"connected", up}, {"connecting", !up && window->deviceConnectionWanted(id)}});
+        };
+        if (!wanted || connection == nullptr || connection->isConnected()) {
+            reply(state());
             return;
         }
         // Answered on whichever comes first: the link coming up or the wait.
         // `waiter` scopes both, so neither outlives the answer.
         auto* waiter = new QObject(window);
-        QPointer<DeviceConnection> guard(connection);
         auto done = std::make_shared<bool>(false);
-        const auto finish = [waiter, guard, reply, done] {
+        const auto finish = [waiter, state, reply, done] {
             if (*done) {
                 return;
             }
             *done = true;
-            reply(AgentToolResult::json(QJsonObject{{"connected", guard && guard->isConnected()}}));
+            reply(state());
             waiter->deleteLater();
         };
         QObject::connect(connection, &DeviceConnection::connectionStateChanged, waiter,
