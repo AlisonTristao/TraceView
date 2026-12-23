@@ -306,7 +306,7 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
             .toJson();
     exportGallery.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
         const QString name = args.value("name").toString();
-        const QString target = args.value("path").toString();
+        QString target = args.value("path").toString();
         if (!name.isEmpty() && !DashboardGallery::contains(name)) {
             reply(AgentToolResult::error(QStringLiteral("The gallery has no \"%1\".").arg(name)));
             return;
@@ -314,6 +314,9 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
         if (target.isEmpty() || QFileInfo(target).isRelative()) {
             reply(AgentToolResult::error(QStringLiteral("path must be absolute.")));
             return;
+        }
+        if (!target.endsWith(QLatin1String(".tvproj"), Qt::CaseInsensitive)) {
+            target += QLatin1String(".tvproj");
         }
         const QString source =
             name.isEmpty() ? DashboardGallery::kBuiltInExamplePath : DashboardGallery::pathFor(name);
@@ -357,7 +360,8 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
     save.title = "Save project";
     save.description =
         "Writes the project (devices and every workspace) to its .tvproj file. Without a path "
-        "it saves over the open file; a project that has none yet needs an absolute path.";
+        "it saves over the open file; a project that has none yet needs an absolute path. "
+        "Overwriting another file asks the user first.";
     save.inputSchema =
         AgentSchema().string("path", "Absolute path of the .tvproj file to write.").toJson();
     save.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
@@ -376,6 +380,15 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
         }
         if (!path.endsWith(QLatin1String(".tvproj"), Qt::CaseInsensitive)) {
             path += QLatin1String(".tvproj");
+        }
+        if (QFileInfo::exists(path) && QFileInfo(path) != QFileInfo(store.currentPath()) &&
+            !confirm(window, QCoreApplication::translate("AgentAppTools", "Save Project"),
+                     QCoreApplication::translate(
+                         "AgentAppTools",
+                         "An AI assistant wants to overwrite \"%1\" with the open project.")
+                         .arg(QDir::toNativeSeparators(path)))) {
+            reply(AgentToolResult::error(QStringLiteral("The user declined.")));
+            return;
         }
         window->syncProjectSections();
         const bool ok = path == store.currentPath() ? store.save() : store.saveAs(path);

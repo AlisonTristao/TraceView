@@ -791,11 +791,17 @@ void AgentAppTools::registerDiagnosticsTools(MainWindow* window, ToolRegistry* r
             .string("deviceId", "Only this device's frames.")
             .toJson();
     exportTraffic.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
-        const QString path = args.value("path").toString();
+        QString path = args.value("path").toString();
         const QString only = args.value("deviceId").toString();
         if (path.isEmpty() || QFileInfo(path).isRelative()) {
             reply(AgentToolResult::error(QStringLiteral("path must be absolute.")));
             return;
+        }
+        // Only the two formats it writes: a file of any other kind could be
+        // one the system runs.
+        if (!path.endsWith(QLatin1String(".jsonl"), Qt::CaseInsensitive) &&
+            !path.endsWith(QLatin1String(".csv"), Qt::CaseInsensitive)) {
+            path += QLatin1String(".jsonl");
         }
         if (QFileInfo::exists(path) &&
             !confirm(window, QCoreApplication::translate("AgentAppTools", "Export Captured Frames"),
