@@ -10,6 +10,7 @@
 #include <QtTest>
 
 #include <functional>
+#include <memory>
 
 #include "fakerecovery.h"
 #include "ota/otadevicepanel.h"
@@ -120,6 +121,9 @@ private slots:
     void aTabUploadFollowsTheDeviceIntoItsRecovery();
     void aPanelInstallFollowsTheDeviceIntoItsRecovery();
     void aRestartWithoutAnAddressStillEnds();
+    void devicesMayChangeBehindAnUploadDialog();
+    void aRefusedUploadMayOutliveItsRow();
+    void theRecoveryMayLeaveBehindAnInstallDialog();
 };
 
 void TestOtaInstall::aWrongPasswordIsAskedAgainInAnyLanguage() {
@@ -249,6 +253,82 @@ void TestOtaInstall::aRestartWithoutAnAddressStillEnds() {
     QVERIFY(button(&tab, QStringLiteral("Cancel"))->isVisible());
     QTRY_COMPARE_WITH_TIMEOUT(driver.messages.size(), 2, kSettleMs);
     QVERIFY(!button(&tab, QStringLiteral("Cancel"))->isVisible());
+}
+
+void TestOtaInstall::devicesMayChangeBehindAnUploadDialog() {
+    DialogDriver driver;
+    QTemporaryFile file;
+    const QString path = writeImage(file, image());
+    OtaTab tab;
+    tab.setKeyProvider([](const QString&) { return testKey(); });
+    QSignalSpy restarts(&tab, &OtaTab::recoveryRequested);
+    Device device = connectedDevice(QStringLiteral("192.0.2.1"));
+
+    // Removed behind the password prompt, then behind the confirmation.
+    for (const QString& password : {QString(), QStringLiteral("secret")}) {
+        device.peerPassword = password;
+        tab.setDevices({device});
+        driver.whileOpen = [&tab] { tab.setDevices({}); };
+        tab.uploadFile(kId, path);
+        QVERIFY(!driver.whileOpen);
+    }
+    QCOMPARE(restarts.count(), 0);
+
+    // Replaced by a table where the row moved: the upload follows the device.
+    Device other = device;
+    other.id = QStringLiteral("dev-2");
+    tab.setDevices({device});
+    driver.whileOpen = [&] { tab.setDevices({other, device}); };
+    tab.uploadFile(kId, path);
+    QCOMPARE(restarts.count(), 1);
+    QCOMPARE(restarts.at(0).at(0).toString(), kId);
+}
+
+void TestOtaInstall::aRefusedUploadMayOutliveItsRow() {
+    // The image disappears during the restart: the recovery answers, the
+    // upload is refused at once, and the project closes behind that warning.
+    FakeRecovery recovery;
+    recovery.inRecovery = false;
+    DialogDriver driver;
+    auto file = std::make_unique<QTemporaryFile>();
+    const QString path = writeImage(*file, image());
+    Device device = connectedDevice(recovery.address());
+    device.peerPassword = QStringLiteral("secret");
+    OtaTab tab;
+    tab.setKeyProvider([](const QString&) { return testKey(); });
+    tab.setDevices({device});
+    tab.show();
+    tab.setActive(true);
+    tab.uploadFile(kId, path);
+    QCOMPARE(driver.messages.size(), 1);
+    file.reset();
+    driver.whileOpen = [&tab] { tab.setDevices({}); };
+    recovery.inRecovery = true;
+    QTRY_COMPARE_WITH_TIMEOUT(driver.messages.size(), 2, kSettleMs);
+    QTest::qWait(50);
+    QCOMPARE(recovery.count("/update"), 0);
+}
+
+void TestOtaInstall::theRecoveryMayLeaveBehindAnInstallDialog() {
+    // The recovery goes away while the "built for another chip" question is
+    // open, so the status the install started from is dropped behind it.
+    FakeRecovery recovery;
+    DialogDriver driver;
+    driver.enabled = false;
+    QTemporaryFile file;
+    QByteArray otherChip = image();
+    otherChip[12] = char(5);  // esp32c3; the recovery is an esp32s3
+    otherChip[13] = char(0);
+    OtaDevicePanel panel(connectedDevice(recovery.address()));
+    panel.setKeyProvider([](const QString&) { return testKey(); });
+    panel.show();
+    panel.setFile(writeImage(file, otherChip));
+    QTRY_VERIFY_WITH_TIMEOUT(button(&panel, QStringLiteral("Install")) != nullptr, kSettleMs);
+    recovery.inRecovery = false;
+    QTimer::singleShot(2500, &driver, [&driver] { driver.enabled = true; });
+    button(&panel, QStringLiteral("Install"))->click();
+    QCOMPARE(driver.messages.size(), 1);
+    QCOMPARE(driver.prompts, 1);  // the recovery it asked about wanted a signature
 }
 
 QTEST_MAIN(TestOtaInstall)

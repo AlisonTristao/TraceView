@@ -666,6 +666,9 @@ void OtaDevicePanel::install() {
     const bool inRecovery = m_recovery.has_value() && m_recovery->otaReady;
     if (!inRecovery && !m_device.connected) return;  // the button is disabled then
     m_installAddress = address();
+    // Read now: polling goes on behind the dialogs below and resets m_recovery
+    // when the recovery stops answering. A DEVELOPMENT recovery needs no key.
+    const bool needsKey = !inRecovery || m_recovery->authRequired;
 
     const QString deviceChip = m_recovery ? m_recovery->chip : reported("chip");
     if (!m_image.chip.isEmpty() && !deviceChip.isEmpty() && m_image.chip != deviceChip &&
@@ -678,7 +681,7 @@ void OtaDevicePanel::install() {
     }
 
     QByteArray keyE;
-    if (!inRecovery || m_recovery->authRequired) {  // a DEVELOPMENT recovery needs none
+    if (needsKey) {
         bool cancelled = false;
         keyE = keyFor(&cancelled);
         if (cancelled) return;

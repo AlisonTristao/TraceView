@@ -93,6 +93,8 @@ private:
 
     void onStatusChecked(const QString& deviceId, bool reachable, const RecoveryStatus& status,
                          const QString& errorMessage);
+    void showStatus(int row, bool reachable, const RecoveryStatus& status,
+                    const QString& errorMessage);
     void onUploadProgress(const QString& deviceId, qint64 sent, qint64 total);
     void onUploadFinished(const QString& deviceId, bool success, const QString& message,
                           OtaFailure failure);
