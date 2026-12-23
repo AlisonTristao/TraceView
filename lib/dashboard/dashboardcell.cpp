@@ -7,6 +7,7 @@
 #include <QHBoxLayout>
 #include <QHash>
 #include <functional>
+#include <memory>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
@@ -477,31 +478,38 @@ void DashboardCell::showSettingsMenu() {
         return;
     }
 
-    StickyMenu menu(this);
-    QHash<QString, QAction*> toggles;
-    QHash<QString, QComboBox*> combos;
-    QHash<QString, QVector<QAction*>> multiChoices;
+    // Not a stack menu run with exec(): this cell can be deleted while the
+    // menu is open (the AI assistant switching workspace), and the menu, its
+    // child, goes with it.
+    auto* menu = new StickyMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    struct Controls {
+        QHash<QString, QAction*> toggles;
+        QHash<QString, QComboBox*> combos;
+        QHash<QString, QVector<QAction*>> multiChoices;
+    };
+    const auto controls = std::make_shared<Controls>();
 
     // Re-reads every control from the widget after each change, since the
     // menu stays open across changes.
-    auto resync = [&]() {
+    const auto resync = [this, controls]() {
         for (const WidgetViewOption& option : m_content->viewOptions()) {
-            if (QAction* action = toggles.value(option.id)) {
+            if (QAction* action = controls->toggles.value(option.id)) {
                 const QSignalBlocker blocker(action);
                 action->setChecked(option.value.toBool());
             }
-            if (QComboBox* combo = combos.value(option.id)) {
+            if (QComboBox* combo = controls->combos.value(option.id)) {
                 const QSignalBlocker blocker(combo);
                 combo->setCurrentIndex(qMax(0, combo->findData(option.value.toString())));
             }
             const QStringList checked = option.value.toStringList();
-            for (QAction* action : multiChoices.value(option.id)) {
+            for (QAction* action : controls->multiChoices.value(option.id)) {
                 const QSignalBlocker blocker(action);
                 action->setChecked(checked.contains(action->data().toString()));
             }
         }
     };
-    auto apply = [this, &resync](const QString& id, const QVariant& value) {
+    const auto apply = [this, resync](const QString& id, const QVariant& value) {
         const QJsonObject view = m_content->viewConfigWith(id, value);
         m_content->setViewConfig(view);
         syncPrinted();
@@ -512,21 +520,21 @@ void DashboardCell::showSettingsMenu() {
     for (int i = 0; i < options.size(); ++i) {
         const WidgetViewOption& option = options[i];
         if (option.startsSection && i > 0) {
-            menu.addSeparator();
+            menu->addSeparator();
         }
         if (option.kind == WidgetViewOption::Kind::Toggle) {
-            QAction* action = menu.addAction(option.label);
+            QAction* action = menu->addAction(option.label);
             action->setCheckable(true);
             action->setChecked(option.value.toBool());
             const QString id = option.id;
             connect(action, &QAction::toggled, this, [apply, id](bool on) { apply(id, on); });
-            toggles.insert(option.id, action);
+            controls->toggles.insert(option.id, action);
             continue;
         }
         if (option.kind == WidgetViewOption::Kind::MultiChoice) {
             // A sticky submenu: several choices can be flipped in one visit.
-            auto* submenu = new StickyMenu(option.label, &menu);
-            menu.addMenu(submenu);
+            auto* submenu = new StickyMenu(option.label, menu);
+            menu->addMenu(submenu);
             const QString id = option.id;
             QVector<QAction*> actions;
             for (const auto& choice : option.choices) {
@@ -547,13 +555,13 @@ void DashboardCell::showSettingsMenu() {
                     apply(id, checked);
                 });
             }
-            multiChoices.insert(option.id, actions);
+            controls->multiChoices.insert(option.id, actions);
             continue;
         }
 
         // A select box via QWidgetAction rather than a submenu of checkable
         // actions -- the user asked for a dropdown specifically.
-        auto* row = new QWidget(&menu);
+        auto* row = new QWidget(menu);
         auto* rowLayout = new QHBoxLayout(row);
         rowLayout->setContentsMargins(12, 4, 12, 4);
         rowLayout->addWidget(new QLabel(option.label, row));
@@ -566,14 +574,14 @@ void DashboardCell::showSettingsMenu() {
         const QString id = option.id;
         connect(combo, &QComboBox::currentIndexChanged, this,
                 [apply, combo, id](int index) { apply(id, combo->itemData(index)); });
-        combos.insert(option.id, combo);
+        controls->combos.insert(option.id, combo);
 
-        auto* widgetAction = new QWidgetAction(&menu);
+        auto* widgetAction = new QWidgetAction(menu);
         widgetAction->setDefaultWidget(row);
-        menu.addAction(widgetAction);
+        menu->addAction(widgetAction);
     }
 
-    menu.exec(mapToGlobal(
+    menu->popup(mapToGlobal(
         headerButtonRect(DashboardWidget::HeaderControl::Settings).bottomLeft()));
 }
 

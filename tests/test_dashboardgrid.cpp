@@ -1,8 +1,12 @@
+#include <QAction>
+#include <QApplication>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPainter>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QStringList>
+#include <QTimer>
 #include <QtTest>
 
 #include "dashboard/dashboardcell.h"
@@ -108,6 +112,8 @@ private slots:
     void itemAddressedEditsAreUndoableAndLeaveSelectionAlone();
     void setItemGeometryRejectsOffCanvas();
     void widgetsOfUnknownTypesSurviveLoadAndSave();
+    void openGearMenuSurvivesItsWidgetGoingAway();
+    void gearMenuAppliesOptionsAndGoesAwayWhenClosed();
 };
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
@@ -1221,6 +1227,73 @@ void TestDashboardGrid::widgetsOfUnknownTypesSurviveLoadAndSave() {
     // They belong to the dashboard they came with.
     again.fromJson({});
     QVERIFY(ids(again.toJson()).isEmpty());
+}
+
+namespace {
+// Presses the header gear of the grid's only cell (Run mode).
+void pressGear(DashboardGrid& grid) {
+    auto* cell = grid.findChild<DashboardCell*>();
+    QVERIFY(cell);
+    const int header = ThemeManager::instance().currentDensity().headerHeight;
+    QTest::mouseClick(cell, Qt::LeftButton, {}, QPoint(cell->width() - 13, header / 2));
+}
+}  // namespace
+
+// The dashboard can be replaced while a gear menu is open (the AI assistant
+// switching workspace, for one): the menu goes with its cell.
+void TestDashboardGrid::openGearMenuSurvivesItsWidgetGoingAway() {
+    DashboardGrid grid;
+    grid.resize(1000, 700);
+    grid.addItem("dummy_line");
+    grid.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&grid));
+
+    bool wasOpen = false;
+    QTimer::singleShot(100, &grid, [&] {
+        wasOpen = QApplication::activePopupWidget() != nullptr;
+        grid.fromJson({});
+    });
+    pressGear(grid);
+    QTest::qWait(250);
+    QVERIFY(wasOpen);
+    QVERIFY(!QApplication::activePopupWidget());
+    QVERIFY(grid.items().isEmpty());
+}
+
+void TestDashboardGrid::gearMenuAppliesOptionsAndGoesAwayWhenClosed() {
+    DashboardGrid grid;
+    grid.resize(1000, 700);
+    grid.addItem("dummy_line");
+    const QString id = grid.items().first().id;
+    grid.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&grid));
+
+    QPointer<QWidget> menu;
+    bool checkedAfter = false;
+    bool stillOpen = false;
+    QTimer::singleShot(100, &grid, [&] {
+        menu = QApplication::activePopupWidget();
+        if (!menu) {
+            return;
+        }
+        for (QAction* action : menu->actions()) {
+            if (action->isCheckable()) {
+                const bool before = action->isChecked();
+                action->trigger();
+                checkedAfter = action->isChecked() != before;
+                break;
+            }
+        }
+        stillOpen = menu && menu->isVisible();
+        menu->close();
+    });
+    pressGear(grid);
+    QTest::qWait(250);
+    QVERIFY(checkedAfter);
+    QVERIFY(stillOpen);
+    QVERIFY(grid.findItem(id)->config.contains("view"));
+    QCOMPARE(grid.undoStack()->undoText(), QString("Set Widget Config"));
+    QVERIFY(!menu);
 }
 
 QTEST_MAIN(TestDashboardGrid)
