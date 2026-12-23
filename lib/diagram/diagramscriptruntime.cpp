@@ -20,19 +20,16 @@ DiagramScriptRuntime::~DiagramScriptRuntime() {
 }
 
 bool DiagramScriptRuntime::setScript(const QString& source) {
-    // Every live timer closes over a QJSValue that belongs to the engine
-    // being discarded below -- letting one fire afterward would call into a
-    // dead engine.
-    clearAllTimers();
-    delete m_engine;
-    m_engine = nullptr;
+    discardEngine();
+    m_script = source;
 
     if (source.trimmed().isEmpty()) {
         return true;
     }
 
     m_engine = new QJSEngine(this);
-    // `device` has a parent, so QJSEngine does not take ownership of it.
+    // Without a parent the engine would own `device`, i.e. delete this.
+    QJSEngine::setObjectOwnership(this, QJSEngine::CppOwnership);
     m_engine->globalObject().setProperty("device", m_engine->newQObject(this));
 
     const QJSValue result = m_engine->evaluate(source);
@@ -40,11 +37,27 @@ bool DiagramScriptRuntime::setScript(const QString& source) {
         const QString message = tr("Line %1: %2")
                                     .arg(result.property("lineNumber").toInt())
                                     .arg(result.toString());
+        // Functions are hoisted and timers may have started before the error.
+        discardEngine();
         appendToHistory(tr("Error: %1").arg(message));
         emit errorOccurred(message);
         return false;
     }
     return true;
+}
+
+void DiagramScriptRuntime::syncScript(const QString& source) {
+    if (source != m_script) {
+        setScript(source);
+    }
+}
+
+void DiagramScriptRuntime::discardEngine() {
+    // Timers first: each closes over a QJSValue of the engine, and one firing
+    // afterwards would call into a dead engine.
+    clearAllTimers();
+    delete m_engine;
+    m_engine = nullptr;
 }
 
 void DiagramScriptRuntime::handleTelemetry(quint16 topicId, quint16 fieldId, quint16 elementIndex,

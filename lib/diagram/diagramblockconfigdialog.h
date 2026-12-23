@@ -11,7 +11,9 @@ class DiagramScriptRuntime;
 
 // Edits a device's script (opened from the script icon on its card) and
 // shows its log: recentLog() first, then live. OK closes only once the
-// script parses; Cancel keeps the last working script running.
+// script evaluates. A script that failed has replaced the running one by
+// then, so after Cancel the caller puts the saved one back
+// (DiagramScriptRuntime::syncScript()).
 class DiagramBlockConfigDialog : public QDialog {
     Q_OBJECT
 

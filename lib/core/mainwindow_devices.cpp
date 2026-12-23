@@ -515,7 +515,18 @@ void MainWindow::onDeviceLiveStateChanged(const Device& device) {
     applyDeviceChange(device, /*userEdit=*/false);
 }
 
+void MainWindow::syncDeviceScript(const QString& deviceId) {
+    DiagramScriptRuntime* runtime = m_scriptRuntimes.value(deviceId);
+    const QVector<Device> devices = m_devicesGrid->devices();
+    const Device* device = findDevice(devices, deviceId);
+    if (runtime && device) {
+        runtime->syncScript(device->script);
+    }
+}
+
 void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
+    // Undo, redo and update_device change the script without the editor.
+    syncDeviceScript(edited.id);
     DeviceConnection* connection = m_deviceConnections.value(edited.id);
     if (!connection) {
         return;

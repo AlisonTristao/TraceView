@@ -34,8 +34,18 @@ public:
     // QJSEngine (and any state it held) and evaluates the new one fresh.
     // Returns false -- and emits errorOccurred() -- if `source` itself
     // fails to parse/evaluate; the runtime is left with an empty script in
-    // that case (no onTelemetry/onTerminal handlers), not the old one.
+    // that case (no handlers, no timers), not the old one.
     bool setScript(const QString& source);
+    // Makes `source` the running script; one that is already current keeps
+    // running with its state (and one that failed is not tried again).
+    void syncScript(const QString& source);
+    // What setScript() was last given, even if it failed.
+    const QString& script() const {
+        return m_script;
+    }
+    bool isRunning() const {
+        return m_engine != nullptr;
+    }
 
     // Calls the script's onTelemetry(sample) function, if it defined one --
     // a no-op otherwise. `sample` is handed over as a plain JS object with
@@ -102,11 +112,14 @@ private:
     void appendToHistory(const QString& line);
     int startTimer(const QJSValue& callback, int intervalMs, bool repeating);
     void stopTimer(int id);
-    // Stops and deletes every live timer -- called from setScript() before
+    // Stops and deletes every live timer -- called before
     // the QJSEngine they close over is discarded, and from the destructor.
     void clearAllTimers();
+    // Leaves nothing of the current script alive.
+    void discardEngine();
 
-    QJSEngine* m_engine = nullptr;  // created by setScript() for a non-empty script only
+    QJSEngine* m_engine = nullptr;  // only while a script is running
+    QString m_script;
     QStringList m_logHistory;
     QHash<int, QTimer*> m_timers;
     int m_nextTimerId = 1;

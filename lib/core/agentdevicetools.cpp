@@ -678,11 +678,14 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
             reply(AgentToolResult::error(QStringLiteral("The user declined.")));
             return;
         }
+        const QStringList before = runtime->recentLog();
+        if (runtime->script() == script) {
+            runtime->setScript(script);  // asked to start it: from the beginning
+        }
         Device updated = *device;
         updated.script = script;
-        window->m_devicesGrid->updateDevice(updated);
-        const QStringList before = runtime->recentLog();
-        const bool ok = runtime->setScript(script);
+        window->m_devicesGrid->updateDevice(updated);  // starts a new one
+        const bool ok = runtime->isRunning() || script.trimmed().isEmpty();
         const QStringList after = runtime->recentLog();
         reply(AgentToolResult::json(QJsonObject{
             {"evaluated", ok},
