@@ -50,7 +50,8 @@ public:
     // A name has to work as a file name on every platform TraceView ships on.
     static bool isValidName(const QString& name, QString* error = nullptr);
 
-    // Reads the file cheaply (no ProjectStore); an unreadable one gives just
+    // Reads the file cheaply (no ProjectStore), and only again once its time
+    // or size changed; an unreadable one gives just
     // the name and path. The ...ForPath forms take any project file path,
     // the built-in example included.
     static GalleryEntryInfo info(const QString& name);

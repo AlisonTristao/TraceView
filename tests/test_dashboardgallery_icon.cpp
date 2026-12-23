@@ -1,3 +1,4 @@
+#include <QDateTime>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -56,6 +57,7 @@ private slots:
     void infoOfUnreadableFileHasOnlyTheName();
     void setIconRoundTripsAndClears();
     void setIconRefusesBuiltInExample();
+    void infoReadsAFileAgainOnlyWhenItChanged();
 };
 
 void TestDashboardGalleryIcon::infoCountsAndFallsBackToWorkspaceIcon() {
@@ -120,6 +122,31 @@ void TestDashboardGalleryIcon::setIconRefusesBuiltInExample() {
     QVERIFY(!DashboardGallery::setIconForPath(DashboardGallery::kBuiltInExamplePath,
                                               "lucide:star", &error));
     QVERIFY(!error.isEmpty());
+}
+
+void TestDashboardGalleryIcon::infoReadsAFileAgainOnlyWhenItChanged() {
+    QTemporaryDir dir;
+    const auto withIcon = [](const char* icon) {
+        return QJsonObject{{"gallery", QJsonObject{{"icon", icon}}}};
+    };
+    const QDateTime time = QDateTime::currentDateTime().addSecs(-60);
+    const auto setTime = [&](const QString& path, const QDateTime& when) {
+        QFile file(path);
+        return file.open(QIODevice::ReadWrite) &&
+               file.setFileTime(when, QFileDevice::FileModificationTime);
+    };
+    const QString path = writeProject(dir, "demo.tvproj", withIcon("lucide:star"));
+    QVERIFY(setTime(path, time));
+    QCOMPARE(DashboardGallery::infoForPath(path).icon, QStringLiteral("lucide:star"));
+    // Same size and time: taken as the same file, without opening it.
+    writeProject(dir, "demo.tvproj", withIcon("lucide:moon"));
+    QVERIFY(setTime(path, time));
+    QCOMPARE(DashboardGallery::infoForPath(path).icon, QStringLiteral("lucide:star"));
+    // A later time: read again.
+    QVERIFY(setTime(path, time.addSecs(5)));
+    QCOMPARE(DashboardGallery::infoForPath(path).icon, QStringLiteral("lucide:moon"));
+    QVERIFY(QFile::remove(path));
+    QVERIFY(DashboardGallery::infoForPath(path).icon.isEmpty());
 }
 
 }  // namespace
