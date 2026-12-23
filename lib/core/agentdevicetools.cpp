@@ -629,8 +629,9 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
         "errors). The script may define onTelemetry(sample) {topicId, fieldId, elementIndex, "
         "value, timestampUs}, onTerminal(text), onConnectionChange(connected), "
         "onStatus(text, severity), onDeviceInfo(info); it can call device.sendCommand(text), "
-        "device.sendTerminal(text), device.log(text), setInterval/setTimeout and their clear "
-        "functions.";
+        "device.sendTerminal(text), device.log(text), device.setInterval/setTimeout and their "
+        "clear functions (10 ms at the shortest, 64 at once). It runs on the app's GUI thread: "
+        "a call that takes over 2 s stops the script.";
     getScript.inputSchema =
         AgentSchema().string("deviceId", "Device id (get_app_state).", true).toJson();
     getScript.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {

@@ -583,6 +583,8 @@ add_library(traceview_diagram STATIC
     diagram/diagramscriptruntime.h
     diagram/diagramblockconfigdialog.cpp
     diagram/diagramblockconfigdialog.h
+    diagram/scriptwatchdog.cpp
+    diagram/scriptwatchdog.h
 )
 
 target_include_directories(traceview_diagram PUBLIC

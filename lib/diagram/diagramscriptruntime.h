@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include <memory>
 
 #include "backend/statusseverity.h"
 #include "telemetry/deviceinforecord.h"
@@ -15,6 +16,8 @@ class QTimer;
 
 namespace traceview {
 
+class ScriptWatchdog;
+
 // One device's JavaScript engine. The script defines onTelemetry(sample),
 // onTerminal(text), onConnectionChange(connected), onStatus(text, severity)
 // and onDeviceInfo(info); it calls back through the `device` object
@@ -22,11 +25,25 @@ namespace traceview {
 //
 // One per Device, created with its DeviceConnection by MainWindow, which
 // feeds the handle*() calls whether or not the editor
-// (DiagramBlockConfigDialog) is open.
+// (DiagramBlockConfigDialog) is open. Scripts run on the GUI thread, so a
+// call that runs too long is interrupted and the script stopped
+// (ScriptWatchdog).
 class DiagramScriptRuntime : public QObject {
     Q_OBJECT
 
 public:
+    enum class State {
+        Empty,    // no script
+        Running,
+        Failed,   // did not evaluate
+        Stopped,  // interrupted: a call ran too long
+    };
+
+    // A shorter timer interval is raised to this; timers past the maximum are
+    // refused.
+    static constexpr int kMinTimerIntervalMs = 10;
+    static constexpr int kMaxTimers = 64;
+
     explicit DiagramScriptRuntime(QObject* parent = nullptr);
     ~DiagramScriptRuntime() override;
 
@@ -43,8 +60,11 @@ public:
     const QString& script() const {
         return m_script;
     }
+    State state() const {
+        return m_state;
+    }
     bool isRunning() const {
-        return m_engine != nullptr;
+        return m_state == State::Running;
     }
 
     // Calls the script's onTelemetry(sample) function, if it defined one --
@@ -77,7 +97,7 @@ public:
     Q_INVOKABLE void sendCommand(const QString& text);
     // device.sendTerminal(text) -- relayed outward as sendTerminalRequested().
     Q_INVOKABLE void sendTerminal(const QString& text);
-    // Returns 0 if `fn` is not callable or `ms` < 0. Every timer stops when
+    // Returns 0 if `fn` is not callable, `ms` < 0 or kMaxTimers are live. Every timer stops when
     // the script is replaced or the runtime destroyed.
     Q_INVOKABLE int setInterval(const QJSValue& callback, int intervalMs);
     // device.clearInterval(id) -- no-op for an unknown or already-fired id.
@@ -90,6 +110,7 @@ public:
     Q_INVOKABLE void clearTimeout(int id);
 
 signals:
+    void stateChanged();
     // A device.log() call, or the result of console.log() (QJSEngine wires
     // that to qDebug() by default; this app has no interest in the app log
     // for script output, so log() is the one console-like surface offered).
@@ -117,9 +138,19 @@ private:
     void clearAllTimers();
     // Leaves nothing of the current script alive.
     void discardEngine();
+    void setState(State state);
+    void reportError(const QString& message);
+    // Bracket every call into the engine. endCall() is false when the call
+    // was interrupted; the script is stopped by then.
+    void beginCall();
+    bool endCall();
 
     QJSEngine* m_engine = nullptr;  // only while a script is running
     QString m_script;
+    State m_state = State::Empty;
+    std::shared_ptr<ScriptWatchdog> m_watchdog;  // from the first script on
+    int m_callDepth = 0;  // a script's command can call back into it
+    bool m_timerLimitReported = false;
     QStringList m_logHistory;
     QHash<int, QTimer*> m_timers;
     int m_nextTimerId = 1;

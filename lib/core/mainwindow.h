@@ -465,6 +465,7 @@ private:
     // Makes the device's engine run the script the project has for it; an
     // unchanged script is left alone.
     void syncDeviceScript(const QString& deviceId);
+    void onDeviceScriptStateChanged(const QString& deviceId);
     // Mirrors a DeviceConnection's real state back into DevicesGrid's own
     // Device::connected (DeviceCard's status dot reads that field).
     void onDeviceConnectionStateChanged(const QString& deviceId, bool connected);

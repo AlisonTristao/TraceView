@@ -433,8 +433,10 @@ void MainWindow::onDeviceAdded(const Device& device) {
     // covering both a freshly added device (empty) and one loaded from a
     // project (whatever was saved).
     auto* runtime = new DiagramScriptRuntime(this);
-    runtime->setScript(device.script);
     m_scriptRuntimes.insert(device.id, runtime);
+    connect(runtime, &DiagramScriptRuntime::stateChanged, this,
+            [this, id = device.id] { onDeviceScriptStateChanged(id); });
+    runtime->setScript(device.script);
     connect(runtime, &DiagramScriptRuntime::sendCommandRequested, this,
             [this, id = device.id](const QString& text) {
                 if (DeviceConnection* target = m_deviceConnections.value(id)) {
@@ -521,6 +523,17 @@ void MainWindow::syncDeviceScript(const QString& deviceId) {
     const Device* device = findDevice(devices, deviceId);
     if (runtime && device) {
         runtime->syncScript(device->script);
+    }
+}
+
+void MainWindow::onDeviceScriptStateChanged(const QString& deviceId) {
+    const DiagramScriptRuntime* runtime = m_scriptRuntimes.value(deviceId);
+    const QVector<Device> devices = m_devicesGrid->devices();
+    const Device* device = findDevice(devices, deviceId);
+    if (runtime && device && runtime->state() == DiagramScriptRuntime::State::Stopped) {
+        postStatus(tr("The script of \"%1\" was stopped: it froze the app for too long.")
+                       .arg(device->name),
+                   8000, StatusSeverity::Warning);
     }
 }
 
