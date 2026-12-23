@@ -2,6 +2,7 @@
 
 #include <QVector>
 #include <QtGlobal>
+#include <QtNumeric>
 
 namespace traceview {
 
@@ -33,20 +34,33 @@ public:
         return m_samples;
     }
 
-    // The values, from a cache rebuilt only after a change: charts call this
-    // per series every frame. A copy is a refcount bump; do not keep it past
-    // the frame (a later append() would detach it).
+    // The values: charts call this per series every frame, so once read they
+    // are kept in step by append() instead of copied again. A copy is a
+    // refcount bump; do not keep it past the frame (a later append() would
+    // detach it).
     const QVector<double>& values() const;
+
+    // Smallest and largest finite value, NaN when there is none. Kept in step
+    // by append() too; the window is scanned again only after one of the
+    // extremes leaves it.
+    struct Span {
+        double lo = qQNaN();
+        double hi = qQNaN();
+    };
+    Span finiteSpan() const;
 
 private:
     void trim();
 
     int m_capacity = 0;
     QVector<Sample> m_samples;
-    // Mutable: rebuilding the cache is a representation change values()
-    // may need to make, and it does not change what this buffer holds.
+    // Mutable: rebuilding a cache is a representation change a read may need
+    // to make, and it does not change what this buffer holds. A buffer nobody
+    // reads (retained history) stays dirty and pays nothing per sample.
     mutable QVector<double> m_valuesCache;
     mutable bool m_valuesDirty = true;
+    mutable Span m_span;
+    mutable bool m_spanDirty = true;
 };
 
 }  // namespace traceview

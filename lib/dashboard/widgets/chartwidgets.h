@@ -70,10 +70,11 @@ public:
     }
     void setEditModeHint(bool editMode) override;
 
-    // Repaint cap (AppSettings, ~30 Hz by default; 0 = none). Only
-    // DebugChartsWindow's stress mode calls this.
+    // Repaints this widget on its own timer (0 = every event-loop pass)
+    // instead of the shared RepaintClock. Only DebugChartsWindow's stress
+    // mode calls this.
     void setRepaintIntervalMs(int ms) {
-        m_repaintIntervalMs = ms;
+        m_ownRepaintIntervalMs = ms;
     }
 
 protected:
@@ -96,7 +97,7 @@ protected:
     // Parses config["view"] -- call from setConfig().
     void applyViewFromConfig(const QJsonObject& config);
 
-    // Coalesces repaints to at most one per repaint interval.
+    // One repaint on the next RepaintClock tick, however often it is called.
     void scheduleRepaint();
 
     // What to draw for `targets` this frame: each value eased toward its
@@ -127,7 +128,7 @@ private:
     QVector<double> m_eased;
     QElapsedTimer m_easeClock;
     bool m_repaintPending = false;
-    int m_repaintIntervalMs = 33;  // initialized from AppSettings in the constructor
+    int m_ownRepaintIntervalMs = -1;  // -1: the RepaintClock, see setRepaintIntervalMs()
 };
 
 // Series plotted against a value axis: the line and bar charts. Owns the
@@ -179,7 +180,7 @@ protected:
         QVector<ChartAxisRequest> requests;
         QVector<int> axisOfSeries;
     };
-    SeriesAxes seriesAxes(const QVector<QVector<double>>& values) const;
+    SeriesAxes seriesAxes() const;
 
     // The series legend, wherever the view puts it: rows above and below
     // the plot (Outside), a box in one of the plot's corners, or nowhere.

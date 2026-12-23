@@ -1,6 +1,25 @@
 #include "telemetry/telemetryseriesbuffer.h"
 
+#include <cmath>
+
 namespace traceview {
+
+namespace {
+
+void extend(TelemetrySeriesBuffer::Span& span, double value) {
+    if (!std::isfinite(value)) {
+        return;
+    }
+    // Negated, so the first value replaces the initial NaN.
+    if (!(value >= span.lo)) {
+        span.lo = value;
+    }
+    if (!(value <= span.hi)) {
+        span.hi = value;
+    }
+}
+
+}  // namespace
 
 void TelemetrySeriesBuffer::setCapacity(int capacity) {
     m_capacity = qMax(0, capacity);
@@ -9,13 +28,19 @@ void TelemetrySeriesBuffer::setCapacity(int capacity) {
 
 void TelemetrySeriesBuffer::append(quint64 timestampUs, double value) {
     m_samples.append({timestampUs, value});
+    if (!m_valuesDirty) {
+        m_valuesCache.append(value);
+    }
+    if (!m_spanDirty) {
+        extend(m_span, value);
+    }
     trim();
-    m_valuesDirty = true;
 }
 
 void TelemetrySeriesBuffer::clear() {
     m_samples.clear();
     m_valuesDirty = true;
+    m_spanDirty = true;
 }
 
 const QVector<double>& TelemetrySeriesBuffer::values() const {
@@ -30,6 +55,17 @@ const QVector<double>& TelemetrySeriesBuffer::values() const {
     return m_valuesCache;
 }
 
+TelemetrySeriesBuffer::Span TelemetrySeriesBuffer::finiteSpan() const {
+    if (m_spanDirty) {
+        m_span = Span{};
+        for (const Sample& sample : m_samples) {
+            extend(m_span, sample.value);
+        }
+        m_spanDirty = false;
+    }
+    return m_span;
+}
+
 void TelemetrySeriesBuffer::trim() {
     if (m_capacity <= 0) {
         return;
@@ -38,10 +74,15 @@ void TelemetrySeriesBuffer::trim() {
     if (excess <= 0) {
         return;
     }
-    // One removal: setCapacity() may shrink by thousands. Invalidates the
-    // cache too.
+    for (int i = 0; i < excess && !m_spanDirty; ++i) {
+        const double value = m_samples.at(i).value;
+        m_spanDirty = value == m_span.lo || value == m_span.hi;
+    }
+    // One removal: setCapacity() may shrink by thousands.
     m_samples.remove(0, excess);
-    m_valuesDirty = true;
+    if (!m_valuesDirty) {
+        m_valuesCache.remove(0, excess);
+    }
 }
 
 }  // namespace traceview

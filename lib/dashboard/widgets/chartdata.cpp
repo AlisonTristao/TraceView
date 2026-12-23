@@ -151,15 +151,16 @@ QVector<int> denseColumnSamples(const QVector<double>& values, qreal right, qrea
     kept.reserve((int(step * last) + 2) * 4);
     auto columnOf = [&](int i) { return qFloor(right - step * (last - i)); };
     int i = 0;
+    int nextColumn = columnOf(0);
     while (i <= last) {
-        const int column = columnOf(i);
+        const int column = nextColumn;
         const int first = i;
         // The first finite sample seeds both extremes: NaN never compares, so
         // starting from one would hide the whole column. A gap is still kept
         // when it is the column's first or last sample.
         int low = -1;
         int high = -1;
-        while (i <= last && columnOf(i) == column) {
+        while (i <= last && nextColumn == column) {
             if (std::isfinite(values[i])) {
                 if (low < 0 || values[i] < values[low]) {
                     low = i;
@@ -169,6 +170,7 @@ QVector<int> denseColumnSamples(const QVector<double>& values, qreal right, qrea
                 }
             }
             ++i;
+            nextColumn = columnOf(i);
         }
         const int end = i - 1;
         if (low < 0) {

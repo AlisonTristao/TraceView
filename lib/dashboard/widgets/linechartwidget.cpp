@@ -701,7 +701,7 @@ void DummyLineChartWidget::paintEvent(QPaintEvent*) {
     const QRect area = paintChartCard(painter, style, colors, palette);
 
     const QVector<QVector<double>> values = seriesValues();
-    const SeriesAxes axes = seriesAxes(values);
+    const SeriesAxes axes = seriesAxes();
     CartesianChrome chrome = cartesianChrome(m_view, m_config, kLineYGridDivisions);
     chrome.infoRows = infoRowCount();
     const bool xLabeled = chrome.xTickLabels;

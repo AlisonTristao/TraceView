@@ -355,7 +355,7 @@ ChartColors chartColors(const ChartStyle& style, const ThemePalette& palette) {
     return colors;
 }
 
-AxisRange seriesDataRange(const QVector<QVector<double>>& buffers,
+AxisRange seriesDataRange(const QVector<const TelemetrySeriesBuffer*>& buffers,
                           const QVector<double>& declaredMins,
                           const QVector<double>& declaredMaxs) {
     AxisRange range;
@@ -376,19 +376,14 @@ AxisRange seriesDataRange(const QVector<QVector<double>>& buffers,
     }
 
     bool any = false;
-    for (const QVector<double>& buffer : buffers) {
-        for (double value : buffer) {
-            if (!std::isfinite(value)) {
-                continue;
-            }
-            if (!any) {
-                range.lo = range.hi = value;
-                any = true;
-            } else {
-                range.lo = qMin(range.lo, value);
-                range.hi = qMax(range.hi, value);
-            }
+    for (const TelemetrySeriesBuffer* buffer : buffers) {
+        const TelemetrySeriesBuffer::Span span = buffer->finiteSpan();
+        if (qIsNaN(span.lo)) {
+            continue;
         }
+        range.lo = any ? qMin(range.lo, span.lo) : span.lo;
+        range.hi = any ? qMax(range.hi, span.hi) : span.hi;
+        any = true;
     }
     if (!any) {
         return AxisRange{};

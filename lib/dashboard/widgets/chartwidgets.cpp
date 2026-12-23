@@ -10,6 +10,7 @@
 #include <QTimer>
 #include <cmath>
 
+#include "dashboard/repaintclock.h"
 #include "dashboard/widgets/controlpainting.h"
 #include "preferences/appsettings.h"
 #include "traceview/fontmanager.h"
@@ -38,9 +39,6 @@ QString formatLatestValue(const QVector<double>& buffer, int decimals) {
 // --- StyledChartWidget ---------------------------------------------------
 
 StyledChartWidget::StyledChartWidget(QWidget* parent) : DashboardWidget(parent) {
-    m_repaintIntervalMs = AppSettings::instance().repaintIntervalMs();
-    connect(&AppSettings::instance(), &AppSettings::dashboardPreferencesChanged, this,
-            [this] { m_repaintIntervalMs = AppSettings::instance().repaintIntervalMs(); });
     connect(&AppSettings::instance(), &AppSettings::chartStyleChanged, this, [this] {
         if (m_view.followAppStyle) {
             update();
@@ -201,10 +199,15 @@ void StyledChartWidget::scheduleRepaint() {
         return;
     }
     m_repaintPending = true;
-    QTimer::singleShot(m_repaintIntervalMs, this, [this]() {
+    const auto repaint = [this] {
         m_repaintPending = false;
         update();
-    });
+    };
+    if (m_ownRepaintIntervalMs >= 0) {
+        QTimer::singleShot(m_ownRepaintIntervalMs, this, repaint);
+    } else {
+        RepaintClock::instance().request(this, repaint);
+    }
 }
 
 // --- ChartWidgetBase -----------------------------------------------------
@@ -335,8 +338,7 @@ QVector<QVector<double>> ChartWidgetBase::seriesValues() const {
     return values;
 }
 
-ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes(
-    const QVector<QVector<double>>& values) const {
+ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes() const {
     SeriesAxes axes;
     axes.axisOfSeries.fill(0, m_config.series.size());
 
@@ -345,13 +347,17 @@ ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes(
         if (m_config.yAxisMode == ChartYAxisMode::Fixed) {
             request.range = {m_config.yMin, m_config.yMax, AxisRange::Source::Fixed};
         } else {
+            QVector<const TelemetrySeriesBuffer*> buffers;
             QVector<double> declaredMins;
             QVector<double> declaredMaxs;
+            for (const TelemetrySeriesBuffer& buffer : m_seriesBuffers) {
+                buffers.append(&buffer);
+            }
             for (const ChartSeriesConfig& series : m_config.series) {
                 declaredMins.append(series.declaredMin);
                 declaredMaxs.append(series.declaredMax);
             }
-            request.range = seriesDataRange(values, declaredMins, declaredMaxs);
+            request.range = seriesDataRange(buffers, declaredMins, declaredMaxs);
         }
         request.title = m_config.yUnit;
         request.configDecimals = m_config.decimals;
@@ -366,17 +372,17 @@ ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes(
     const QVector<ChartAxisGroup> groups = chartAxisGroups(m_config);
     for (int g = 0; g < groups.size(); ++g) {
         const ChartAxisGroup& group = groups[g];
-        QVector<QVector<double>> memberValues;
+        QVector<const TelemetrySeriesBuffer*> memberBuffers;
         QVector<double> declaredMins;
         QVector<double> declaredMaxs;
         for (int idx : group.seriesIndices) {
-            memberValues.append(idx < values.size() ? values[idx] : QVector<double>());
+            memberBuffers.append(&m_seriesBuffers[idx]);
             declaredMins.append(m_config.series[idx].declaredMin);
             declaredMaxs.append(m_config.series[idx].declaredMax);
             axes.axisOfSeries[idx] = g;
         }
         ChartAxisRequest request;
-        request.range = seriesDataRange(memberValues, declaredMins, declaredMaxs);
+        request.range = seriesDataRange(memberBuffers, declaredMins, declaredMaxs);
         request.title = group.unit;
         request.configDecimals = m_config.decimals;
         if (groups.size() > 1 && !group.seriesIndices.isEmpty()) {
