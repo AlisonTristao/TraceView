@@ -103,7 +103,7 @@ Permitir que ele conecte dispositivos e envie comandos a eles até que o acesso 
         <translation>Um assistente de IA quer sobrescrever &quot;%1&quot; com um dashboard da galeria.</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+65"/>
         <source>Save Project</source>
         <translation>Salvar Projeto</translation>
     </message>
@@ -124,12 +124,12 @@ Permitir que ele conecte dispositivos e envie comandos a eles até que o acesso 
         <translation>configurar como um dispositivo é acessado</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+81"/>
         <source>connect a device</source>
         <translation>conectar um dispositivo</translation>
     </message>
     <message>
-        <location line="+151"/>
+        <location line="+158"/>
         <location line="+41"/>
         <location line="+356"/>
         <location line="+64"/>
@@ -137,9 +137,9 @@ Permitir que ele conecte dispositivos e envie comandos a eles até que o acesso 
         <translation>enviar comandos a um dispositivo</translation>
     </message>
     <message>
-        <location line="-729"/>
+        <location line="-737"/>
         <location line="+57"/>
-        <location line="+430"/>
+        <location line="+438"/>
         <source>run a script that controls a device</source>
         <translation>executar um script que controla um dispositivo</translation>
     </message>
@@ -3123,12 +3123,12 @@ Permitidos: %1</translation>
 <context>
     <name>traceview::DeviceCard</name>
     <message>
-        <location filename="../lib/devices/devicecard.cpp" line="+295"/>
+        <location filename="../lib/devices/devicecard.cpp" line="+330"/>
         <source>%1 dBm</source>
         <translation>%1 dBm</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>ID %1</source>
         <translation>ID %1</translation>
     </message>
@@ -3188,17 +3188,17 @@ Permitidos: %1</translation>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../lib/devices/devicecard.cpp"/>
+        <location line="-240"/>
         <source>Disconnect</source>
         <translation>Desconectar</translation>
     </message>
     <message>
-        <location filename="../lib/devices/devicecard.cpp"/>
+        <location line="+1"/>
         <source>Stop</source>
         <translation>Parar</translation>
     </message>
     <message>
-        <location filename="../lib/devices/devicecard.cpp"/>
+        <location line="+1"/>
         <source>Connect</source>
         <translation>Conectar</translation>
     </message>
@@ -4437,7 +4437,7 @@ Permitidos: %1</translation>
         <translation>Visualizar como usuário</translation>
     </message>
     <message numerus="yes">
-        <location filename="../lib/core/mainwindow.cpp" line="+249"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+250"/>
         <source>This device carries %n other device(s) (%1). Remove or repoint them first.</source>
         <translation>
             <numerusform>Este dispositivo carrega %n outro dispositivo (%1). Remova-o ou reaponte-o primeiro.</numerusform>
@@ -4450,7 +4450,7 @@ Permitidos: %1</translation>
         <translation>, </translation>
     </message>
     <message>
-        <location line="+344"/>
+        <location line="+350"/>
         <source>Script bridge is off.</source>
         <translation>A ponte de scripts está desligada.</translation>
     </message>
@@ -5193,7 +5193,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
         <translation>Nome:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-882"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
@@ -5248,7 +5248,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
         <translation>Espaço de trabalho &quot;%1&quot; excluído.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+870"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>Adicionar widget</translation>
@@ -5350,7 +5350,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
         <translation>Mostrar os painéis Camadas/Propriedades</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+80"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+79"/>
         <source>New Device</source>
         <translation>Novo Dispositivo</translation>
     </message>
@@ -5365,7 +5365,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
         <translation>%1: o robô parou de responder (link do hub ainda ativo)</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+57"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+61"/>
         <source>No devices configured</source>
         <translation>Nenhum dispositivo configurado</translation>
     </message>

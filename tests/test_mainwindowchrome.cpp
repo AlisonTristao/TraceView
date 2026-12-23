@@ -11,6 +11,7 @@
 #include <QtTest>
 
 #include "core/mainwindow.h"
+#include "core/startuploadingoverlay.h"
 #include "core/appnavbar.h"
 #include "core/workspacestrip.h"
 #include "project/workspacemanager.h"
@@ -40,6 +41,8 @@ void TestMainWindowChrome::userPreviewKeepsManualSizes() {
 
     MainWindow window;
     window.show();
+    // Startup ends by opening Home; on a busy machine that landed mid-test.
+    QTRY_VERIFY_WITH_TIMEOUT(window.findChild<StartupLoadingOverlay*>() == nullptr, 10000);
     auto* tabs = window.findChild<QTabBar*>();
     auto* selector = window.findChild<QToolButton*>("screenSizeButton");
     auto* grid = window.findChild<DashboardGrid*>();
