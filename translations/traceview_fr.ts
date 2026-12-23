@@ -1079,7 +1079,7 @@ L’autoriser à connecter des appareils et à leur envoyer des commandes jusqu�
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;, exécuté en direct sur le trafic réel de cet appareil.&lt;br&gt;&lt;br&gt;&lt;b&gt;À définir pour réagir au trafic :&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- appelée pour une valeur de télémétrie déjà abonnée ailleurs (p. ex. un graphique du Dashboard). &lt;code&gt;sample&lt;/code&gt; contient &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- appelée pour chaque morceau de texte renvoyé par le canal console/série de cet appareil.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- appelée quand cet appareil se connecte ou se déconnecte.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- appelée pour une mise à jour d&apos;état ponctuelle (session établie/échouée, abonnement rejeté, résultat de sendCommand(), ...) -- le même texte que la barre d&apos;état. &lt;code&gt;severity&lt;/code&gt; vaut &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt; ou &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- appelée quand cet appareil envoie son bloc d&apos;informations (version du firmware, puce, partition, ...). &lt;code&gt;info&lt;/code&gt; est un tableau de &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;À appeler à tout moment :&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- écrit dans le panneau de sortie.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- envoie une commande à cet appareil.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- envoie du texte sur son canal console.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- exécute &lt;code&gt;fn&lt;/code&gt; toutes les &lt;code&gt;ms&lt;/code&gt; millisecondes jusqu&apos;à annulation.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- exécute &lt;code&gt;fn&lt;/code&gt; une fois, dans &lt;code&gt;ms&lt;/code&gt; millisecondes.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+52"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+53"/>
         <source>No published releases found.</source>
         <translation>Aucune version publiée trouvée.</translation>
     </message>
@@ -1089,19 +1089,19 @@ L’autoriser à connecter des appareils et à leur envoyer des commandes jusqu�
         <translation>Impossible d&apos;analyser la version de la dernière publication.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+24"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+26"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Les mises à jour sont gérées par Flatpak. Utilisez &apos;flatpak update&apos;.</translation>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+62"/>
-        <location line="+104"/>
+        <location line="+90"/>
+        <location line="+115"/>
         <source>Downloaded installer not found: %1</source>
         <translation>Programme d&apos;installation téléchargé introuvable : %1</translation>
     </message>
     <message>
-        <location line="-161"/>
+        <location line="-200"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>Impossible de lancer le programme d&apos;installation de paquets Android.</translation>
@@ -1112,12 +1112,17 @@ L’autoriser à connecter des appareils et à leur envoyer des commandes jusqu�
         <translation>Impossible de partager l&apos;APK téléchargé avec le programme d&apos;installation.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+81"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>Impossible d&apos;écrire le script de mise à jour.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+17"/>
+        <source>Couldn&apos;t start the update script.</source>
+        <translation>Impossible de démarrer le script de mise à jour.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>L&apos;installation automatique nécessite d&apos;exécuter une AppImage. Téléchargez l&apos;AppImage depuis la page de la version.</translation>
     </message>
@@ -1137,7 +1142,7 @@ L’autoriser à connecter des appareils et à leur envoyer des commandes jusqu�
         <translation>Le fichier téléchargé n&apos;est pas une AppImage prise en charge.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>La mise à jour a été installée, mais le redémarrage a échoué. Fermez TraceView et rouvrez l&apos;AppImage.</translation>
     </message>
@@ -2506,7 +2511,7 @@ Autorisés : %1</translation>
         <translation>Cela s&apos;est produit juste après la mise à jour depuis la v%1.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>What were you doing?</source>
         <translation>Que faisiez-vous ?</translation>
     </message>
@@ -2526,7 +2531,12 @@ Autorisés : %1</translation>
         <translation>Trace de la pile</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Update log (last %1 lines)</source>
+        <translation>Journal de mise à jour (%1 dernières lignes)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Log (last %1 lines)</source>
         <translation>Journal (%1 dernières lignes)</translation>
     </message>
@@ -2568,13 +2578,19 @@ Autorisés : %1</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Open issue</source>
-        <translation>Ouvrir le ticket</translation>
+        <location line="+6"/>
+        <source>Open on GitHub</source>
+        <translation>Ouvrir sur GitHub</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copies the report and opens the issue page — paste it there.</source>
-        <translation>Copie le rapport et ouvre la page du ticket — collez-le là.</translation>
+        <source>The browser could not be opened. Use Save… instead.</source>
+        <translation>Impossible d&apos;ouvrir le navigateur. Utilisez Enregistrer…</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Opens GitHub with this report already filled in; the text goes to GitHub at that moment. It becomes public when you submit it there.</source>
+        <translation>Ouvre GitHub avec ce rapport déjà rempli ; le texte est transmis à GitHub à ce moment-là. Il devient public lorsque vous l&apos;envoyez.</translation>
     </message>
 </context>
 <context>
@@ -4306,12 +4322,12 @@ Autorisés : %1</translation>
     <message>
         <location line="+12"/>
         <source>Script bridge could not start on port %1: %2</source>
-        <translation>Le pont de scripts n'a pas pu démarrer sur le port %1 : %2</translation>
+        <translation>Le pont de scripts n&apos;a pas pu démarrer sur le port %1 : %2</translation>
     </message>
     <message>
         <location line="+4"/>
         <source>Script bridge listening on 127.0.0.1:%1.</source>
-        <translation>Pont de scripts à l'écoute sur 127.0.0.1:%1.</translation>
+        <translation>Pont de scripts à l&apos;écoute sur 127.0.0.1:%1.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -4495,7 +4511,7 @@ Pertes : %2</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+224"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+269"/>
         <source>Later</source>
         <translation>Plus tard</translation>
     </message>
@@ -4942,7 +4958,7 @@ Pertes : %2</translation>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-134"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-176"/>
         <source>Update available: v%1</source>
         <translation>Mise à jour disponible : v%1</translation>
     </message>
@@ -4965,13 +4981,12 @@ Pertes : %2</translation>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+40"/>
-        <location line="+37"/>
+        <location line="+27"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-43"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>L&apos;installation automatique nécessite d&apos;exécuter une AppImage. Téléchargez l&apos;AppImage depuis la page de la version.</translation>
     </message>
@@ -4992,12 +5007,17 @@ Pertes : %2</translation>
         <translation>Téléchargement de TraceView %1...</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+36"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>Confirmez l&apos;installation dans le programme d&apos;installation Android.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+38"/>
+        <source>The update to v%1 was not completed. TraceView is still on v%2.</source>
+        <translation>La mise à jour vers la v%1 n&apos;a pas abouti. TraceView est toujours en v%2.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Close TraceView</source>
         <translation>Fermer TraceView</translation>
     </message>
@@ -7391,12 +7411,12 @@ Choisissez Plus tard pour continuer à travailler -- les modifications s&apos;ap
     <message>
         <location line="+2"/>
         <source>Let programs on this computer read telemetry and send commands</source>
-        <translation>Permettre aux programmes de cet ordinateur de lire la télémétrie et d'envoyer des commandes</translation>
+        <translation>Permettre aux programmes de cet ordinateur de lire la télémétrie et d&apos;envoyer des commandes</translation>
     </message>
     <message>
         <location line="+3"/>
         <source>Opens a TCP port on 127.0.0.1 only. A program connected to it (a controller in C, MATLAB, Python) receives every sample of the topics it subscribes to and can send commands to the devices, as a dashboard button would.</source>
-        <translation>Ouvre un port TCP uniquement sur 127.0.0.1. Un programme qui s'y connecte (un contrôleur en C, MATLAB, Python) reçoit chaque échantillon des topics auxquels il s'abonne et peut envoyer des commandes aux appareils, comme le ferait un bouton du tableau de bord.</translation>
+        <translation>Ouvre un port TCP uniquement sur 127.0.0.1. Un programme qui s&apos;y connecte (un contrôleur en C, MATLAB, Python) reçoit chaque échantillon des topics auxquels il s&apos;abonne et peut envoyer des commandes aux appareils, comme le ferait un bouton du tableau de bord.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -8267,7 +8287,7 @@ Choisissez Plus tard pour continuer à travailler -- les modifications s&apos;ap
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+44"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+49"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Les mises à jour sont gérées par Flatpak. Utilisez &apos;flatpak update&apos;.</translation>
     </message>
@@ -8275,12 +8295,12 @@ Choisissez Plus tard pour continuer à travailler -- les modifications s&apos;ap
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+36"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+44"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Les mises à jour sont gérées par Flatpak. Utilisez &apos;flatpak update&apos;.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>Impossible de télécharger SHA256SUMS.txt : %1</translation>
     </message>
@@ -8305,6 +8325,34 @@ Choisissez Plus tard pour continuer à travailler -- les modifications s&apos;ap
         <location line="+11"/>
         <source>Couldn&apos;t write %1</source>
         <translation>Impossible d&apos;écrire %1</translation>
+    </message>
+</context>
+<context>
+    <name>traceview::UpdateFailedDialog</name>
+    <message>
+        <location filename="../lib/core/updatefaileddialog.cpp" line="+13"/>
+        <source>Update not completed</source>
+        <translation>Mise à jour non terminée</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the new version by hand, or report the problem.</source>
+        <translation>Téléchargez la nouvelle version manuellement ou signalez le problème.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Later</source>
+        <translation>Plus tard</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>Signaler un problème</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download manually</source>
+        <translation>Télécharger manuellement</translation>
     </message>
 </context>
 <context>

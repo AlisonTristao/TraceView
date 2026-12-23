@@ -8,6 +8,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
+#include "core/updatelog.h"
 #include "traceview/version.h"
 
 namespace traceview {
@@ -91,6 +92,11 @@ std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
 
 UpdateChecker::UpdateChecker(QObject* parent) : QObject(parent) {
     m_manager = new QNetworkAccessManager(this);
+    m_releasesUrl = QUrl(QString::fromLatin1(kReleasesUrl));
+}
+
+void UpdateChecker::setReleasesUrl(const QUrl& url) {
+    m_releasesUrl = url;
 }
 
 bool UpdateChecker::checkInFlight() const {
@@ -106,7 +112,7 @@ void UpdateChecker::checkForUpdates() {
         return;
     }
 
-    QNetworkRequest request{QUrl(QString::fromLatin1(kReleasesUrl))};
+    QNetworkRequest request{m_releasesUrl};
     // GitHub's REST API answers 403 to requests with no User-Agent at all,
     // regardless of rate limit -- anything identifying satisfies it.
     request.setRawHeader("User-Agent", "TraceView-UpdateChecker");
@@ -119,6 +125,7 @@ void UpdateChecker::checkForUpdates() {
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(reply->errorString()));
             emit checkFailed(reply->errorString());
             return;
         }
@@ -128,11 +135,14 @@ void UpdateChecker::checkForUpdates() {
         const std::optional<CheckResult> result =
             parseReleasesResponse(reply->readAll(), local, &reason);
         if (!result) {
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(reason));
             emit checkFailed(reason);
             return;
         }
 
         if (result->hasUpdate) {
+            UpdateLog::write(QStringLiteral("v%1 is available (%2)")
+                                 .arg(result->info.version, result->info.assetName));
             emit updateAvailable(result->info);
         } else {
             emit upToDate();

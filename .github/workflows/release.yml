@@ -634,13 +634,26 @@ jobs:
     permissions:
       contents: write
 
+  # Previous release -> this one, on every system, before anything is public.
+  update-test:
+    name: Update test
+    needs: [windows-package, android-package, macos-package, linux-package, linux-flatpak]
+    uses: ./.github/workflows/update-test.yml
+    with:
+      new_tag: ${{ github.ref_name }}
+      from_artifacts: true
+    permissions:
+      contents: read
+
   publish:
     name: Publish release
     # Linux last: its smoke is a 4-distro matrix, the widest node in the
     # Actions graph, and anywhere else it bends the other platforms' lines.
-    needs: [windows-smoke, android-smoke, macos-smoke, linux-smoke, linux-flatpak]
+    needs: [windows-smoke, android-smoke, macos-smoke, linux-smoke, linux-flatpak, update-test]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      is_newest: ${{ steps.newest.outputs.is_newest }}
 
     steps:
       - name: Checkout repository
@@ -768,3 +781,23 @@ jobs:
               gh release delete "$tag" --repo "${{ github.repository }}" --yes
             fi
           done
+
+  # Uploading is not the same as being reachable: v5.1.1 and v5.2.0 were
+  # pushed to gh-pages with GitHub Pages disabled, so Flatpak users got a 404
+  # while this workflow stayed green.
+  verify-published:
+    name: Check what users can download
+    needs: publish
+    if: needs.publish.outputs.is_newest == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the release and the public Flatpak repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 --filter=blob:none origin gh-pages
+          ref=$(git show FETCH_HEAD:flatpak/refs/heads/app/io.github.alisontristao.TraceView/x86_64/stable)
+          python3 scripts/check_published_release.py --tag "${GITHUB_REF_NAME}" --flatpak-ref "$ref"

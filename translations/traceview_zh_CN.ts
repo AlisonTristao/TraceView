@@ -1079,7 +1079,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;,在此设备的真实流量上实时运行。&lt;br&gt;&lt;br&gt;&lt;b&gt;定义以下函数以响应流量:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- 当其他地方(如仪表盘图表)已订阅的遥测值到达时调用。&lt;code&gt;sample&lt;/code&gt; 包含 &lt;code&gt;topicId&lt;/code&gt;、&lt;code&gt;fieldId&lt;/code&gt;、&lt;code&gt;elementIndex&lt;/code&gt;、&lt;code&gt;value&lt;/code&gt;、&lt;code&gt;timestampUs&lt;/code&gt;。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- 此设备的控制台/串口通道每返回一段文本时调用。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- 此设备连接或断开时调用。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- 一次性状态更新时调用(会话建立/失败、订阅被拒绝、sendCommand() 的结果……)-- 与状态栏显示的文本相同。&lt;code&gt;severity&lt;/code&gt; 为 &lt;code&gt;&quot;info&quot;&lt;/code&gt;、&lt;code&gt;&quot;success&quot;&lt;/code&gt;、&lt;code&gt;&quot;warning&quot;&lt;/code&gt;、&lt;code&gt;&quot;error&quot;&lt;/code&gt; 之一。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- 此设备上报其信息块(固件版本、芯片、分区……)时调用。&lt;code&gt;info&lt;/code&gt; 是 &lt;code&gt;{key, label, value}&lt;/code&gt; 数组。&lt;br&gt;&lt;br&gt;&lt;b&gt;可随时调用:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- 写入输出面板。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- 向此设备发送命令。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- 通过其控制台通道发送文本。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- 每 &lt;code&gt;ms&lt;/code&gt; 毫秒运行一次 &lt;code&gt;fn&lt;/code&gt;,直到取消。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- 在 &lt;code&gt;ms&lt;/code&gt; 毫秒后运行 &lt;code&gt;fn&lt;/code&gt; 一次。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+52"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+53"/>
         <source>No published releases found.</source>
         <translation>未找到已发布的版本。</translation>
     </message>
@@ -1089,19 +1089,19 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>无法解析最新版本的版本号。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+24"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+26"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>更新由 Flatpak 管理。请使用 &apos;flatpak update&apos;。</translation>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+62"/>
-        <location line="+104"/>
+        <location line="+90"/>
+        <location line="+115"/>
         <source>Downloaded installer not found: %1</source>
         <translation>未找到已下载的安装程序: %1</translation>
     </message>
     <message>
-        <location line="-161"/>
+        <location line="-200"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>无法启动 Android 软件包安装程序。</translation>
@@ -1112,12 +1112,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>无法将下载的 APK 共享给软件包安装程序。</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+81"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>无法写入更新脚本。</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+17"/>
+        <source>Couldn&apos;t start the update script.</source>
+        <translation>无法启动更新脚本。</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自动安装需要运行 AppImage。请从发布页面下载 AppImage。</translation>
     </message>
@@ -1137,7 +1142,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>下载的文件不是受支持的 AppImage。</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>更新已安装,但重新启动失败。请关闭 TraceView 并重新打开 AppImage。</translation>
     </message>
@@ -2505,7 +2510,7 @@ Allowed: %1</source>
         <translation>此问题发生在从 v%1 更新后不久。</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>What were you doing?</source>
         <translation>您当时在做什么？</translation>
     </message>
@@ -2525,7 +2530,12 @@ Allowed: %1</source>
         <translation>堆栈跟踪</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Update log (last %1 lines)</source>
+        <translation>更新日志（最后 %1 行）</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Log (last %1 lines)</source>
         <translation>日志（最近 %1 行）</translation>
     </message>
@@ -2567,13 +2577,19 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Open issue</source>
-        <translation>打开 Issue</translation>
+        <location line="+6"/>
+        <source>Open on GitHub</source>
+        <translation>在 GitHub 上打开</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copies the report and opens the issue page — paste it there.</source>
-        <translation>复制报告并打开 Issue 页面，请在那里粘贴。</translation>
+        <source>The browser could not be opened. Use Save… instead.</source>
+        <translation>无法打开浏览器，请改用“保存…”。</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Opens GitHub with this report already filled in; the text goes to GitHub at that moment. It becomes public when you submit it there.</source>
+        <translation>打开已填好此报告的 GitHub 页面，此时文本会发送到 GitHub。您在那里提交后，内容将公开。</translation>
     </message>
 </context>
 <context>
@@ -4488,7 +4504,7 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+224"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+269"/>
         <source>Later</source>
         <translation>稍后</translation>
     </message>
@@ -4935,7 +4951,7 @@ Drops: %2</source>
         <translation>固件</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-134"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-176"/>
         <source>Update available: v%1</source>
         <translation>有可用更新: v%1</translation>
     </message>
@@ -4958,13 +4974,12 @@ Drops: %2</source>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+40"/>
-        <location line="+37"/>
+        <location line="+27"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-43"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自动安装需要运行 AppImage。请从发布页面下载 AppImage。</translation>
     </message>
@@ -4985,12 +5000,17 @@ Drops: %2</source>
         <translation>正在下载 TraceView %1...</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+36"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>请在 Android 安装程序中确认安装。</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+38"/>
+        <source>The update to v%1 was not completed. TraceView is still on v%2.</source>
+        <translation>更新到 v%1 未完成。TraceView 仍为 v%2。</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Close TraceView</source>
         <translation>关闭 TraceView</translation>
     </message>
@@ -8255,7 +8275,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+44"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+49"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>更新由 Flatpak 管理。请使用 &apos;flatpak update&apos;。</translation>
     </message>
@@ -8263,12 +8283,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+36"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+44"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>更新由 Flatpak 管理。请使用 &apos;flatpak update&apos;。</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>无法下载 SHA256SUMS.txt: %1</translation>
     </message>
@@ -8293,6 +8313,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <location line="+11"/>
         <source>Couldn&apos;t write %1</source>
         <translation>无法写入 %1</translation>
+    </message>
+</context>
+<context>
+    <name>traceview::UpdateFailedDialog</name>
+    <message>
+        <location filename="../lib/core/updatefaileddialog.cpp" line="+13"/>
+        <source>Update not completed</source>
+        <translation>更新未完成</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the new version by hand, or report the problem.</source>
+        <translation>请手动下载新版本，或报告问题。</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Later</source>
+        <translation>稍后</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>报告问题</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download manually</source>
+        <translation>手动下载</translation>
     </message>
 </context>
 <context>

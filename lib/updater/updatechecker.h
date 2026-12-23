@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QObject>
 #include <QString>
+#include <QUrl>
 
 #include <optional>
 
@@ -43,6 +44,10 @@ public:
 
     bool checkInFlight() const;
 
+    // Replaces GitHub's releases endpoint; only the update tests do (see
+    // updater/headlessupdate.h).
+    void setReleasesUrl(const QUrl& url);
+
 signals:
     // info.version is newer than traceview::kVersion.
     void updateAvailable(const UpdateInfo& info);
@@ -53,6 +58,7 @@ signals:
 private:
     QNetworkAccessManager* m_manager;
     QNetworkReply* m_reply = nullptr;
+    QUrl m_releasesUrl;
 };
 
 }  // namespace traceview
