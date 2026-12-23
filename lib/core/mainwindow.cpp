@@ -385,6 +385,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             &MainWindow::syncBreakpointChrome);
     connect(m_dashboardGrid, &DashboardGrid::breakpointChanged, this,
             &MainWindow::applyBreakpointViewport);
+    connect(m_dashboardGrid, &DashboardGrid::canvasHeightChanged, this,
+            &MainWindow::applyBreakpointViewport);
 
     m_contentStack = new QStackedWidget(m_contentRow);
     m_contentStack->addWidget(m_dashboardScrollArea);

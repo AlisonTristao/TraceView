@@ -391,19 +391,20 @@ bool DashboardGrid::setItemGeometry(const QString& itemId, DashboardBreakpoint b
 }
 
 int DashboardGrid::removeItems(const QStringList& itemIds) {
-    // Collected in model order (not argument order) so undo reinserts them
-    // in a stable, predictable sequence -- same reasoning as why a single
-    // removed item is simply appended back on undo.
+    // Collected in model order (not argument order), each with its place in
+    // it, so undo puts every item back in its own layer.
     QVector<DashboardItem> items;
-    for (const DashboardItem& item : m_items) {
-        if (itemIds.contains(item.id)) {
-            items.append(item);
+    QVector<int> indexes;
+    for (int i = 0; i < m_items.size(); ++i) {
+        if (itemIds.contains(m_items[i].id)) {
+            items.append(m_items[i]);
+            indexes.append(i);
         }
     }
     if (items.size() == 1) {
-        m_undoStack->push(new RemoveWidgetCommand(this, items.first()));
+        m_undoStack->push(new RemoveWidgetCommand(this, items.first(), indexes.first()));
     } else if (!items.isEmpty()) {
-        m_undoStack->push(new RemoveWidgetsCommand(this, items));
+        m_undoStack->push(new RemoveWidgetsCommand(this, items, indexes));
     }
     return items.size();
 }
@@ -455,9 +456,18 @@ QJsonObject DashboardGrid::toJson() const {
     QJsonObject object;
 
     QJsonArray items;
-    for (const DashboardItem& item : m_items) {
-        items.append(dashboardItemToJson(item));
+    int unknown = 0;
+    const auto appendUnknownUpTo = [&](int knownBefore) {
+        while (unknown < m_unknownItems.size() &&
+               m_unknownItems[unknown].knownBefore <= knownBefore) {
+            items.append(m_unknownItems[unknown++].json);
+        }
+    };
+    for (int i = 0; i < m_items.size(); ++i) {
+        appendUnknownUpTo(i);
+        items.append(dashboardItemToJson(m_items[i]));
     }
+    appendUnknownUpTo(std::numeric_limits<int>::max());
     object["items"] = items;
     // Informational: MainWindow::loadDashboardJson() overrides it on load.
     object["breakpoint"] = breakpointToString(m_breakpoint);
@@ -481,12 +491,36 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
     clearItems();
 
     const QJsonArray items = object.value("items").toArray();
+    QSet<QString> fileIds;
+    for (const QJsonValue& value : items) {
+        fileIds.insert(value.toObject().value("id").toString());
+    }
+    QSet<QString> loadedIds;
     for (const QJsonValue& value : items) {
         bool ok = false;
         DashboardItem item = dashboardItemFromJson(value.toObject(), &ok);
-        if (!ok || WidgetRegistry::instance().displayName(item.typeId).isEmpty()) {
+        if (!item.typeId.isEmpty() &&
+            WidgetRegistry::instance().displayName(item.typeId).isEmpty()) {
+            m_unknownItems.append({int(m_items.size()), value.toObject()});
             continue;
         }
+        if (!ok) {
+            continue;
+        }
+        if (loadedIds.contains(item.id)) {
+            // The same id twice (a file merged by hand). Made from the
+            // repeated id, not random: every load has to give the same one,
+            // since the runtime state and the subscriptions go by it.
+            const QString repeated = item.id;
+            for (int n = 2; fileIds.contains(item.id) || loadedIds.contains(item.id); ++n) {
+                item.id = QUuid::createUuidV5(QUuid(), QStringLiteral("%1#%2").arg(repeated).arg(n))
+                              .toString(QUuid::WithoutBraces);
+            }
+            if (!isKeyAvailable(item.key, QString())) {
+                item.key.clear();
+            }
+        }
+        loadedIds.insert(item.id);
         item.config = resolvedConfig(item.config);
         m_items.append(item);
         createCell(item);
@@ -570,6 +604,7 @@ void DashboardGrid::clearItems() {
     qDeleteAll(m_cells);
     m_cells.clear();
     m_items.clear();
+    m_unknownItems.clear();
     m_drag.reset();
     m_selectedItemIds.clear();
     if (m_rubberBand) {

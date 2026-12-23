@@ -179,7 +179,8 @@ real phone/tablet in User mode as well as the Developer preview. On
 Android/iOS the page also scrolls by finger drag (`QScroller`), except while
 editing, where a drag moves widgets. Off (canvas exactly one viewport tall)
 until the first click; shrinking back past that same first step resets it
-fully, and shrinking never cuts off the lowest widget. Persisted per
+fully, and shrinking never cuts off the lowest widget. Each step is an undo
+step, so undoing a move also finds the canvas it was made on. Persisted per
 breakpoint alongside its layout
 (`canvasHeightMultiplier` in the project file, see "Project file" below),
 since it's part of how that breakpoint's arrangement was built.
@@ -679,6 +680,10 @@ status bar is replaced by `AppNavBar`
 ([lib/core/appnavbar.h](../lib/core/appnavbar.h)): Home, Dashboard, Robots
 (Developer mode, the Devices tab) and Notifications, with the unread count as
 a badge.
+
+An item whose `type` this build doesn't know (a project from a newer
+TraceView) is not shown, but the grid keeps its JSON and writes it back
+untouched on save, in the same place among the others.
 
 Each item's `layouts` object holds its `small`/`medium`/`large` geometry
 (see "Screen-size breakpoints" above); `dashboard.breakpoint` remembers

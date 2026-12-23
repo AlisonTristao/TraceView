@@ -252,20 +252,16 @@ Ribbon* MainWindow::buildRibbon() {
     m_canvasShrinkButton->setFixedSize(kRibbonButtonSize, kRibbonButtonSize);
     m_canvasShrinkButton->setIconSize(QSize(kRibbonIconSize, kRibbonIconSize));
     m_canvasShrinkButton->setToolTip(tr("Shrink the canvas"));
-    connect(m_canvasShrinkButton, &QToolButton::clicked, this, [this]() {
-        m_dashboardGrid->shrinkCanvasHeight();
-        applyBreakpointViewport();
-    });
+    connect(m_canvasShrinkButton, &QToolButton::clicked, m_dashboardGrid,
+            &DashboardGrid::shrinkCanvasHeight);
 
     m_canvasGrowButton = new QToolButton(dashboardPage);
     m_canvasGrowButton->setAutoRaise(true);
     m_canvasGrowButton->setFixedSize(kRibbonButtonSize, kRibbonButtonSize);
     m_canvasGrowButton->setIconSize(QSize(kRibbonIconSize, kRibbonIconSize));
     m_canvasGrowButton->setToolTip(tr("Grow the canvas"));
-    connect(m_canvasGrowButton, &QToolButton::clicked, this, [this]() {
-        m_dashboardGrid->growCanvasHeight();
-        applyBreakpointViewport();
-    });
+    connect(m_canvasGrowButton, &QToolButton::clicked, m_dashboardGrid,
+            &DashboardGrid::growCanvasHeight);
 
     // Grid precision -- how finely the active workspace's grid snaps (see
     // DashboardGrid::setGridPrecision()). A menu of whole multiples only, so

@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QJsonArray>
+#include <QSet>
 #include <QUuid>
 #include <algorithm>
 
@@ -170,12 +171,27 @@ void WorkspaceManager::fromJson(const QJsonObject& object) {
     }
 
     QVector<Workspace> workspaces;
+    QSet<QString> fileIds;
+    for (const QJsonValue& value : list) {
+        fileIds.insert(value.toObject().value("id").toString());
+    }
+    QSet<QString> loadedIds;
     for (const QJsonValue& value : list) {
         const QJsonObject entryObject = value.toObject();
-        const QString id = entryObject.value("id").toString();
+        QString id = entryObject.value("id").toString();
         if (id.isEmpty()) {
             continue;
         }
+        if (loadedIds.contains(id)) {
+            // The same id twice (a file merged by hand): the second could
+            // never be shown. The new one is the same on every load.
+            const QString repeated = id;
+            for (int n = 2; fileIds.contains(id) || loadedIds.contains(id); ++n) {
+                id = QUuid::createUuidV5(QUuid(), QStringLiteral("%1#%2").arg(repeated).arg(n))
+                         .toString(QUuid::WithoutBraces);
+            }
+        }
+        loadedIds.insert(id);
         Workspace workspace;
         workspace.id = id;
         workspace.name = entryObject.value("name").toString();

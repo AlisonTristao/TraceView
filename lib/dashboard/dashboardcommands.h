@@ -35,7 +35,9 @@ private:
 
 class RemoveWidgetCommand : public QUndoCommand {
 public:
-    RemoveWidgetCommand(DashboardGrid* grid, const DashboardItem& item);
+    // `index`: the item's position in the back-to-front order, where undo
+    // puts it back.
+    RemoveWidgetCommand(DashboardGrid* grid, const DashboardItem& item, int index);
 
     void undo() override;
     void redo() override;
@@ -43,13 +45,17 @@ public:
 private:
     DashboardGrid* m_grid;
     DashboardItem m_item;
+    int m_index;
 };
 
 // Removes a multi-selection as one undo step. Not a macro of
 // RemoveWidgetCommands: each of those re-selects only its own item on undo.
 class RemoveWidgetsCommand : public QUndoCommand {
 public:
-    RemoveWidgetsCommand(DashboardGrid* grid, const QVector<DashboardItem>& items);
+    // `indexes`: each item's position in the back-to-front order before the
+    // removal, ascending.
+    RemoveWidgetsCommand(DashboardGrid* grid, const QVector<DashboardItem>& items,
+                         const QVector<int>& indexes);
 
     void undo() override;
     void redo() override;
@@ -57,6 +63,7 @@ public:
 private:
     DashboardGrid* m_grid;
     QVector<DashboardItem> m_items;
+    QVector<int> m_indexes;
 };
 
 // Moves one or more items as one undo step.
@@ -95,6 +102,24 @@ private:
     QRectF m_fromGeometry;
     QRectF m_toGeometry;
     DashboardBreakpoint m_breakpoint;
+};
+
+// Grows or shrinks one layout's canvas. In the undo stack with the moves made
+// on it, so undoing one never leaves a widget below a canvas shrunk since.
+class SetCanvasHeightCommand : public QUndoCommand {
+public:
+    // Heights as DashboardGrid::canvasHeightMultiplier() gives them.
+    SetCanvasHeightCommand(DashboardGrid* grid, DashboardBreakpoint breakpoint, double fromHeight,
+                           double toHeight);
+
+    void undo() override;
+    void redo() override;
+
+private:
+    DashboardGrid* m_grid;
+    DashboardBreakpoint m_breakpoint;
+    double m_fromHeight;
+    double m_toHeight;
 };
 
 class RenameWidgetCommand : public QUndoCommand {
