@@ -286,13 +286,13 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     // A dead session on a live transport (failed handshake, or a dongle back
     // in console mode after Ready): close it so the retry timer reopens it
     // and the handshake restarts. Otherwise the device and its hub children
-    // look connected and never talk. Never for a hub child, whose parent is
-    // fine.
+    // look connected and never talk. With auto-reconnect off too: it decides
+    // whether to dial again, not whether a dead link may look alive. Never for
+    // a hub child, whose parent is fine.
     connect(m_backend, &Backend::sessionRecoveryNeeded, this, [this] {
         if (m_transportType != TransportType::HubChannel && m_shouldBeConnected &&
             (m_connectionPhase == ConnectionPhase::NegotiatingBtp ||
-             m_connectionPhase == ConnectionPhase::Ready) &&
-            AppSettings::instance().autoReconnect()) {
+             m_connectionPhase == ConnectionPhase::Ready)) {
             qCInfo(lcConnection) << "session lost on a live transport, recycling" << m_target;
             m_transport->close();
         }
