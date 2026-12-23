@@ -28,6 +28,11 @@ class NavSidebar;
 // button are for.
 bool isTraceKitDevice(const QVector<DeviceInfoRecord>& info);
 
+// A setting's value as `cfg -set` takes it: every digit of a whole number
+// ("1234567890", never "1.23456789e+09"), the shortest text that reads back as
+// the same number for the others.
+QString traceKitValueText(const QJsonValue& value);
+
 // The TraceKit panel of one device: what a TraceKit firmware lets TraceView
 // change on it, read from the device itself so it fits whatever that device
 // declares.
@@ -67,6 +72,12 @@ public:
     // enabled when the device is disconnected. Returns its index.
     int addPage(QWidget* page, const QString& title, const QString& iconId);
 
+    // Asked before the dialog closes, whichever way it is closed; false keeps
+    // it open (a page is in the middle of something).
+    void setCloseGuard(std::function<bool()> mayClose) { m_closeGuard = std::move(mayClose); }
+
+    void reject() override;
+
 protected:
     // Icon-only side list on a phone-narrow width (same threshold as Settings).
     void resizeEvent(QResizeEvent* event) override;
@@ -88,8 +99,17 @@ private:
     void loadSetting(int index);
     void addSettingRow(const QJsonObject& decl);
     QString editorText(const Setting& setting) const;
+    // One value Apply sends, taken from its editor when Apply was pressed.
+    struct Change {
+        int row;
+        QString name;
+        QString text;
+    };
     void applySettings();
-    void applyNext(QVector<int> rows, QStringList report);
+    void applyNext(QVector<Change> changes, QStringList report);
+    // While commands that change settings run: no editing, no Reload, no
+    // second Apply. A reload (the device reconnected) ends it.
+    void setSettingsBusy(bool busy);
     void resetSetting(int row);
     void reloadWifi();
     void addWifi();
@@ -100,6 +120,7 @@ private:
 
     Device m_device;
     Runner m_runner;
+    std::function<bool()> m_closeGuard;
     bool m_connected = false;
     int m_generation = 0;  // bumped on every reload: late answers of an old one are dropped
 
@@ -109,6 +130,7 @@ private:
     DialogHeader* m_header = nullptr;
     QLabel* m_settingsState = nullptr;
     QTableWidget* m_settingsTable = nullptr;
+    QPushButton* m_reloadButton = nullptr;
     QPushButton* m_applyButton = nullptr;
     QVector<Setting> m_settings;
     QLabel* m_wifiState = nullptr;

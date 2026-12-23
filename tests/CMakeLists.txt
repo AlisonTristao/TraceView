@@ -53,6 +53,9 @@ add_traceview_test(test_scenewidget traceview_dashboard traceview_project)
 add_traceview_test(test_device traceview_devices)
 add_traceview_test(test_deviceconfigdialog traceview_devices)
 add_traceview_test(test_devicesgrid traceview_devices)
+# The TraceKit panel against a fake device behind its Runner: applying settings,
+# a reconnect in the middle of it, value texts, closing.
+add_traceview_test(test_tracekitdialog traceview_devices)
 # hub.peers reassembly -- six parallel variable-length arrays arriving one
 # (field, element) at a time. Only traceview_devices: the accumulator lives
 # below the protocol layer on purpose (see lib/devices/hubpeeraccumulator.h),
@@ -176,6 +179,8 @@ set_target_properties(test_devicelifecycle PROPERTIES AUTORCC ON)
 # leaves behind the real TraceView account list.
 add_traceview_test(test_usermodemanager traceview_ui)
 add_traceview_test(test_mainwindowchrome traceview_ui)
+# Closing the window, or a TraceKit panel in it, with an install running.
+add_traceview_test(test_mainwindowclose traceview_ui traceview_ota)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.
@@ -233,6 +238,9 @@ add_traceview_test(test_logfilereader traceview_protocol)
 # allowed 4 seconds to answer (against TEST-NET-1, RFC 5737, unroutable), and
 # a signed upload/reboot against a fake recovery on a local QTcpServer.
 add_traceview_test(test_otaclient traceview_ota)
+# The two places an upload is started from (OtaTab, OtaDevicePanel): restart
+# into the recovery, upload, cancel, dialogs left open while devices change.
+add_traceview_test(test_otainstall traceview_ota)
 # Robot text made fit to show as plain text (backend/plaintext.h): ANSI
 # colours from TinyShell and ESP-IDF removed, cut sequences too.
 add_traceview_test(test_plaintext traceview_backend)

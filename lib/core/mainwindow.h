@@ -562,6 +562,10 @@ private:
     // at the wrong tab). Only ever called before either handler has touched
     // the ribbon for this close event.
     void onOtaTabCloseRequested(int index);
+    // A firmware install running in the OTA tab or a TraceKit panel, and the
+    // question asked before closing what it runs in.
+    bool installRunning() const;
+    bool confirmStopInstall(QWidget* parent);
     // File > "BTP Traffic Monitor..." -- opens the singleton BTP monitor tab
     // (creating it on first use) or switches to it. Same singleton-closable-tab
     // lifecycle as onOpenOtaTab()/onOtaTabCloseRequested().

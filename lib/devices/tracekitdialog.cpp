@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
@@ -55,12 +56,18 @@ bool isIntegerType(const QString& type) {
            type == QLatin1String("u32") || type == QLatin1String("i32");
 }
 
-QString valueText(const QJsonValue& value) {
-    if (value.isBool()) return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
-    if (value.isDouble()) return QString::number(value.toDouble(), 'g', 9);
-    return value.toString();
-}
 }  // namespace
+
+QString traceKitValueText(const QJsonValue& value) {
+    if (value.isBool()) return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
+    if (!value.isDouble()) return value.toString();
+    const double number = value.toDouble();
+    constexpr double kExactIntegerMax = 9007199254740992.0;  // 2^53
+    if (std::abs(number) <= kExactIntegerMax && std::trunc(number) == number) {
+        return QString::number(static_cast<qint64>(number));
+    }
+    return QString::number(number, 'g', QLocale::FloatingPointShortest);
+}
 
 bool isTraceKitDevice(const QVector<DeviceInfoRecord>& info) {
     for (const DeviceInfoRecord& entry : info) {
@@ -141,6 +148,11 @@ void TraceKitDialog::sizeActionButtons() {
     for (QPushButton* button : m_actionButtons) button->setFixedSize(size);
 }
 
+void TraceKitDialog::reject() {
+    if (m_closeGuard && !m_closeGuard()) return;
+    QDialog::reject();
+}
+
 void TraceKitDialog::setDevice(const Device& device) {
     m_device = device;
     refreshHeader();
@@ -194,8 +206,8 @@ QWidget* TraceKitDialog::buildSettingsTab() {
     m_settingsTable->horizontalHeader()->setSectionResizeMode(kDefaultColumn, QHeaderView::ResizeToContents);
     m_settingsTable->horizontalHeader()->setSectionResizeMode(kResetColumn, QHeaderView::ResizeToContents);
 
-    auto* reload = new QPushButton(tr("Reload"), page);
-    connect(reload, &QPushButton::clicked, this, &TraceKitDialog::reloadAll);
+    m_reloadButton = new QPushButton(tr("Reload"), page);
+    connect(m_reloadButton, &QPushButton::clicked, this, &TraceKitDialog::reloadAll);
     m_applyButton = new QPushButton(tr("Apply"), page);
     DialogChrome::setButtonVariant(m_applyButton, "primary");
     m_applyButton->setToolTip(tr("Saves every changed value on the device (cfg -set)."));
@@ -203,7 +215,7 @@ QWidget* TraceKitDialog::buildSettingsTab() {
 
     auto* row = new QHBoxLayout();
     row->addWidget(m_settingsState, 1);
-    row->addWidget(reload);
+    row->addWidget(m_reloadButton);
     row->addWidget(m_applyButton);
 
     auto* layout = new QVBoxLayout(page);
@@ -217,6 +229,7 @@ void TraceKitDialog::reloadAll() {
     ++m_generation;
     m_settings.clear();
     m_settingsTable->setRowCount(0);
+    setSettingsBusy(false);
     m_settingsState->setText(tr("Reading the settings\xE2\x80\xA6"));
     loadSetting(0);
     reloadWifi();
@@ -271,12 +284,13 @@ void TraceKitDialog::addSettingRow(const QJsonObject& decl) {
     nameItem->setToolTip(tip);
     m_settingsTable->setItem(row, kNameColumn, nameItem);
 
-    QString defaultText = valueText(decl.value("default"));
+    QString defaultText = traceKitValueText(decl.value("default"));
     if (!unit.isEmpty()) defaultText += QLatin1Char(' ') + unit;
     auto* defaultItem = new QTableWidgetItem(defaultText);
     if (decl.contains("min") && type != QLatin1String("text")) {
         defaultItem->setToolTip(tr("Range %1 to %2")
-                                    .arg(valueText(decl.value("min")), valueText(decl.value("max"))));
+                                    .arg(traceKitValueText(decl.value("min")),
+                                         traceKitValueText(decl.value("max"))));
     }
     m_settingsTable->setItem(row, kDefaultColumn, defaultItem);
 
@@ -304,7 +318,7 @@ void TraceKitDialog::addSettingRow(const QJsonObject& decl) {
         editor = spin;
     } else {
         // Text, or a number too wide for a spin box (a full-range u32).
-        auto* line = new QLineEdit(valueText(value), m_settingsTable);
+        auto* line = new QLineEdit(traceKitValueText(value), m_settingsTable);
         if (type == QLatin1String("text")) {
             line->setMaxLength(decl.value("max").toInt(64));
         } else {
@@ -333,52 +347,65 @@ QString TraceKitDialog::editorText(const Setting& setting) const {
     }
     if (auto* spin = qobject_cast<QSpinBox*>(setting.editor)) return QString::number(spin->value());
     if (auto* spin = qobject_cast<QDoubleSpinBox*>(setting.editor)) {
-        return QString::number(spin->value(), 'g', 7);
+        return traceKitValueText(spin->value());
     }
     if (auto* line = qobject_cast<QLineEdit*>(setting.editor)) return line->text();
     return QString();
 }
 
+void TraceKitDialog::setSettingsBusy(bool busy) {
+    m_settingsTable->setEnabled(!busy);
+    m_reloadButton->setEnabled(!busy);
+    m_applyButton->setEnabled(!busy);
+}
+
 void TraceKitDialog::applySettings() {
-    QVector<int> changed;
+    QVector<Change> changed;
     for (int row = 0; row < m_settings.size(); ++row) {
-        if (editorText(m_settings[row]) != m_settings[row].loaded) changed.append(row);
+        const Setting& setting = m_settings[row];
+        const QString text = editorText(setting);
+        if (text != setting.loaded) {
+            changed.append({row, setting.decl.value("name").toString(), text});
+        }
     }
     if (changed.isEmpty()) {
         m_settingsState->setText(tr("Nothing changed."));
         return;
     }
-    m_applyButton->setEnabled(false);
+    setSettingsBusy(true);
     applyNext(changed, {});
 }
 
-void TraceKitDialog::applyNext(QVector<int> rows, QStringList report) {
-    if (rows.isEmpty()) {
-        m_applyButton->setEnabled(true);
+void TraceKitDialog::applyNext(QVector<Change> changes, QStringList report) {
+    if (changes.isEmpty()) {
+        setSettingsBusy(false);
         m_settingsState->setText(report.join(QStringLiteral("; ")));
         return;
     }
-    const int row = rows.takeFirst();
-    Setting& setting = m_settings[row];
-    const QString name = setting.decl.value("name").toString();
-    const QString text = editorText(setting);
+    const Change change = changes.takeFirst();
+    const int generation = m_generation;
     QPointer<TraceKitDialog> self(this);
-    m_runner(QStringLiteral("cfg -set %1, %2").arg(name, text),
-             [self, row, text, rows, report](bool ok, const QString& output) mutable {
-                 if (!self) return;
-                 if (ok && row < self->m_settings.size()) self->m_settings[row].loaded = text;
+    m_runner(QStringLiteral("cfg -set %1, %2").arg(change.name, change.text),
+             [self, generation, change, changes, report](bool ok, const QString& output) mutable {
+                 // Reloaded meanwhile (the connection dropped and came back):
+                 // the table shows what the device kept, there is no rest to send.
+                 if (!self || generation != self->m_generation) return;
+                 if (ok) self->m_settings[change.row].loaded = change.text;
                  report.append(output.trimmed().isEmpty() ? (ok ? QStringLiteral("ok") : QStringLiteral("failed"))
                                                           : output.trimmed());
-                 self->applyNext(rows, report);
+                 self->applyNext(changes, report);
              });
 }
 
 void TraceKitDialog::resetSetting(int row) {
     if (row < 0 || row >= m_settings.size()) return;
     const QString name = m_settings[row].decl.value("name").toString();
+    const int generation = m_generation;
     QPointer<TraceKitDialog> self(this);
-    m_runner(QStringLiteral("cfg -reset %1").arg(name), [self](bool, const QString& output) {
-        if (!self) return;
+    setSettingsBusy(true);
+    m_runner(QStringLiteral("cfg -reset %1").arg(name),
+             [self, generation](bool, const QString& output) {
+        if (!self || generation != self->m_generation) return;
         self->reloadAll();
         self->m_settingsState->setText(output.trimmed());
     });

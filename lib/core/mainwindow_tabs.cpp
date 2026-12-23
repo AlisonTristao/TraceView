@@ -177,8 +177,28 @@ void MainWindow::onOpenOtaTab() {
     m_ribbon->setCurrentIndex(index);
 }
 
+bool MainWindow::installRunning() const {
+    if (m_otaTab != nullptr && m_otaTab->uploading()) return true;
+    for (const QPointer<TraceKitDialog>& dialog : m_traceKitDialogs) {
+        const auto* firmware = dialog ? dialog->findChild<OtaDevicePanel*>() : nullptr;
+        if (firmware != nullptr && firmware->installing()) return true;
+    }
+    return false;
+}
+
+bool MainWindow::confirmStopInstall(QWidget* parent) {
+    return DialogPresenter::confirm(
+        parent, tr("Firmware Upload"),
+        tr("A firmware is being installed. Closing now stops it, and the device stays in its "
+           "recovery until it receives a whole image."),
+        tr("Stop and close"), tr("Keep installing"));
+}
+
 void MainWindow::onOtaTabCloseRequested(int index) {
     if (m_otaTab == nullptr || m_ribbon->pageAt(index) != m_otaTabPage) {
+        return;
+    }
+    if (m_otaTab->uploading() && !confirmStopInstall(this)) {
         return;
     }
     removeRibbonTab(index);
@@ -350,6 +370,8 @@ void MainWindow::onDeviceToolsRequested(const QString& deviceId) {
                     if (id == deviceId) pushDevice();
                 });
         dialog->addPage(firmware, tr("Firmware"), QStringLiteral("lucide:hard-drive-upload"));
+        dialog->setCloseGuard(
+            [this, firmware]() { return !firmware->installing() || confirmStopInstall(firmware); });
 
         m_traceKitDialogs.insert(deviceId, dialog);
         connect(dialog, &QObject::destroyed, this,

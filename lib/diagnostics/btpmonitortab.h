@@ -106,6 +106,9 @@ public:
     void setPaused(bool paused);
     bool isPaused() const;
 
+    // Export with the file already chosen; a failure opens a warning.
+    void exportTo(const QString& path);
+
     // What Export writes: JSON Lines, or CSV when `path` ends in .csv.
     static bool exportFrames(const QVector<FrameLogEntry>& entries, const QString& path,
                              QString* error = nullptr);

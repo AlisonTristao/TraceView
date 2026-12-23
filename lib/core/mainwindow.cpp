@@ -680,6 +680,11 @@ MainWindow::~MainWindow() {
         connection->disconnect(this);
         connection->backend()->disconnect(this);
     }
+    // The same for the open TraceKit panels, also children of this window.
+    for (const QPointer<TraceKitDialog>& dialog : std::as_const(m_traceKitDialogs)) {
+        if (dialog) disconnect(dialog, nullptr, this, nullptr);
+    }
+    m_traceKitDialogs.clear();
 }
 
 void MainWindow::notify(const QString& text, int timeoutMs, StatusSeverity severity,
@@ -886,9 +891,19 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
 #endif
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    // Quitting to install an update: both were asked before it started.
+    if (!m_quittingToUpdate && installRunning() && !confirmStopInstall(this)) {
+        event->ignore();
+        return;
+    }
     if (!m_quittingToUpdate && !confirmDiscardChanges(tr("Close"))) {
         event->ignore();
         return;
+    }
+    // Answered above for the whole application: the open panels must not ask
+    // again, or keep it from quitting.
+    for (const QPointer<TraceKitDialog>& dialog : std::as_const(m_traceKitDialogs)) {
+        if (dialog) dialog->setCloseGuard({});
     }
     // Full screen is left out: the window reopens as it was before it.
     QSettings().setValue(kWindowGeometrySettingsKey,

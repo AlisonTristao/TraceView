@@ -111,6 +111,17 @@ const Device* OtaTab::deviceById(const QString& deviceId) const {
     return row >= 0 && row < m_devices.size() ? &m_devices.at(row) : nullptr;
 }
 
+void OtaTab::rememberEndpoint(const Device& device) {
+    const QString endpoint = reportedOtaEndpoint(device);
+    if (!endpoint.isEmpty()) m_lastEndpoints.insert(device.id, endpoint);
+}
+
+QString OtaTab::addressOf(const Device& device) const {
+    const auto waiting = m_waiting.constFind(device.id);
+    if (waiting != m_waiting.constEnd()) return waiting->address;
+    return otaAddressFor(device, m_lastEndpoints.value(device.id));
+}
+
 void OtaTab::setDevices(const QVector<Device>& devices) {
     const QString previouslySelectedId = selectedDeviceId();
 
@@ -127,6 +138,7 @@ void OtaTab::setDevices(const QVector<Device>& devices) {
     keepPresent(m_inRecovery);
     keepPresent(m_uploading);
     keepPresent(m_waiting);
+    keepPresent(m_lastEndpoints);
 
     m_devices = devices;
     m_rowByDeviceId.clear();
@@ -137,7 +149,8 @@ void OtaTab::setDevices(const QVector<Device>& devices) {
         const Device& device = devices.at(row);
         const QString deviceId = device.id;
         m_rowByDeviceId.insert(deviceId, row);
-        const QString address = otaAddressFor(device);
+        rememberEndpoint(device);
+        const QString address = addressOf(device);
 
         m_table->setItem(row, kNameColumn, new QTableWidgetItem(device.name));
         auto* addressItem = new QTableWidgetItem(address.isEmpty() ? tr("(none)") : address);
@@ -176,23 +189,29 @@ void OtaTab::setDevices(const QVector<Device>& devices) {
         widgets.toAppButton->setEnabled(false);
         containerLayout->addWidget(widgets.uploadStack);
         containerLayout->addWidget(widgets.toAppButton);
+        widgets.cancelButton = new QPushButton(tr("Cancel"), container);
+        widgets.cancelButton->setFixedHeight(kCellHeight);
+        widgets.cancelButton->hide();
+        containerLayout->addWidget(widgets.cancelButton);
         m_table->setCellWidget(row, kActionColumn, container);
 
         connect(widgets.uploadButton, &QPushButton::clicked, this,
                 [this, deviceId]() { startUpload(deviceId); });
         connect(widgets.toAppButton, &QPushButton::clicked, this,
                 [this, deviceId]() { rebootToApp(deviceId); });
+        connect(widgets.cancelButton, &QPushButton::clicked, this,
+                [this, deviceId]() { cancelUpload(deviceId); });
         m_rowWidgets.insert(deviceId, widgets);
 
         if (m_uploading.value(deviceId, false) || m_waiting.contains(deviceId)) {
-            widgets.uploadStack->setCurrentWidget(widgets.progressBar);
+            setRowBusy(widgets, true);
             if (m_waiting.contains(deviceId)) {
                 widgets.progressBar->setRange(0, 0);
                 widgets.progressBar->setFormat(tr("Restarting\xE2\x80\xA6"));
             }
         }
         if (m_inRecovery.contains(deviceId)) {
-            onStatusChecked(deviceId, true, m_inRecovery.value(deviceId), QString());
+            showStatus(row, true, m_inRecovery.value(deviceId), QString());
         }
     }
 
@@ -208,7 +227,8 @@ void OtaTab::updateDevice(const Device& device) {
     const int row = m_rowByDeviceId.value(device.id, -1);
     if (row < 0) return;
     m_devices[row] = device;
-    const QString address = otaAddressFor(device);
+    rememberEndpoint(device);
+    const QString address = addressOf(device);
     if (QTableWidgetItem* item = m_table->item(row, kAddressColumn)) {
         item->setText(address.isEmpty() ? tr("(none)") : address);
     }
@@ -230,21 +250,41 @@ void OtaTab::refreshNow() {
         if (m_uploading.value(device.id, false) || m_client->statusRequestInFlight(device.id)) {
             continue;
         }
-        const QString address = otaAddressFor(device);
+        const QString address = addressOf(device);
         if (!address.isEmpty()) {
             m_client->checkStatus(device.id, address);
         }
     }
+    expireWaiting();
     if (m_waiting.isEmpty() && !isVisible()) {
         m_pollTimer->stop();
     }
 }
 
+void OtaTab::expireWaiting() {
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QStringList names;
+    for (const Device& device : m_devices) {
+        const auto waiting = m_waiting.constFind(device.id);
+        if (waiting == m_waiting.constEnd() || now <= waiting->deadlineMs) continue;
+        m_waiting.erase(waiting);
+        finishRow(device.id);
+        names << device.name;
+    }
+    if (names.isEmpty()) return;
+    DialogPresenter::warning(
+        this, tr("Firmware Upload"),
+        tr("%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this "
+           "computer can reach? Without a known network, the recovery raises its own "
+           "(\"btp-<name>\").")
+            .arg(names.join(QStringLiteral(", ")))
+            .arg(m_recoveryWaitMs / 1000));
+}
+
 void OtaTab::onStatusChecked(const QString& deviceId, bool reachable, const RecoveryStatus& status,
                              const QString& errorMessage) {
     const int row = m_rowByDeviceId.value(deviceId, -1);
-    const Device* device = deviceById(deviceId);
-    if (row < 0 || device == nullptr) return;  // removed since the request went out
+    if (row < 0) return;  // removed since the request went out
 
     if (reachable) {
         m_inRecovery.insert(deviceId, status);
@@ -252,24 +292,20 @@ void OtaTab::onStatusChecked(const QString& deviceId, bool reachable, const Reco
         m_inRecovery.remove(deviceId);
     }
 
-    // An upload waiting for this device: go as soon as the recovery answers.
-    if (m_waiting.contains(deviceId)) {
-        if (reachable && status.otaReady) {
-            const Waiting waiting = m_waiting.take(deviceId);
-            beginUpload(deviceId, waiting.filePath, waiting.keyE);
-        } else if (QDateTime::currentMSecsSinceEpoch() > m_waiting.value(deviceId).deadlineMs) {
-            m_waiting.remove(deviceId);
-            finishRow(deviceId);
-            DialogPresenter::warning(
-                this, tr("Firmware Upload"),
-                tr("%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this "
-                   "computer can reach? Without a known network, the recovery raises its own "
-                   "(\"btp-<name>\").")
-                    .arg(device->name)
-                    .arg(kRecoveryWaitMs / 1000));
-        }
-    }
+    showStatus(row, reachable, status, errorMessage);
 
+    // An upload waiting for this device: go as soon as the recovery answers.
+    // Last: a refused upload opens a dialog, and the rows can change under it.
+    if (m_waiting.contains(deviceId) && reachable && status.otaReady) {
+        const Waiting waiting = m_waiting.take(deviceId);
+        beginUpload(deviceId, waiting.address, waiting.filePath, waiting.keyE);
+    }
+}
+
+void OtaTab::showStatus(int row, bool reachable, const RecoveryStatus& status,
+                        const QString& errorMessage) {
+    const Device& device = m_devices.at(row);
+    const QString& deviceId = device.id;
     QTableWidgetItem* state = m_table->item(row, kStateColumn);
     QTableWidgetItem* app = m_table->item(row, kAppColumn);
     QTableWidgetItem* recovery = m_table->item(row, kRecoveryColumn);
@@ -298,7 +334,7 @@ void OtaTab::onStatusChecked(const QString& deviceId, bool reachable, const Reco
     // Not a recovery: either the application is running (connected, or the
     // connection refused -- nothing listens on port 80 in the application)
     // or the device is out of reach.
-    if (device->connected) {
+    if (device.connected) {
         state->setText(tr("Running the app"));
         state->setForeground(QColor(Qt::darkBlue));
         state->setToolTip(tr("Upload restarts it into the recovery first."));
@@ -307,9 +343,9 @@ void OtaTab::onStatusChecked(const QString& deviceId, bool reachable, const Reco
         state->setForeground(QColor(Qt::gray));
         state->setToolTip(errorMessage.isEmpty() ? tr("Not reachable") : errorMessage);
     }
-    const QString running = reportedValue(*device, "fw_version");
-    app->setText(device->connected && !running.isEmpty() ? running : kDash);
-    app->setToolTip(device->connected ? tr("Reported by the running application.") : QString());
+    const QString running = reportedValue(device, "fw_version");
+    app->setText(device.connected && !running.isEmpty() ? running : kDash);
+    app->setToolTip(device.connected ? tr("Reported by the running application.") : QString());
     recovery->setText(kDash);
     recovery->setToolTip(QString());
     if (widgets.toAppButton != nullptr) widgets.toAppButton->setEnabled(false);
@@ -339,10 +375,8 @@ QByteArray OtaTab::keyFor(const Device& device, bool* cancelled) {
 void OtaTab::startUpload(const QString& deviceId) {
     const Device* device = deviceById(deviceId);
     if (device == nullptr) return;
-    const QString address = otaAddressFor(*device);
-    const bool inRecovery = m_inRecovery.contains(deviceId);
 
-    if (!inRecovery && !device->connected) {
+    if (!m_inRecovery.contains(deviceId) && !device->connected) {
         DialogPresenter::warning(
             this, tr("Firmware Upload"),
             tr("%1 is not in the recovery, and TraceView is not connected to it to restart it "
@@ -353,18 +387,28 @@ void OtaTab::startUpload(const QString& deviceId) {
 
     const QString filePath = QFileDialog::getOpenFileName(
         this, tr("Select Firmware"), QString(), tr("Firmware Binary (*.bin);;All Files (*)"));
-    if (filePath.isEmpty()) return;
+    if (!filePath.isEmpty()) uploadFile(deviceId, filePath);
+}
+
+void OtaTab::uploadFile(const QString& deviceId, const QString& filePath) {
+    const Device* found = deviceById(deviceId);
+    if (found == nullptr) return;
+    // A copy: the dialogs below run the event loop, where the project's
+    // devices, and the rows with them, can be replaced or removed.
+    const Device device = *found;
+    const bool inRecovery = m_inRecovery.contains(deviceId);
+    const QString address = addressOf(device);
 
     // A DEVELOPMENT recovery (auth "none") needs no password.
     QByteArray keyE;
     if (!inRecovery || m_inRecovery.value(deviceId).authRequired) {
         bool cancelled = false;
-        keyE = keyFor(*device, &cancelled);
+        keyE = keyFor(device, &cancelled);
         if (cancelled) return;
     }
 
     if (inRecovery) {
-        beginUpload(deviceId, filePath, keyE);
+        beginUpload(deviceId, address, filePath, keyE);
         return;
     }
 
@@ -372,46 +416,46 @@ void OtaTab::startUpload(const QString& deviceId) {
             this, tr("Firmware Upload"),
             tr("%1 will restart into its recovery and receive %2. Then it starts the new "
                "firmware by itself.")
-                .arg(device->name, QFileInfo(filePath).fileName()),
-            tr("Restart and upload"), tr("Cancel"))) {
+                .arg(device.name, QFileInfo(filePath).fileName()),
+            tr("Restart and upload"), tr("Cancel")) ||
+        deviceById(deviceId) == nullptr) {
         return;
     }
-    m_waiting.insert(deviceId,
-                     {filePath, keyE, QDateTime::currentMSecsSinceEpoch() + kRecoveryWaitMs});
+    m_waiting.insert(deviceId, {address, filePath, keyE,
+                                QDateTime::currentMSecsSinceEpoch() + m_recoveryWaitMs});
     const RowWidgets& widgets = m_rowWidgets.value(deviceId);
     widgets.progressBar->setRange(0, 0);
     widgets.progressBar->setFormat(tr("Restarting\xE2\x80\xA6"));
-    widgets.uploadStack->setCurrentWidget(widgets.progressBar);
-    widgets.toAppButton->setEnabled(false);
+    setRowBusy(widgets, true);
     emit recoveryRequested(deviceId);
     m_pollTimer->start();
 }
 
-void OtaTab::beginUpload(const QString& deviceId, const QString& filePath, const QByteArray& keyE) {
-    const Device* device = deviceById(deviceId);
-    if (device == nullptr) return;
+void OtaTab::beginUpload(const QString& deviceId, const QString& address, const QString& filePath,
+                         const QByteArray& keyE) {
+    if (deviceById(deviceId) == nullptr) return;
     const RowWidgets& widgets = m_rowWidgets.value(deviceId);
     widgets.progressBar->setRange(0, 100);
     widgets.progressBar->setValue(0);
     widgets.progressBar->setFormat(tr("Uploading\xE2\x80\xA6 %p%"));
-    widgets.uploadStack->setCurrentWidget(widgets.progressBar);
-    widgets.toAppButton->setEnabled(false);
+    setRowBusy(widgets, true);
     m_uploading.insert(deviceId, true);
-    m_client->uploadFirmware(deviceId, otaAddressFor(*device), keyE, filePath);
+    m_client->uploadFirmware(deviceId, address, keyE, filePath);
 }
 
 void OtaTab::rebootToApp(const QString& deviceId) {
-    const Device* device = deviceById(deviceId);
-    if (device == nullptr || !m_inRecovery.contains(deviceId)) return;
+    const Device* found = deviceById(deviceId);
+    if (found == nullptr || !m_inRecovery.contains(deviceId)) return;
+    const Device device = *found;  // a copy, as in uploadFile()
     QByteArray keyE;
     if (m_inRecovery.value(deviceId).authRequired) {
         bool cancelled = false;
-        keyE = keyFor(*device, &cancelled);
-        if (cancelled) return;
+        keyE = keyFor(device, &cancelled);
+        if (cancelled || deviceById(deviceId) == nullptr) return;
     }
     m_uploading.insert(deviceId, true);
     m_rowWidgets.value(deviceId).toAppButton->setEnabled(false);
-    m_client->rebootToApp(deviceId, otaAddressFor(*device), keyE);
+    m_client->rebootToApp(deviceId, addressOf(device), keyE);
 }
 
 void OtaTab::onUploadProgress(const QString& deviceId, qint64 sent, qint64 total) {
@@ -425,14 +469,33 @@ void OtaTab::onUploadProgress(const QString& deviceId, qint64 sent, qint64 total
     }
 }
 
+void OtaTab::setRowBusy(const RowWidgets& widgets, bool busy) {
+    widgets.uploadStack->setCurrentWidget(busy ? static_cast<QWidget*>(widgets.progressBar)
+                                               : widgets.uploadButton);
+    if (busy) widgets.toAppButton->setEnabled(false);
+    widgets.toAppButton->setVisible(!busy);
+    widgets.cancelButton->setVisible(busy);
+}
+
+void OtaTab::cancelUpload(const QString& deviceId) {
+    if (m_waiting.remove(deviceId) == 0) {
+        m_client->cancelUpload(deviceId);  // reported by onUploadFinished()
+        return;
+    }
+    finishRow(deviceId);
+    if (const Device* device = deviceById(deviceId)) {
+        emit statusMessage(tr("%1: upload cancelled.").arg(device->name));
+    }
+}
+
 void OtaTab::finishRow(const QString& deviceId) {
     m_uploading.remove(deviceId);
     const RowWidgets& widgets = m_rowWidgets.value(deviceId);
-    if (widgets.uploadStack == nullptr) return;
-    widgets.uploadStack->setCurrentWidget(widgets.uploadButton);
+    if (widgets.uploadStack != nullptr) setRowBusy(widgets, false);
 }
 
-void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                              OtaFailure failure) {
     finishRow(deviceId);
     const Device* device = deviceById(deviceId);
     const QString name = device != nullptr ? device->name : deviceId;
@@ -444,13 +507,18 @@ void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QStri
         emit statusMessage(tr("%1: %2").arg(name, message));
         return;
     }
-    if (message.contains(QLatin1String("wrong password"), Qt::CaseInsensitive)) {
+    if (failure == OtaFailure::Cancelled) {
+        emit statusMessage(tr("%1: %2").arg(name, message));
+        return;
+    }
+    if (failure == OtaFailure::BadPassword) {
         m_sessionPasswords.remove(deviceId);  // ask again next time
     }
     DialogPresenter::warning(this, tr("Firmware Upload"), tr("%1: %2").arg(name, message));
 }
 
-void OtaTab::onRebootFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaTab::onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                              OtaFailure failure) {
     finishRow(deviceId);
     const Device* device = deviceById(deviceId);
     const QString name = device != nullptr ? device->name : deviceId;
@@ -458,6 +526,7 @@ void OtaTab::onRebootFinished(const QString& deviceId, bool success, const QStri
         m_inRecovery.remove(deviceId);
         emit statusMessage(tr("%1: %2").arg(name, message));
     } else {
+        if (failure == OtaFailure::BadPassword) m_sessionPasswords.remove(deviceId);
         DialogPresenter::warning(this, tr("Firmware Upload"), tr("%1: %2").arg(name, message));
     }
 }
