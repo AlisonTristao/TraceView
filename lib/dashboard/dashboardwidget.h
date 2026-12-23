@@ -129,6 +129,12 @@ public:
         Q_UNUSED(paused);
     }
 
+    // The device this widget is bound to connected or dropped (the header
+    // dot's state). For a widget whose last reading would pass for a live one.
+    virtual void deviceConnectionChanged(bool connected) {
+        Q_UNUSED(connected);
+    }
+
     // Clears whatever this widget is currently showing -- chart series
     // buffers, a terminal's scrollback, a log -- triggered by the header's
     // clear button (HeaderControl::Clear).

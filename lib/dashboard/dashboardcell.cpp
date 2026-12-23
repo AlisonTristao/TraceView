@@ -332,6 +332,9 @@ void DashboardCell::setConnected(bool connected) {
         return;
     }
     m_connected = connected;
+    if (m_content) {
+        m_content->deviceConnectionChanged(connected);
+    }
     update();
 }
 

@@ -376,6 +376,7 @@ lives in its own module under
     readout beside it. `valueChanged(int)` fires while dragging.
   - **LED** (`led`) — an indicator lamp bound to one telemetry field: lit
     while the value meets a condition, or showing it as a `0xRRGGBB` color.
+    It goes out when its device disconnects, until a new reading arrives.
 
   All four draw in a control style (Dashboard, Engineering, Scientific,
   Panel, Retro): the app-wide one from View → Control Style, or their own

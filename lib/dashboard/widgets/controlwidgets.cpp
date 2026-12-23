@@ -903,6 +903,13 @@ void LedWidget::onTextSample(quint32 sourceId, quint16 topicId, quint64 timestam
     Q_UNUSED(text);
 }
 
+void LedWidget::deviceConnectionChanged(bool connected) {
+    if (!connected) {
+        m_hasValue = false;  // an alarm lamp must not stay lit on old news
+        updateLamp();
+    }
+}
+
 void LedWidget::setValue(double value) {
     m_value = value;
     m_hasValue = true;
