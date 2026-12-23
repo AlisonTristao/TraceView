@@ -114,6 +114,18 @@ bool AudioPlayback::start() {
         stop();
         return false;
     }
+    // Unplugging the output stops the sink for good. Closed here, isRunning()
+    // is false and the caller's retry opens the new default output. Queued:
+    // the sink must not be deleted from inside its own signal.
+    connect(
+        m_sink, &QAudioSink::stateChanged, this,
+        [this, sink = m_sink] {
+            if (sink == m_sink && sink->state() == QAudio::StoppedState &&
+                sink->error() != QAudio::NoError) {
+                stop();
+            }
+        },
+        Qt::QueuedConnection);
     m_deviceName = device.description();
     m_error.clear();
     return true;
