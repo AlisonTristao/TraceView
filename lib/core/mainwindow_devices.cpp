@@ -407,8 +407,14 @@ DeviceConnection* MainWindow::rebuildDeviceConnection(const Device& device) {
     // than repointed: hubPeersFor() re-resolves against the new backend's
     // catalog on its next poll anyway.
     releaseHubPeerWatch(device.id);
-    if (DeviceConnection* old = m_deviceConnections.value(device.id)) {
+    // Out of the hash before it closes: closing reports the drop as a live
+    // change of this device, and applyDeviceChange() would find the old type
+    // still in place there and rebuild a second time, from inside this one.
+    if (DeviceConnection* old = m_deviceConnections.take(device.id)) {
         old->disconnectFrom();
+        // Nothing late from it may speak for the device any more.
+        old->disconnect(this);
+        old->backend()->disconnect(this);
         old->deleteLater();
     }
     // Same build steps onDeviceAdded() uses, so every signal connection keyed
