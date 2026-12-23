@@ -58,6 +58,7 @@
 #include "startuploadingoverlay.h"
 #include "logs/logviewer.h"
 #include "homepage.h"
+#include "ota/otaclient.h"
 #include "ota/otatab.h"
 #include "paneldockcontroller.h"
 #include "preferences/appsettings.h"
@@ -278,6 +279,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         }
     });
     connect(m_devicesGrid, &DevicesGrid::deviceReportedInfoChanged, this, [this](const QString& id) {
+        const QVector<Device> reporting = m_devicesGrid->devices();
+        const Device* reporter = findDevice(reporting, id);
+        const QString endpoint = reporter ? reportedOtaEndpoint(*reporter) : QString();
+        if (!endpoint.isEmpty()) {
+            m_lastOtaEndpoints.insert(id, endpoint);
+        }
         for (const Device& device : m_devicesGrid->devices()) {
             if (device.id != id || !device.connected || !isTraceKitDevice(device.reportedInfo) ||
                 m_traceKitClockSynced.contains(id)) {

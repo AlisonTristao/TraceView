@@ -335,15 +335,13 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
                 reply(AgentToolResult::error(QStringLiteral("The user declined.")));
                 return;
             }
-            QFile::remove(target);  // QFile::copy() never overwrites
         }
-        if (!QFile::copy(source, target)) {
-            reply(AgentToolResult::error(QStringLiteral("Couldn't write \"%1\".").arg(target)));
+        QString error;
+        if (!DashboardGallery::exportTo(source, target, &error)) {
+            reply(AgentToolResult::error(
+                QStringLiteral("Couldn't write \"%1\": %2").arg(target, error)));
             return;
         }
-        // A copy out of the Qt resource system comes out read-only.
-        QFile::setPermissions(target, QFile::permissions(target) | QFileDevice::WriteOwner |
-                                          QFileDevice::WriteUser);
         reply(AgentToolResult::text(QStringLiteral("Wrote %1.").arg(target)));
     };
     registry->registerTool(exportGallery);

@@ -259,6 +259,13 @@ void TestAgentTools::exportsKeepTheirExtension() {
     QVERIFY(!QFile::exists(m_files.filePath("a.hta")));
     QVERIFY(QFile::exists(m_files.filePath("a.hta.tvproj")));
 
+    // Onto its own source: refused, and the dashboard is still there.
+    const QString own = DashboardGallery::pathFor(kProject);
+    const Answer itself = call("export_gallery_dashboard", {{"name", kProject}, {"path", own}},
+                               QMessageBox::Yes);
+    QVERIFY(itself.isError);
+    QVERIFY(QFileInfo(own).size() > 0);
+
     QVERIFY(!call("export_btp_traffic", {{"path", m_files.filePath("b.bat")}}).isError);
     QVERIFY(!QFile::exists(m_files.filePath("b.bat")));
     QVERIFY(QFile::exists(m_files.filePath("b.bat.jsonl")));
