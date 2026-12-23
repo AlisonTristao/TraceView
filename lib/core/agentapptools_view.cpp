@@ -244,7 +244,10 @@ void AgentAppTools::registerDashboardViewTools(MainWindow* window, ToolRegistry*
                                "medium first.")));
             return;
         }
-        const int steps = args.value("steps").toInt();
+        // Each step lays the whole dashboard out again; this many already goes
+        // from one end of the canvas's range to the other.
+        constexpr int kMaxSteps = 100;
+        const int steps = qBound(-kMaxSteps, args.value("steps").toInt(), kMaxSteps);
         for (int i = 0; i < qAbs(steps); ++i) {
             steps > 0 ? grid->growCanvasHeight() : grid->shrinkCanvasHeight();
         }
@@ -292,8 +295,11 @@ void AgentAppTools::registerDashboardViewTools(MainWindow* window, ToolRegistry*
                            .toJson();
     show.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
         const QString view = args.value("view").toString();
-        if (view == QLatin1String("devices") && window->m_devicesTabIndex < 0) {
-            reply(AgentToolResult::error(QStringLiteral("The devices page needs Developer mode.")));
+        // User mode has no way to these: File and the Devices tab are hidden.
+        static const QStringList kDeveloperViews = {"devices", "ota", "btp_monitor"};
+        if (kDeveloperViews.contains(view) && !window->developerUiActive()) {
+            reply(AgentToolResult::error(QStringLiteral(
+                "That view needs Developer mode; the user has to log in (Access menu).")));
             return;
         }
         // Answered first: settings and the notification history are dialogs

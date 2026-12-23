@@ -178,6 +178,8 @@ set_target_properties(test_devicelifecycle PROPERTIES AUTORCC ON)
 # directory (see the test's own initTestCase()) so it neither reads nor
 # leaves behind the real TraceView account list.
 add_traceview_test(test_usermodemanager traceview_ui)
+# Accounts stored by earlier versions, and resuming the login on a new launch.
+add_traceview_test(test_usermodelegacy traceview_ui)
 add_traceview_test(test_mainwindowchrome traceview_ui)
 # Closing the window, or a TraceKit panel in it, with an install running.
 add_traceview_test(test_mainwindowclose traceview_ui traceview_ota)
@@ -187,6 +189,10 @@ add_traceview_test(test_scriptruntime traceview_diagram Qt6::Qml)
 add_traceview_test(test_devicescripts traceview_ui Qt6::Qml)
 target_sources(test_devicescripts PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
 set_target_properties(test_devicescripts PROPERTIES AUTORCC ON)
+# What the MCP tools ask the user, and that access can be taken back.
+add_traceview_test(test_agenttools traceview_ui Qt6::Qml)
+target_sources(test_agenttools PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
+set_target_properties(test_agenttools PROPERTIES AUTORCC ON)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.

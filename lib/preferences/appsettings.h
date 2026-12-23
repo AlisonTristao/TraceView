@@ -65,6 +65,9 @@ public:
     // --mcp`) may drive this app -- see docs/MCP.md. Off by default: turning
     // it on is the user's consent to being driven.
     bool agentBridgeEnabled() const;
+    // Whether they may right now: agentBridgeEnabled(), or
+    // allowAgentBridgeThisRun() and not turned off since.
+    bool agentBridgeActive() const;
     // Whether an AI assistant's hardware access and destructive actions go
     // through without asking. Deliberately not in the update_settings tool's
     // list: only the user can grant it, never the assistant itself.
@@ -116,7 +119,11 @@ public:
     void setManifestCacheEnabled(bool enabled);
     void setManifestCacheSkipOnHello(bool skip);
     void setVerboseSerialLogging(bool enabled);
+    // Off also ends an access that was only on for this run.
     void setAgentBridgeEnabled(bool enabled);
+    // Access for this run only (TraceView started with --agent-bridge), not
+    // stored.
+    void allowAgentBridgeThisRun();
     void setAgentAutoApprove(bool enabled);
     void setScriptBridgeEnabled(bool enabled);
     void setScriptBridgePort(int port);
@@ -159,6 +166,7 @@ private:
 
     mutable QMutex m_cacheMutex;  // the Android serial transport may read off the UI thread
     mutable QHash<QByteArray, QVariant> m_cache;
+    bool m_agentBridgeThisRun = false;
 };
 
 }  // namespace traceview

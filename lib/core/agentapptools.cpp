@@ -51,7 +51,14 @@ bool AgentAppTools::confirm(MainWindow* window, const QString& title, const QStr
     // "Yes to All" is the user granting every later request too -- the same
     // switch as Settings > Connections > AI assistants.
     const auto answer = DialogPresenter::question(
-        window, title, text, QMessageBox::Yes | QMessageBox::YesToAll | QMessageBox::No,
+        window, title,
+        text + QStringLiteral("\n\n") +
+            QCoreApplication::translate(
+                "AgentAppTools",
+                "\"Yes to All\" allows everything from now on without asking again, firmware "
+                "updates, deletions and device scripts included. You can take it back in "
+                "Settings > Connections > AI assistants."),
+        QMessageBox::Yes | QMessageBox::YesToAll | QMessageBox::No,
         QMessageBox::No);
     if (answer == QMessageBox::YesToAll) {
         settings.setAgentAutoApprove(true);
@@ -64,14 +71,17 @@ bool AgentAppTools::allowHardware(MainWindow* window, const QString& what) {
     if (window->m_agentHardwareAllowed || AppSettings::instance().agentAutoApprove()) {
         return true;
     }
-    window->m_agentHardwareAllowed = confirm(
+    const bool allowed = confirm(
         window, QCoreApplication::translate("AgentAppTools", "AI Assistant"),
         QCoreApplication::translate(
             "AgentAppTools",
             "An AI assistant wants to %1.\n\nAllow it to connect devices and send them commands "
             "until AI assistant access is turned off or TraceView closes?")
             .arg(what));
-    return window->m_agentHardwareAllowed;
+    // After "Yes to All" the setting alone grants it, so that turning the
+    // setting off brings the question back.
+    window->m_agentHardwareAllowed = allowed && !AppSettings::instance().agentAutoApprove();
+    return allowed;
 }
 
 void AgentAppTools::registerStateTools(MainWindow* window, ToolRegistry* registry) {

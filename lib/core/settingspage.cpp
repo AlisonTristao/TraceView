@@ -457,7 +457,8 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
     QGroupBox* agentSection = addSection(connectionsPage, tr("AI assistants"));
     auto* agentBridge =
         new QCheckBox(tr("Let AI assistants such as Claude control TraceView"), agentSection);
-    agentBridge->setChecked(settings.agentBridgeEnabled());
+    agentBridge->setObjectName("agentBridge");
+    agentBridge->setChecked(settings.agentBridgeActive());
     agentBridge->setToolTip(
         tr("An assistant connected over MCP can then create workspaces and widgets, read "
            "telemetry and take screenshots of this window. Its dashboard edits can be undone."));
@@ -466,21 +467,27 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
 
     auto* agentAutoApprove =
         new QCheckBox(tr("Allow everything without asking"), agentSection);
+    agentAutoApprove->setObjectName("agentAutoApprove");
     agentAutoApprove->setChecked(settings.agentAutoApprove());
     agentAutoApprove->setToolTip(
         tr("The assistant can then connect devices, send them commands, flash firmware, "
            "delete things and overwrite files without a confirmation each time. Only for "
            "assistants you trust."));
-    agentAutoApprove->setEnabled(agentBridge->isChecked());
+    // Stays within reach while it is on, so it can always be taken back.
+    agentAutoApprove->setEnabled(agentBridge->isChecked() || agentAutoApprove->isChecked());
     addCheckBoxRow(formFor(agentSection), agentAutoApprove);
     connect(agentAutoApprove, &QCheckBox::toggled, &settings,
             &AppSettings::setAgentAutoApprove);
-    connect(agentBridge, &QCheckBox::toggled, agentAutoApprove, &QWidget::setEnabled);
-    // "Yes to All" in a confirmation turns it on from outside this page.
+    // Both change from outside this page too: "Yes to All" in a confirmation,
+    // and a run started by an assistant.
     connect(&settings, &AppSettings::agentPreferencesChanged, agentAutoApprove,
-            [agentAutoApprove, &settings] {
-                const QSignalBlocker block(agentAutoApprove);
+            [agentBridge, agentAutoApprove, &settings] {
+                const QSignalBlocker blockBridge(agentBridge);
+                const QSignalBlocker blockApprove(agentAutoApprove);
+                agentBridge->setChecked(settings.agentBridgeActive());
                 agentAutoApprove->setChecked(settings.agentAutoApprove());
+                agentAutoApprove->setEnabled(agentBridge->isChecked() ||
+                                             agentAutoApprove->isChecked());
             });
 
     // Two registrations cover every Claude on the computer: Claude Code's
