@@ -2,6 +2,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDir>
 #include <QFileDialog>
 #include <QFontDatabase>
 #include <QGroupBox>
@@ -26,6 +27,7 @@
 #include "diagnostics/hexdump.h"
 #include "protocol/channelseal.h"
 #include "protocol/keyderivation.h"
+#include "theme/dialogpresenter.h"
 
 namespace traceview {
 
@@ -555,10 +557,18 @@ void BtpMonitorTab::onExportClicked() {
     const QString path = QFileDialog::getSaveFileName(
         this, tr("Export Captured Frames"), QStringLiteral("btp_frames.jsonl"),
         tr("JSON Lines (*.jsonl);;CSV (*.csv)"));
-    if (path.isEmpty()) {
-        return;
+    if (!path.isEmpty()) {
+        exportTo(path);
     }
-    exportFrames(m_log->entries(), path);
+}
+
+void BtpMonitorTab::exportTo(const QString& path) {
+    QString error;
+    if (!exportFrames(m_log->entries(), path, &error)) {
+        DialogPresenter::warning(
+            this, tr("Export Captured Frames"),
+            tr("Couldn't write %1: %2").arg(QDir::toNativeSeparators(path), error));
+    }
 }
 
 void BtpMonitorTab::setPaused(bool paused) {

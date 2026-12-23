@@ -1,3 +1,8 @@
+#include <QApplication>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest/QtTest>
 #include <btp/codec.hpp>
 
@@ -27,6 +32,7 @@ private slots:
     void ringDropsOldestPastCapacityAndSeqKeepsClimbing();
     void clearEmptiesAndEmits();
     void aFullLogAnnouncesTheLeavingRowBeforeMoving();
+    void aFailedExportSaysSo();
 };
 
 void TestFrameLog::recordFrameAssignsMonotonicSeqAndStamps() {
@@ -109,6 +115,32 @@ void TestFrameLog::aFullLogAnnouncesTheLeavingRowBeforeMoving() {
     const QString last = QString::number(FrameLog::kCapacity);
     QCOMPARE(before, (QStringList{QStringLiteral("1"), last}));
     QCOMPARE(after, (QStringList{QStringLiteral("2"), last}));
+}
+
+void TestFrameLog::aFailedExportSaysSo() {
+    FrameLog log;
+    log.recordFrame(FrameDirection::Inbound, QStringLiteral("d"), QStringLiteral("D"),
+                    makeFrame(btp::MessageType::Control));
+    BtpMonitorTab tab(&log, [](const QString&) { return QString(); });
+    QStringList warnings;
+    QTimer closer;
+    connect(&closer, &QTimer::timeout, this, [&warnings] {
+        if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+            warnings << box->text();
+            box->accept();
+        }
+    });
+    closer.start(10);
+
+    QTemporaryDir folder;
+    tab.exportTo(folder.filePath(QStringLiteral("frames.jsonl")));
+    QVERIFY(QFileInfo::exists(folder.filePath(QStringLiteral("frames.jsonl"))));
+    QTest::qWait(50);
+    QVERIFY(warnings.isEmpty());
+
+    tab.exportTo(folder.filePath(QStringLiteral("missing/frames.jsonl")));
+    QCOMPARE(warnings.size(), 1);
+    QVERIFY(warnings.first().contains(QStringLiteral("frames.jsonl")));
 }
 
 }  // namespace
