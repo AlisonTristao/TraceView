@@ -491,6 +491,11 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
     clearItems();
 
     const QJsonArray items = object.value("items").toArray();
+    QSet<QString> fileIds;
+    for (const QJsonValue& value : items) {
+        fileIds.insert(value.toObject().value("id").toString());
+    }
+    QSet<QString> loadedIds;
     for (const QJsonValue& value : items) {
         bool ok = false;
         DashboardItem item = dashboardItemFromJson(value.toObject(), &ok);
@@ -502,6 +507,20 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
         if (!ok) {
             continue;
         }
+        if (loadedIds.contains(item.id)) {
+            // The same id twice (a file merged by hand). Made from the
+            // repeated id, not random: every load has to give the same one,
+            // since the runtime state and the subscriptions go by it.
+            const QString repeated = item.id;
+            for (int n = 2; fileIds.contains(item.id) || loadedIds.contains(item.id); ++n) {
+                item.id = QUuid::createUuidV5(QUuid(), QStringLiteral("%1#%2").arg(repeated).arg(n))
+                              .toString(QUuid::WithoutBraces);
+            }
+            if (!isKeyAvailable(item.key, QString())) {
+                item.key.clear();
+            }
+        }
+        loadedIds.insert(item.id);
         item.config = resolvedConfig(item.config);
         m_items.append(item);
         createCell(item);

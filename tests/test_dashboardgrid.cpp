@@ -118,6 +118,7 @@ private slots:
     void changingATypeKeepsTheLayerOnScreen();
     void undoNeverLeavesAWidgetBelowTheCanvas();
     void pasteStaysInsideEveryLayoutsCanvas();
+    void repeatedItemIdsAreToldApart();
 };
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
@@ -1441,6 +1442,38 @@ void TestDashboardGrid::pasteStaysInsideEveryLayoutsCanvas() {
             QVERIFY(qAbs(saved.height - loaded.height) < 1e-6);
         }
     }
+}
+
+// A hand-merged project can hold the same id twice.
+void TestDashboardGrid::repeatedItemIdsAreToldApart() {
+    const auto item = [](const QString& id, const QString& key, double x) {
+        return QJsonObject{{"id", id}, {"type", "led"}, {"key", key},     {"x", x},
+                           {"y", 0.0}, {"width", 0.25}, {"height", 0.25}};
+    };
+    const QJsonObject json{{"items", QJsonArray{item("a", "k", 0.0), item("b", "", 0.25),
+                                                item("a", "k", 0.5), item("a", "", 0.75)}}};
+    DashboardGrid grid;
+    grid.fromJson(json);
+    const QStringList ids = layerIds(grid);
+    QCOMPARE(ids.size(), 4);
+    QCOMPARE(QSet<QString>(ids.begin(), ids.end()).size(), 4);
+    // The first keeps its id and key, so do the ids nobody repeats.
+    QCOMPARE(ids[0], QString("a"));
+    QCOMPARE(ids[1], QString("b"));
+    QCOMPARE(grid.findItem("a")->key, QString("k"));
+    QVERIFY(grid.findItem(ids[2])->key.isEmpty());
+
+    // Runtime state and subscriptions go by id: loading the same file again
+    // gives the same ones, and so does what it saves.
+    DashboardGrid again;
+    again.fromJson(json);
+    QCOMPARE(layerIds(again), ids);
+    again.fromJson(grid.toJson());
+    QCOMPARE(layerIds(again), ids);
+
+    // No cell is left behind.
+    grid.fromJson({});
+    QVERIFY(grid.findChildren<DashboardCell*>().isEmpty());
 }
 
 QTEST_MAIN(TestDashboardGrid)
