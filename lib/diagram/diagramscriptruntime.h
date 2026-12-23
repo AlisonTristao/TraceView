@@ -34,6 +34,7 @@ class DiagramScriptRuntime : public QObject {
 public:
     enum class State {
         Empty,    // no script
+        Blocked,  // not accepted on this machine (ScriptTrust), never evaluated
         Running,
         Failed,   // did not evaluate
         Stopped,  // interrupted: a call ran too long
@@ -47,9 +48,11 @@ public:
     explicit DiagramScriptRuntime(QObject* parent = nullptr);
     ~DiagramScriptRuntime() override;
 
+    // The only way a script starts, whoever asks for it: a script ScriptTrust
+    // does not know is held back (State::Blocked) without being evaluated.
     // Replaces the running script with `source`: discards the previous
     // QJSEngine (and any state it held) and evaluates the new one fresh.
-    // Returns false -- and emits errorOccurred() -- if `source` itself
+    // Returns false if it was held back and -- with errorOccurred() -- if `source` itself
     // fails to parse/evaluate; the runtime is left with an empty script in
     // that case (no handlers, no timers), not the old one.
     bool setScript(const QString& source);
@@ -65,6 +68,10 @@ public:
     }
     bool isRunning() const {
         return m_state == State::Running;
+    }
+    // There is a script and it is not running, for whatever reason.
+    bool isOff() const {
+        return m_state != State::Running && m_state != State::Empty;
     }
 
     // Calls the script's onTelemetry(sample) function, if it defined one --

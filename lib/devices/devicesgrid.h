@@ -76,6 +76,9 @@ public:
     // Live mirror of Backend::deviceInfoReported, no deviceUpdated(). Also
     // refreshes an open dialog (deviceReportedInfoChanged()).
     void setDeviceReportedInfo(const QString& id, const QVector<DeviceInfoRecord>& info);
+    // DeviceCard::setScriptOff(). Not part of Device: undo must not bring an
+    // old value back.
+    void setDeviceScriptOff(const QString& id, bool off);
     // Makes an open config dialog re-pull its catalog (MainWindow calls it on
     // Backend::catalogChanged, which comes after the handshake). Not through
     // deviceUpdated, which would re-apply the connection.

@@ -92,7 +92,25 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
             return;
         }
         window->addRecentFile(path);
-        reply(AgentToolResult::text(QStringLiteral("Opened %1.").arg(label)));
+        if (AppSettings::instance().agentAutoApprove()) {
+            QStringList scripts;
+            for (const Device& device : window->heldScriptDevices()) {
+                scripts.append(device.script);
+            }
+            window->runHeldScripts(scripts, /*remember=*/false);
+        }
+        QStringList off;
+        for (const Device& device : window->heldScriptDevices()) {
+            off.append(device.name.isEmpty() ? device.id : device.name);
+        }
+        QString text = QStringLiteral("Opened %1.").arg(label);
+        if (!off.isEmpty()) {
+            text += QStringLiteral(
+                        " The scripts of these devices stay off until the user accepts them in "
+                        "TraceView: %1.")
+                        .arg(off.join(QStringLiteral(", ")));
+        }
+        reply(AgentToolResult::text(text));
     };
 
     AgentTool open;
@@ -100,7 +118,9 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
     open.title = "Open project";
     open.description =
         "Opens a .tvproj file after the user confirms (unsaved changes to the open project are "
-        "lost). Paths of recent projects come from list_projects.";
+        "lost). Paths of recent projects come from list_projects. Device scripts the project "
+        "brings stay off until the user accepts them, unless everything is allowed without "
+        "asking.";
     open.inputSchema = AgentSchema().string("path", "Absolute path of the .tvproj.", true).toJson();
     open.handler = [openPath](const QJsonObject& args, const AgentToolReply& reply) {
         const QString path = args.value("path").toString();

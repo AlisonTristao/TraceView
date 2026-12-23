@@ -4,6 +4,7 @@
 #include <QTimer>
 #include <utility>
 
+#include "diagram/scripttrust.h"
 #include "diagram/scriptwatchdog.h"
 
 namespace traceview {
@@ -29,6 +30,11 @@ bool DiagramScriptRuntime::setScript(const QString& source) {
     if (source.trimmed().isEmpty()) {
         setState(State::Empty);
         return true;
+    }
+
+    if (!ScriptTrust::isAccepted(source)) {
+        setState(State::Blocked);
+        return false;
     }
 
     if (!m_watchdog) {

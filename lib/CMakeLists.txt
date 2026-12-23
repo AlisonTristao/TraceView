@@ -583,6 +583,10 @@ add_library(traceview_diagram STATIC
     diagram/diagramscriptruntime.h
     diagram/diagramblockconfigdialog.cpp
     diagram/diagramblockconfigdialog.h
+    diagram/scriptreviewdialog.cpp
+    diagram/scriptreviewdialog.h
+    diagram/scripttrust.cpp
+    diagram/scripttrust.h
     diagram/scriptwatchdog.cpp
     diagram/scriptwatchdog.h
 )

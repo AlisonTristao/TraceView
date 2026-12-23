@@ -28,6 +28,8 @@
 #include "diagnostics/framelog.h"
 #include "diagnostics/notificationlog.h"
 #include "diagram/diagramscriptruntime.h"
+#include "diagram/scriptreviewdialog.h"
+#include "diagram/scripttrust.h"
 #include "ota/otadevicepanel.h"
 #include "ota/otatab.h"
 #include "preferences/appsettings.h"
@@ -530,11 +532,58 @@ void MainWindow::onDeviceScriptStateChanged(const QString& deviceId) {
     const DiagramScriptRuntime* runtime = m_scriptRuntimes.value(deviceId);
     const QVector<Device> devices = m_devicesGrid->devices();
     const Device* device = findDevice(devices, deviceId);
-    if (runtime && device && runtime->state() == DiagramScriptRuntime::State::Stopped) {
+    if (!runtime || !device) {
+        return;
+    }
+    m_devicesGrid->setDeviceScriptOff(deviceId, runtime->isOff());
+    if (runtime->state() == DiagramScriptRuntime::State::Stopped) {
         postStatus(tr("The script of \"%1\" was stopped: it froze the app for too long.")
                        .arg(device->name),
                    8000, StatusSeverity::Warning);
     }
+}
+
+QVector<Device> MainWindow::heldScriptDevices() const {
+    QVector<Device> held;
+    for (const Device& device : m_devicesGrid->devices()) {
+        const DiagramScriptRuntime* runtime = m_scriptRuntimes.value(device.id);
+        if (runtime && runtime->state() == DiagramScriptRuntime::State::Blocked) {
+            held.append(device);
+        }
+    }
+    return held;
+}
+
+void MainWindow::runHeldScripts(const QStringList& scripts, bool remember) {
+    for (const Device& device : heldScriptDevices()) {
+        if (!scripts.contains(device.script)) {
+            continue;
+        }
+        if (remember) {
+            ScriptTrust::accept(device.script);
+        } else {
+            ScriptTrust::acceptForSession(device.script);
+        }
+        m_scriptRuntimes.value(device.id)->setScript(device.script);
+    }
+}
+
+void MainWindow::askAboutHeldScripts() {
+    delete m_scriptQuestion;
+    QStringList names;
+    QStringList scripts;
+    for (const Device& device : heldScriptDevices()) {
+        names.append(device.name.isEmpty() ? device.id : device.name);
+        scripts.append(device.script);
+    }
+    if (names.isEmpty()) {
+        return;
+    }
+    m_scriptQuestion = new ScriptReviewDialog(names, this);
+    connect(m_scriptQuestion, &QDialog::accepted, this,
+            [this, scripts] { runHeldScripts(scripts, /*remember=*/true); });
+    connect(m_scriptQuestion, &QDialog::finished, m_scriptQuestion, &QObject::deleteLater);
+    DialogPresenter::show(m_scriptQuestion, DialogPresenter::Style::Card);
 }
 
 void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {

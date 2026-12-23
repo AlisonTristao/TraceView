@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QStringList>
+#include <QTimer>
 #include <algorithm>
 
 #if defined(Q_OS_WIN)
@@ -119,6 +120,7 @@ bool MainWindow::confirmDiscardChanges(const QString& title) {
 }
 
 void MainWindow::startNewProject() {
+    delete m_scriptQuestion;
     ProjectStore::instance().reset();
     WorkspaceManager::instance().reset();
     applyWorkspaceAppearance();  // a fresh workspace follows the app-wide look
@@ -280,6 +282,8 @@ bool MainWindow::loadProjectFile(const QString& path) {
         WorkspaceManager::instance().fromJson(workspacesSection);
     }
 
+    delete m_scriptQuestion;  // about the project that was open
+
     // Devices first: a widget resolves its device when created and never
     // retries. Old projects have no devices section; fromJson() of an empty
     // object clears the list.
@@ -301,6 +305,10 @@ bool MainWindow::loadProjectFile(const QString& path) {
     refreshLayersPanel();
     refreshWorkspaceStrip();
     markProjectClean();
+    // Later, so it never holds up the load -- nor asks when an assistant
+    // allowed to do everything opened the project (its tool has started the
+    // scripts by then).
+    QTimer::singleShot(0, this, &MainWindow::askAboutHeldScripts);
     return true;
 }
 

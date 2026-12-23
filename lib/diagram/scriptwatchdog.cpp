@@ -6,6 +6,8 @@
 namespace traceview {
 
 namespace {
+using Clock = std::chrono::steady_clock;
+
 constexpr int kPollMs = 100;
 }  // namespace
 

@@ -34,11 +34,9 @@ protected:
     void run() override;
 
 private:
-    using Clock = std::chrono::steady_clock;
-
     struct Call {
         QJSEngine* engine;
-        Clock::time_point deadline;
+        std::chrono::steady_clock::time_point deadline;
         bool interrupted;
     };
 
