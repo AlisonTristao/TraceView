@@ -674,6 +674,12 @@ MainWindow::~MainWindow() {
         disconnect(it.key(), nullptr, this, nullptr);
     }
     m_consumerSubscriptions.clear();
+    // Likewise the connections, which close (and say so) as they are deleted.
+    const auto connections = findChildren<DeviceConnection*>(Qt::FindDirectChildrenOnly);
+    for (DeviceConnection* connection : connections) {
+        connection->disconnect(this);
+        connection->backend()->disconnect(this);
+    }
 }
 
 void MainWindow::notify(const QString& text, int timeoutMs, StatusSeverity severity,

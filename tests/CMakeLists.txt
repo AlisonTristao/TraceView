@@ -113,7 +113,7 @@ add_traceview_test(test_robotlogwidget traceview_dashboard)
 # topico 26: a Device that connects THROUGH another Device. traceview_ui so
 # it can build a real DeviceConnection/BtpBackend pair, which is what the
 # multiplexing test drives -- no port and no hardware are involved.
-add_traceview_test(test_hubtransport traceview_ui traceview_protocol btp::codec)
+add_traceview_test(test_hubtransport traceview_ui traceview_protocol btp::codec Qt6::Network)
 # The three-implementations-one-contract check: this derives the same key
 # octets as bally_OS's provisioner and the hub's console command, against a
 # vector that provisioner actually produced.
@@ -153,10 +153,20 @@ add_traceview_test(test_tcptransport traceview_ui Qt6::Network)
 # hardware in CI" paths: starts disconnected, closes/writes cleanly with
 # nothing open, invalid target fails without crashing).
 add_traceview_test(test_usbhidmanager traceview_ui)
+# The same class over a fake hidapi defined by the test: what reaches the app
+# when a device is closed, reopened or unplugged.
+if(TRACEVIEW_ENABLE_USB_HID)
+    add_traceview_test(test_usbhidsession traceview_ui hidapi::hidapi)
+endif()
 # One device's real connection (Transport + Backend pair, ambient reconnect
 # intent) -- see lib/core/deviceconnection.h. traceview_ui so it can
 # construct a BtpBackend the same way DeviceConnection itself does.
-add_traceview_test(test_deviceconnection traceview_ui Qt6::Network)
+add_traceview_test(test_deviceconnection traceview_ui Qt6::Network btp::node btp::codec)
+# MainWindow, DevicesGrid and DeviceConnection wired as in the app, against a
+# robot on 127.0.0.1 (fakerobot.h, a real btp::Node behind a QTcpServer).
+add_traceview_test(test_devicelifecycle traceview_ui Qt6::Network btp::node btp::codec)
+target_sources(test_devicelifecycle PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
+set_target_properties(test_devicelifecycle PROPERTIES AUTORCC ON)
 # Developer/User access mode (lib/core/usermodemanager.h): default "admin"
 # account seeding on first run, login/logout, and the account-management
 # mutators' Developer-mode gating (refusing to touch accounts, or to drop

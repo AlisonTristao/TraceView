@@ -1011,6 +1011,12 @@ target_link_libraries(traceview_ui
         traceview_agent
 )
 
+if(TRACEVIEW_ENABLE_SERIAL)
+    target_sources(traceview_ui PRIVATE
+        core/serialportlist.cpp
+        core/serialportlist.h
+    )
+endif()
 if(TRACEVIEW_ENABLE_SERIAL AND NOT ANDROID)
     target_link_libraries(traceview_ui PUBLIC Qt6::SerialPort)
 endif()

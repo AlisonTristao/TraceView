@@ -68,22 +68,87 @@ BtpSessionAxes toBtpSessionAxes(TransportType type) {
     }
     return {BtpSession::Framing::CobsStream, btp::kSerialTransport};
 }
+// Stands in for a transport this build does not have (USB on iOS, HID on
+// Android), so a device saved on another computer is merely never connected.
+class UnavailableTransport : public Transport {
+public:
+    using Transport::Transport;
+    void close() override {}
+    bool isConnected() const override {
+        return false;
+    }
+    bool write(const QByteArray&) override {
+        return false;
+    }
+};
+
+std::optional<TransportType> g_unsupportedForTesting;
+
 }  // namespace
 
+bool DeviceConnection::supportsTransport(TransportType type) {
+    if (g_unsupportedForTesting == type) {
+        return false;
+    }
+    switch (type) {
+        case TransportType::Serial:
+#ifdef TRACEVIEW_ENABLE_SERIAL
+            return true;
+#else
+            return false;
+#endif
+        case TransportType::UsbHid:
+#ifdef TRACEVIEW_ENABLE_USB_HID
+            return true;
+#else
+            return false;
+#endif
+        case TransportType::Ble:
+#ifdef TRACEVIEW_ENABLE_BLE
+            return true;
+#else
+            return false;
+#endif
+        case TransportType::HubChannel:
+        case TransportType::Tcp:
+            break;
+    }
+    return true;
+}
+
+void DeviceConnection::setUnsupportedForTesting(std::optional<TransportType> type) {
+    g_unsupportedForTesting = type;
+}
+
+bool DeviceConnection::refuseUnsupported(bool wanted) {
+    if (m_supported) {
+        return false;
+    }
+    m_shouldBeConnected = wanted;
+    m_switchedOff = false;
+    if (wanted) {
+        emit errorOccurred(tr("This version of TraceView has no support for this kind of connection"));
+    }
+    return true;
+}
+
 DeviceConnection::DeviceConnection(CommType commType, TransportType transportType, QObject* parent)
-    : QObject(parent), m_transportType(transportType) {
-    switch (transportType) {
+    : QObject(parent),
+      m_transportType(transportType),
+      m_supported(supportsTransport(transportType)) {
+    if (!m_supported) {
+        m_transport = new UnavailableTransport(this);
+    } else switch (transportType) {
         case TransportType::Serial:
 #ifdef TRACEVIEW_ENABLE_SERIAL
 #ifdef Q_OS_ANDROID
         {
             auto* usbSerial = new AndroidUsbSerialTransport(this);
             // A replug is the moment a retry can succeed -- take it now
-            // rather than up to one reconnect interval later.
-            // attemptReconnect() is already a no-op while connected or
-            // mid-attempt.
+            // rather than after the wait earlier failures built up. A no-op
+            // while connected or mid-attempt.
             connect(usbSerial, &AndroidUsbSerialTransport::deviceAttached, this,
-                    &DeviceConnection::attemptReconnect);
+                    &DeviceConnection::retryNow);
             m_serialTransport = usbSerial;
         }
 #else
@@ -92,11 +157,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_serialTransport;
             break;
 #else
-            // Same as the Ble case below: without TRACEVIEW_ENABLE_SERIAL, no
-            // SerialTransport implementation even exists to construct.
-            // DeviceConfigDialog does not offer Serial as a selectable
-            // transport in that configuration for exactly this reason.
-            break;
+            break;  // not in this build: m_supported is false
 #endif
         case TransportType::UsbHid:
 #ifdef TRACEVIEW_ENABLE_USB_HID
@@ -104,8 +165,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_usbHidManager;
             break;
 #else
-            // Same as Serial just above, for TRACEVIEW_ENABLE_USB_HID.
-            break;
+            break;  // not in this build: m_supported is false
 #endif
         case TransportType::HubChannel:
             // Built unconfigured (peer 0) and pointed at a robot later by
@@ -145,10 +205,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
             m_transport = m_bleTransport;
             break;
 #else
-            // No BleTransport in this build (DeviceConfigDialog does not
-            // offer Ble): m_transport stays null and the connects below
-            // no-op.
-            break;
+            break;  // not in this build: m_supported is false
 #endif
     }
 
@@ -175,6 +232,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     connect(m_transport, &Transport::connectionStateChanged, m_backend,
             &Backend::onTransportConnectionChanged);
     connect(m_transport, &Transport::connectionStateChanged, this, [this](bool connected) {
+        m_sessionUp = false;  // the backend starts a new session with the link
         if (m_transportType == TransportType::HubChannel) {
             // A hub child makes no attempts of its own, so there is no
             // attempt for a stale signal to belong to: the phase gate below
@@ -210,12 +268,12 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     connect(m_transport, &Transport::errorOccurred, this, &DeviceConnection::errorOccurred);
     connect(m_backend, &Backend::deviceIdentified, this, &DeviceConnection::deviceIdentified);
     connect(m_backend, &Backend::keyRejected, this, &DeviceConnection::keyRejected);
-        connect(m_backend, &Backend::deviceIdentified, this,
-            [this](const QString&, const QString&) {
-                if (m_shouldBeConnected && m_connectionPhase == ConnectionPhase::NegotiatingBtp) {
-                    setConnectionPhase(ConnectionPhase::Ready);
-                }
-            });
+    connect(m_backend, &Backend::deviceIdentified, this, [this](const QString&, const QString&) {
+        m_sessionUp = true;
+        if (m_shouldBeConnected && m_connectionPhase == ConnectionPhase::NegotiatingBtp) {
+            setConnectionPhase(ConnectionPhase::Ready);
+        }
+    });
     connect(m_backend, &Backend::deviceInfoReported, this, &DeviceConnection::deviceInfoReported);
     connect(m_transport, &Transport::errorOccurred, this, [this](const QString&) {
         if (!m_transport->isConnected() &&
@@ -229,13 +287,13 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     // A dead session on a live transport (failed handshake, or a dongle back
     // in console mode after Ready): close it so the retry timer reopens it
     // and the handshake restarts. Otherwise the device and its hub children
-    // look connected and never talk. Never for a hub child, whose parent is
-    // fine.
+    // look connected and never talk. With auto-reconnect off too: it decides
+    // whether to dial again, not whether a dead link may look alive. Never for
+    // a hub child, whose parent is fine.
     connect(m_backend, &Backend::sessionRecoveryNeeded, this, [this] {
         if (m_transportType != TransportType::HubChannel && m_shouldBeConnected &&
             (m_connectionPhase == ConnectionPhase::NegotiatingBtp ||
-             m_connectionPhase == ConnectionPhase::Ready) &&
-            AppSettings::instance().autoReconnect()) {
+             m_connectionPhase == ConnectionPhase::Ready)) {
             qCInfo(lcConnection) << "session lost on a live transport, recycling" << m_target;
             m_transport->close();
         }
@@ -271,13 +329,14 @@ bool DeviceConnection::isConnected() const {
 }
 
 void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
+    if (refuseUnsupported(!target.isEmpty())) {
+        return;
+    }
     const bool targetChanged = target != m_target || baudRate != m_baudRate;
     // Same target, already wanted, already up or on its way up: nothing to
-    // do. MainWindow calls this on every deviceUpdated and on every
-    // deviceLiveStateChanged (connected, HELLO identity) -- from inside
-    // this very connection's own signals. Falling through would knock the
-    // phase back to Connecting mid-handshake, and in Connecting both the
-    // Ready promotion and a later drop are ignored.
+    // do. MainWindow calls this on every deviceUpdated, whatever was edited.
+    // Falling through would knock the phase back to Connecting mid-handshake,
+    // and in Connecting both the Ready promotion and a later drop are ignored.
     if (!targetChanged && !target.isEmpty() && m_shouldBeConnected && m_transportAvailable &&
         (m_transport->isConnected() || m_attemptInProgress)) {
         if (AppSettings::instance().autoReconnect() && !m_retryTimer->isActive()) {
@@ -289,6 +348,7 @@ void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
     m_target = target;
     m_baudRate = baudRate;
     m_shouldBeConnected = !target.isEmpty();
+    m_switchedOff = false;
     m_attemptInProgress = false;
     if (targetChanged || !wasWanted) {
         resetReconnectBackoff();
@@ -309,7 +369,7 @@ void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
     qCInfo(lcConnection) << "target set to" << target << "baud" << baudRate
                         << (targetChanged ? "(changed)" : "(unchanged)");
 
-    if (targetChanged && m_transport->isConnected()) {
+    if (targetChanged) {
         closeTransportGracefully();
     }
     attemptReconnect();
@@ -331,6 +391,11 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     m_tcpPort = port;
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedHost.isEmpty() && port != 0;
+    m_switchedOff = false;
+
+    if (targetChanged || !wasWanted) {
+        forgetRecovery();
+    }
 
     // Before the link comes up: a sealed reply may arrive with the first
     // bytes. Not setHubEndpoint() (see BtpBackend::setDirectEndpointKey()).
@@ -366,7 +431,7 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     qCInfo(lcConnection) << "TCP target set to" << m_tcpHost << m_tcpPort
                         << (targetChanged ? "(changed)" : "(unchanged)");
 
-    if (targetChanged && m_transport->isConnected()) {
+    if (targetChanged) {
         closeTransportGracefully();
     }
     attemptReconnect();
@@ -376,6 +441,9 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
 }
 
 void DeviceConnection::connectToBle(const QString& address, const QByteArray& endpointKey) {
+    if (refuseUnsupported(!address.trimmed().isEmpty())) {
+        return;
+    }
 #ifdef TRACEVIEW_ENABLE_BLE
     if (m_bleTransport == nullptr) {
         return;
@@ -386,6 +454,7 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
     m_bleAddress = trimmedAddress;
     const bool wasWanted = m_shouldBeConnected;
     m_shouldBeConnected = !trimmedAddress.isEmpty();
+    m_switchedOff = false;
 
     // As in connectToTcp().
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
@@ -419,7 +488,7 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
     qCInfo(lcConnection) << "BLE target set to" << m_bleAddress
                         << (targetChanged ? "(changed)" : "(unchanged)");
 
-    if (targetChanged && m_transport->isConnected()) {
+    if (targetChanged) {
         closeTransportGracefully();
     }
     attemptReconnect();
@@ -445,6 +514,7 @@ void DeviceConnection::connectVia(DeviceConnection* parentConnection, quint32 se
     // behavior a hub needs, since the parent going away is the common case
     // (unplugging the dongle) and not an instruction from the user.
     const bool wantConnection = parentConnection != nullptr && peerSourceId != 0;
+    m_switchedOff = false;
 
     // MainWindow::reattachHubChildren() re-issues this for every child on
     // every device update -- including the parent's own connected/identity
@@ -497,10 +567,23 @@ void DeviceConnection::connectVia(DeviceConnection* parentConnection, quint32 se
 void DeviceConnection::disconnectFrom() {
     qCInfo(lcConnection) << "disconnect requested for" << m_target;
     m_shouldBeConnected = false;
+    m_switchedOff = true;
     m_attemptInProgress = false;
     m_retryTimer->stop();
+    forgetRecovery();
     closeTransportGracefully();
     reportConnected(false);
+}
+
+void DeviceConnection::retrySoon() {
+    if (AppSettings::instance().autoReconnect()) {
+        QTimer::singleShot(0, this, &DeviceConnection::attemptReconnect);
+    }
+}
+
+void DeviceConnection::retryNow() {
+    resetReconnectBackoff();
+    attemptReconnect();
 }
 
 void DeviceConnection::setAvailable(bool available) {
@@ -518,13 +601,16 @@ void DeviceConnection::setAvailable(bool available) {
         return;
     }
 
-    if (m_shouldBeConnected && !m_transport->isConnected()) {
+    if (!m_supported || !m_shouldBeConnected) {
+        return;
+    }
+    if (!m_transport->isConnected()) {
         setConnectionPhase(ConnectionPhase::Connecting);
         resetReconnectBackoff();  // the port just (re)appeared: try it now
         attemptReconnect();
-        if (AppSettings::instance().autoReconnect()) {
-            m_retryTimer->start();
-        }
+    }
+    if (AppSettings::instance().autoReconnect()) {
+        m_retryTimer->start();
     }
 }
 
@@ -533,11 +619,19 @@ void DeviceConnection::setConnectionPhase(ConnectionPhase phase) {
         return;
     }
     m_connectionPhase = phase;
+    if (phase == ConnectionPhase::Ready) {
+        resetReconnectBackoff();
+    }
     emit connectionPhaseChanged(phase);
 }
 
 void DeviceConnection::reportConnected(bool connected) {
-    if (connected) {
+    if (connected && m_transportType != TransportType::Tcp &&
+        m_transportType != TransportType::Ble) {
+        // A cable, or a hub's: opening it again is cheap and local. Over the
+        // network a link that opens proves little -- a peer that accepts and
+        // never answers HELLO would be dialed forever at full pace -- so there
+        // only a session counts (setConnectionPhase()).
         resetReconnectBackoff();
     }
     if (m_reportedConnected != connected) {
@@ -550,6 +644,7 @@ void DeviceConnection::reportConnected(bool connected) {
         }
     }
     if (!connected) {
+        m_sessionUp = false;
         // A listener of the emit above may have started the next attempt
         // already (applyDeviceTarget() -> attemptReconnect()). Overwriting
         // its phase with Disconnected would orphan it: a failure would be
@@ -562,7 +657,7 @@ void DeviceConnection::reportConnected(bool connected) {
     }
     if (m_connectionPhase != ConnectionPhase::NegotiatingBtp &&
         m_connectionPhase != ConnectionPhase::Ready) {
-        setConnectionPhase(m_transportType == TransportType::HubChannel
+        setConnectionPhase(m_transportType == TransportType::HubChannel || m_sessionUp
                                ? ConnectionPhase::Ready
                                : ConnectionPhase::NegotiatingBtp);
     }
@@ -593,7 +688,10 @@ void DeviceConnection::closeTransportGracefully() {
         m_hubTransport->close();
         return;
     }
-    if (m_transport == nullptr || !m_transport->isConnected()) {
+    if (!m_transport->isConnected()) {
+        // An attempt still under way: left alone, it would come up later on a
+        // target, or under an intent, that no longer holds.
+        m_transport->close();
         return;
     }
 
@@ -631,6 +729,17 @@ int DeviceConnection::reconnectBackoffMs(int failedAttempts, int tickMs) {
     return int(qMin<qint64>(wait, kMaxReconnectBackoffMs));
 }
 
+void DeviceConnection::forgetRecovery() {
+    if (m_tcpTransport == nullptr) {
+        return;
+    }
+    // First, so the transport's report below is not read as "the device left
+    // recovery", which dials it.
+    m_inRecovery = false;
+    m_recoveryPoll->stop();
+    m_tcpTransport->forgetRecovery();
+}
+
 void DeviceConnection::onRecoveryChanged(const QString& address) {
     const bool inRecovery = !address.isEmpty();
     if (inRecovery != m_inRecovery) {
@@ -659,7 +768,7 @@ void DeviceConnection::resetReconnectBackoff() {
 }
 
 void DeviceConnection::attemptReconnect() {
-    if (!m_shouldBeConnected || !m_transportAvailable || m_reconnectPaused) {
+    if (!m_supported || !m_shouldBeConnected || !m_transportAvailable || m_reconnectPaused) {
         return;
     }
     if (m_hubTransport != nullptr) {
@@ -712,7 +821,9 @@ void DeviceConnection::attemptReconnect() {
     }
     qCInfo(lcConnection) << "attempting connect to" << attemptTarget;
     m_attemptInProgress = true;
+    const quint64 attempt = ++m_attemptSerial;
     setConnectionPhase(ConnectionPhase::PreparingTransport);
+    bool opening = false;
     if (m_serialTransport) {
 #ifdef TRACEVIEW_ENABLE_SERIAL
         // A dongle's port is the hub; any other port is taken to be a robot's
@@ -721,18 +832,24 @@ void DeviceConnection::attemptReconnect() {
         if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
             btpBackend->setSerialRobotPeer(!m_serialTransport->isDonglePort(m_target));
         }
-        m_serialTransport->open(m_target, m_baudRate);
+        opening = m_serialTransport->open(m_target, m_baudRate);
 #endif
     } else if (m_usbHidManager) {
 #ifdef TRACEVIEW_ENABLE_USB_HID
-        m_usbHidManager->open(m_target);
+        opening = m_usbHidManager->open(m_target);
 #endif
     } else if (m_tcpTransport) {
-        m_tcpTransport->open(m_tcpHost, m_tcpPort);
+        opening = m_tcpTransport->open(m_tcpHost, m_tcpPort);
 #ifdef TRACEVIEW_ENABLE_BLE
     } else if (m_bleTransport) {
-        m_bleTransport->open(m_bleAddress);
+        opening = m_bleTransport->open(m_bleAddress);
 #endif
+    }
+    // Refused on the spot. Most transports also say so through errorOccurred,
+    // which already ended the attempt (and may have started another one).
+    if (!opening && m_attemptInProgress && attempt == m_attemptSerial) {
+        m_attemptInProgress = false;
+        reportConnected(false);
     }
 }
 

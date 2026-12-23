@@ -12,13 +12,7 @@
 #include "ota/mdnsbrowser.h"
 
 #ifdef TRACEVIEW_ENABLE_SERIAL
-#ifdef Q_OS_ANDROID
-#include "core/androidusbserialtransport.h"
-#else
-#include <QSerialPortInfo>
-
-#include "core/serialmanager.h"
-#endif
+#include "core/serialportlist.h"
 #include "core/serialtransport.h"
 #endif
 
@@ -208,8 +202,10 @@ void NearbyRobotsService::refreshSerialPorts() {
 #ifdef TRACEVIEW_ENABLE_SERIAL
     const qint64 now = nowMs();
     QSet<QString> present;
+    const QVector<SerialPortEntry> ports = recentSerialPorts();
 #ifdef Q_OS_ANDROID
-    for (const SerialPortOption& port : AndroidUsbSerialTransport::availablePorts()) {
+    for (const SerialPortEntry& entry : ports) {
+        const SerialPortOption& port = entry.option;
         present.insert(port.name);
         if (genericProductName(port.productName)) {
             continue;
@@ -219,30 +215,25 @@ void NearbyRobotsService::refreshSerialPorts() {
         robot.serialSeenMs = now;
     }
 #else
-    const QHash<QString, QString> products = SerialManager::portProductNames();
-    for (const QSerialPortInfo& info : QSerialPortInfo::availablePorts()) {
-        if (SerialManager::isDuplicateDialInPort(info.portName())) {
-            continue;
-        }
-        present.insert(info.portName());
-        const bool espressif = info.hasVendorIdentifier() &&
-                               info.vendorIdentifier() == SerialTransport::kDongleVid;
-        const bool dongle = espressif && info.hasProductIdentifier() &&
-                            info.productIdentifier() == SerialTransport::kDonglePid;
-        const QString product = products.value(info.portName());
+    for (const SerialPortEntry& entry : ports) {
+        const QString& portName = entry.option.name;
+        const QString& product = entry.option.productName;
+        present.insert(portName);
+        const bool espressif = entry.vendorId == SerialTransport::kDongleVid;
+        const bool dongle = espressif && entry.productId == SerialTransport::kDonglePid;
         if (dongle) {
             NearbyRobot& robot =
-                upsert(QString(), QStringLiteral("serial:") + info.portName());
+                upsert(QString(), QStringLiteral("serial:") + portName);
             robot.dongle = true;
-            robot.serialPort = info.portName();
+            robot.serialPort = portName;
             robot.serialSeenMs = now;
             continue;
         }
         if (!espressif || genericProductName(product)) {
             continue;
         }
-        NearbyRobot& robot = upsert(product, QStringLiteral("serial:") + info.portName());
-        robot.serialPort = info.portName();
+        NearbyRobot& robot = upsert(product, QStringLiteral("serial:") + portName);
+        robot.serialPort = portName;
         robot.serialSeenMs = now;
     }
 #endif
@@ -364,21 +355,17 @@ void NearbyRobotsService::startSerialProbes(const QSet<QString>& busy) {
         }
     }
     QStringList candidates;
-#ifdef Q_OS_ANDROID
-    for (const SerialPortOption& port : AndroidUsbSerialTransport::availablePorts()) {
-        candidates.append(port.name);
-    }
-#else
-    for (const QSerialPortInfo& info : QSerialPortInfo::availablePorts()) {
+    const QVector<SerialPortEntry> ports = listSerialPorts();
+    for (const SerialPortEntry& entry : ports) {
+#ifndef Q_OS_ANDROID
         // USB ports only: COM1 and Bluetooth's virtual ports are never a
         // robot, and some of them stall when opened.
-        if (!info.hasVendorIdentifier() ||
-            SerialManager::isDuplicateDialInPort(info.portName())) {
+        if (entry.vendorId == 0) {
             continue;
         }
-        candidates.append(info.portName());
-    }
 #endif
+        candidates.append(entry.option.name);
+    }
     for (const QString& port : std::as_const(candidates)) {
         if (identified.contains(port) || busy.contains(port)) {
             continue;

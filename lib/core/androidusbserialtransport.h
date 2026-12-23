@@ -78,6 +78,7 @@ private:
     bool m_opening = false;
     QString m_portName;
     qint32 m_baudRate = 0;
+    bool m_baudRateFolded = false;  // not what open() was asked for
     // Key the user refused the USB permission for. Not asked again until the
     // device is replugged (deviceAttached) or the app restarts -- otherwise
     // every reconnect tick would throw the system dialog back up.

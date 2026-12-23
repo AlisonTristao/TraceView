@@ -1,4 +1,5 @@
 #include <QSignalSpy>
+#include <QTcpServer>
 #include <QtTest/QtTest>
 #include <btp/codec.hpp>
 #include <cstdint>
@@ -91,6 +92,9 @@ private slots:
     void reapplyingTheSameTargetKeepsThePhase();
     void sessionLossAfterReadyRecyclesTheTransport();
     void anUnreportedLinkChangeIsReconciledOnTheNextTick();
+    void aLinkReportedLateIsReadyWhenItsSessionAlreadyIs();
+    void onlyASessionEndsTheBackoffOfANetworkLink();
+    void retryNowDoesNotWaitOutTheBackoff();
 
 private:
     // A Serial DeviceConnection whose transport is a SimulatedTransport and
@@ -286,6 +290,59 @@ void TestHubTransport::anUnreportedLinkChangeIsReconciledOnTheNextTick() {
     parent.attemptReconnect();
     QCOMPARE(states.size(), 2);
     QCOMPARE(states.at(1).at(0).toBool(), false);
+}
+
+// The backend talks to the transport directly, so its session can come up on a
+// link this class has not reported yet.
+void TestHubTransport::aLinkReportedLateIsReadyWhenItsSessionAlreadyIs() {
+    DeviceConnection parent(CommType::Btp, TransportType::Serial);
+    SimulatedTransport* link = simulateLink(parent);
+    link->connected = true;
+    emit parent.backend()->deviceIdentified(QStringLiteral("BTP/1"), QStringLiteral("0x0D0D0D0D"));
+    QCOMPARE(parent.connectionPhase(), ConnectionPhase::Disconnected);
+
+    parent.attemptReconnect();
+    QCOMPARE(parent.connectionPhase(), ConnectionPhase::Ready);
+
+    // The next link starts over.
+    bringDown(parent, link);
+    link->connected = true;
+    parent.attemptReconnect();
+    QCOMPARE(parent.connectionPhase(), ConnectionPhase::NegotiatingBtp);
+}
+
+void TestHubTransport::onlyASessionEndsTheBackoffOfANetworkLink() {
+    DeviceConnection robot(CommType::Btp, TransportType::Tcp);
+    SimulatedTransport* link = simulateLink(robot);
+    robot.m_attemptsSinceUp = 7;
+    bringUp(robot, link, ConnectionPhase::NegotiatingBtp);
+    QCOMPARE(robot.m_attemptsSinceUp, 7);
+    emit robot.backend()->deviceIdentified(QStringLiteral("BTP/1"), QStringLiteral("0x0D0D0D0D"));
+    QCOMPARE(robot.m_attemptsSinceUp, 0);
+
+    // A cable: opening the port again costs nothing, and a board that does not
+    // speak BTP must not go quiet for a minute at a time.
+    DeviceConnection board(CommType::Btp, TransportType::Serial);
+    link = simulateLink(board);
+    board.m_attemptsSinceUp = 7;
+    bringUp(board, link, ConnectionPhase::NegotiatingBtp);
+    QCOMPARE(board.m_attemptsSinceUp, 0);
+}
+
+void TestHubTransport::retryNowDoesNotWaitOutTheBackoff() {
+    QTcpServer closed;
+    QVERIFY(closed.listen(QHostAddress::LocalHost));
+    const quint16 port = closed.serverPort();
+    closed.close();
+    DeviceConnection robot(CommType::Btp, TransportType::Tcp);
+    robot.connectToTcp(QStringLiteral("127.0.0.1"), port, QByteArray());
+    QTRY_COMPARE_WITH_TIMEOUT(robot.connectionPhase(), ConnectionPhase::Disconnected, 6000);
+    robot.m_nextAttemptMs = robot.m_backoffClock.elapsed() + 60000;
+
+    robot.attemptReconnect();
+    QCOMPARE(robot.connectionPhase(), ConnectionPhase::Disconnected);
+    robot.retryNow();
+    QCOMPARE(robot.connectionPhase(), ConnectionPhase::PreparingTransport);
 }
 
 void TestHubTransport::reattachingDuringParentStateChangeNotifiesChildren() {

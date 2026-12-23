@@ -37,9 +37,12 @@ public:
     void addDiscoveredBleDevice(const QString& name, const QString& address);
     void setAvailableParentDevices(const QVector<QPair<QString, QString>>& parents);
     void setAvailableHubPeers(const QVector<HubPeer>& peers);
-    // Device::tcpFallbackHost, edited in the field under the TCP row.
-    void setTcpFallbackHost(const QString& host);
+    // Device::tcpFallbackHost and the host it belongs to, edited in the field
+    // under the TCP row. Shown only while the TCP row still targets that host.
+    // Ignored once the user typed an address of their own.
+    void setTcpFallback(const QString& address, const QString& owner);
     QString tcpFallbackHost() const;
+    QString tcpFallbackOwner() const;
 
 signals:
     void linksEdited(const QVector<DeviceLink>& links);
@@ -60,6 +63,9 @@ private:
     void onCheckToggled(Row& row, bool on);
     void onTargetEdited(Row& row);
     void emitEdited();
+    // The host the TCP row targets right now.
+    QString tcpHost() const;
+    void showTcpFallback();
 
     QVector<DeviceLink> m_links;
     QVector<Row> m_rows;
@@ -70,6 +76,8 @@ private:
     QComboBox* m_nameCombo = nullptr;
     QToolButton* m_searchButton = nullptr;
     QLineEdit* m_tcpFallbackEdit = nullptr;
+    QString m_tcpFallback;
+    QString m_tcpFallbackOwner;
     bool m_refreshing = false;
 };
 

@@ -198,10 +198,29 @@ RobotLinksPanel::RobotLinksPanel(const QString& robotName, const QVector<DeviceL
     refreshRows();
 }
 
-void RobotLinksPanel::setTcpFallbackHost(const QString& host) {
-    if (m_tcpFallbackEdit) {
-        m_tcpFallbackEdit->setText(host);
+void RobotLinksPanel::setTcpFallback(const QString& address, const QString& owner) {
+    m_tcpFallback = address;
+    m_tcpFallbackOwner = owner;
+    showTcpFallback();
+}
+
+void RobotLinksPanel::showTcpFallback() {
+    if (m_tcpFallbackEdit == nullptr || m_tcpFallbackEdit->isModified()) {
+        return;
     }
+    const QString shown = sameTcpHost(tcpHost(), m_tcpFallbackOwner) ? m_tcpFallback : QString();
+    if (m_tcpFallbackEdit->text() != shown) {
+        m_tcpFallbackEdit->setText(shown);
+    }
+}
+
+QString RobotLinksPanel::tcpHost() const {
+    const int index = indexOfType(TransportType::Tcp);
+    return index >= 0 ? tcpHostFor(robotName(), m_links.at(index)) : QString();
+}
+
+QString RobotLinksPanel::tcpFallbackOwner() const {
+    return tcpFallbackHost().isEmpty() ? QString() : tcpHost();
 }
 
 QString RobotLinksPanel::tcpFallbackHost() const {
@@ -251,6 +270,7 @@ void RobotLinksPanel::refreshRow(Row& row) {
     row.combo->setEnabled(on);
     if (row.type == TransportType::Tcp && m_tcpFallbackEdit) {
         m_tcpFallbackEdit->setEnabled(on);
+        showTcpFallback();
     }
 }
 

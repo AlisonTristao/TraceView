@@ -400,6 +400,9 @@ private:
     // The TCP/BLE/serial/USB half of applyDeviceTarget(): dials `connection`
     // at `device`'s own (already resolved) transport fields.
     void dialDirectTarget(DeviceConnection* connection, const Device& device);
+    // Warns when the robot that just identified itself over TCP (`btpId`) is
+    // not the one that last answered at that host, and remembers it.
+    void checkTcpPeer(const Device& device, const QString& btpId);
     // Records where `childId`'s hub binding now lives (empty: nowhere) and
     // withdraws it from the hub it was on before, if any.
     void updateHubBinding(const QString& childId, const QString& parentId);
@@ -410,6 +413,9 @@ private:
     void switchDeviceLink(const QString& deviceId, int index);
     // The stored device (DevicesGrid) by id, or nullptr.
     const Device* findDevice(const QVector<Device>& devices, const QString& id) const;
+    // Its name right now, empty when unnamed or gone: what a connection's
+    // long-lived handlers show, since the device may be renamed meanwhile.
+    QString deviceName(const QString& id) const;
     // Resolves a Device's own BTP identity the same way for both a
     // hub-channel device (its persisted target, known even before it ever
     // connects) and anything else (its live-reported btpId) -- shared by
@@ -457,13 +463,14 @@ private:
     // saved device list in order, and nothing guarantees a hub comes before
     // the devices that ride it. Cheap enough to just re-run after any device
     // add/remove/update rather than tracking which children a change could
-    // possibly have affected.
+    // possibly have affected. Skips a child that was switched off.
     void reattachHubChildren();
     void onDeviceAdded(const Device& device);
     void onDeviceRemoved(const QString& id);
     void onDeviceUpdated(const Device& device);
     void onDeviceLiveStateChanged(const Device& device);
-    // Shared body of the two above; `userEdit` = false for live state.
+    // Shared body of the two above; `userEdit` = false for live state, which
+    // does not dial.
     void applyDeviceChange(const Device& device, bool userEdit);
     // Mirrors a DeviceConnection's real state back into DevicesGrid's own
     // Device::connected (DeviceCard's status dot reads that field).
@@ -702,6 +709,9 @@ private:
     // Device id -> the last connection error posted for it, so a retry that
     // fails the same way again is not re-posted -- see createDeviceConnection().
     QHash<QString, QString> m_lastLinkError;
+    // Same for the errors its protocol reports while no session comes up (a
+    // robot that accepts and never answers).
+    QHash<QString, QString> m_lastSessionError;
     // Device id -> link index -> the probe dialing it -- see
     // updateLinkProbes(). `target` is the resolved link it dials, so an
     // automatic link that resolves elsewhere gets a fresh probe.

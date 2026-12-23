@@ -36,6 +36,9 @@ bool TcpTransport::open(const QString& host, quint16 port) {
         return false;
     }
 
+    if (host.trimmed() != m_host) {
+        m_learnedHost.clear();  // where the previous host was, not this one
+    }
     m_host = host.trimmed();
     m_port = port;
     m_closing = false;
@@ -133,8 +136,12 @@ void TcpTransport::probeRecovery() {
         if (reply->isRunning()) reply->abort();
     });
     const QString address = m_lastAddress;
-    connect(reply, &QNetworkReply::finished, this, [this, reply, address]() {
+    const quint64 sequence = ++m_probeSequence;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, address, sequence]() {
         reply->deleteLater();
+        if (sequence != m_probeSequence) {
+            return;  // asked about a target since given up
+        }
         m_probeInFlight = false;
         if (m_closing || isConnected()) {
             return;
@@ -150,6 +157,13 @@ void TcpTransport::probeRecovery() {
         }
         setRecoveryAddress(inRecovery ? address : QString());
     });
+}
+
+void TcpTransport::forgetRecovery() {
+    ++m_probeSequence;
+    m_probeInFlight = false;
+    m_lastAddress.clear();
+    setRecoveryAddress(QString());
 }
 
 void TcpTransport::setRecoveryAddress(const QString& address) {
@@ -212,7 +226,7 @@ void TcpTransport::onMdnsResolved(const QString& requestId, const QHostAddress& 
     qCInfo(lcConnection) << m_host << "resolved to" << address.toString();
     m_lastAddress = address.toString();
     m_learnedHost = m_lastAddress;  // for when mDNS goes quiet later
-    emit hostResolved(m_lastAddress);
+    emit hostResolved(m_host, m_lastAddress);
     m_socket->connectToHost(address, m_port);
 }
 

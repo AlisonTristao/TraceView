@@ -45,11 +45,11 @@ UpdateDeviceCommand::UpdateDeviceCommand(DevicesGrid* grid, const Device& fromDe
       m_toDevice(toDevice) {}
 
 void UpdateDeviceCommand::redo() {
-    m_grid->applyUpdateDevice(m_toDevice);
+    m_grid->applyUpdateDevice(m_toDevice, m_fromDevice);
 }
 
 void UpdateDeviceCommand::undo() {
-    m_grid->applyUpdateDevice(m_fromDevice);
+    m_grid->applyUpdateDevice(m_fromDevice, m_toDevice);
 }
 
 }  // namespace traceview

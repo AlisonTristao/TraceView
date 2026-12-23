@@ -165,6 +165,14 @@ struct Device {
     // Numeric address used when mDNS does not answer for a *.local tcpHost.
     // Learned from each successful lookup, editable. Persisted.
     QString tcpFallbackHost;
+    // The host that address belongs to: for any other one it is ignored
+    // (tcpFallbackFor()), or a device moved to another robot could still be
+    // dialed at the old one. Persisted.
+    QString tcpFallbackOwner;
+    // The robot (its btpId) that answered at tcpPeerHost, learned from the
+    // first session there, so that another one answering is noticed. Persisted.
+    QString tcpPeerId;
+    QString tcpPeerHost;
 
     // --- Direct BLE -------------------------------------------------------
     // The advertised name ("BallyRobot", scanned for on every attempt and the
@@ -252,6 +260,10 @@ Device deviceWithLink(const Device& device, const DeviceLink& link);
 // transport fields in place of the primary ones. The same Device when the
 // primary link is in use (or activeLink is out of range).
 Device effectiveDevice(const Device& device);
+// Copies every live field (session state: connected, identity, presence, link
+// in use...) from `source` into `target`, leaving its configuration alone.
+// From a default Device it clears them.
+void copyLiveState(Device& target, const Device& source);
 // Whether `link` names something to dial at all (a port, a host, an
 // address, a parent + robot) -- an empty row in the table is skipped.
 bool deviceLinkConfigured(const DeviceLink& link);
@@ -261,6 +273,14 @@ bool sameLinkTarget(const DeviceLink& a, const DeviceLink& b);
 // Whether the cycler may try `link` of `device`: enabled, and either
 // configured by hand or automatic with a robot name to resolve.
 bool deviceLinkUsable(const Device& device, const DeviceLink& link);
+
+// The host `link` dials over TCP: its own, or <robot name>.local when it is
+// automatic. Empty when there is none.
+QString tcpHostFor(const QString& robotName, const DeviceLink& link);
+// Same host, as far as DNS is concerned.
+bool sameTcpHost(const QString& a, const QString& b);
+// Device::tcpFallbackHost if it belongs to `host`, else empty.
+QString tcpFallbackFor(const Device& device, const QString& host);
 
 // "Robo 2" -> "robo-2": the mDNS host label a robot of that name answers to
 // (lowercase letters, digits and '-', at most 63). Empty when nothing is left.

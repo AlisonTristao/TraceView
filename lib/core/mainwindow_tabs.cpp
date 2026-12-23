@@ -283,14 +283,13 @@ void MainWindow::onDeviceScriptRequested(const QString& deviceId) {
     if (DialogPresenter::exec(dialog, DialogPresenter::Style::Page) != QDialog::Accepted) {
         return;
     }
-    for (const Device& existing : devices) {
-        if (existing.id != deviceId) {
-            continue;
-        }
-        Device updated = existing;
+    // Read again: the device may have been edited, or removed, while the
+    // editor was open.
+    const QVector<Device> devicesNow = m_devicesGrid->devices();
+    if (const Device* existing = findDevice(devicesNow, deviceId)) {
+        Device updated = *existing;
         updated.script = dialog.script();
         m_devicesGrid->updateDevice(updated);
-        break;
     }
 }
 
