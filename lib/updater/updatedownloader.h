@@ -13,6 +13,9 @@ namespace traceview {
 // Empty unless a line's last token equals `assetName` (case-insensitive).
 QString findChecksum(const QByteArray& checksumsData, const QString& assetName);
 
+// Hex SHA-256 of a file; empty if it cannot be read.
+QString fileSha256(const QString& filePath);
+
 // Downloads a release asset and SHA256SUMS.txt, and refuses a file whose
 // hash does not match: it is about to be executed or installed.
 class UpdateDownloader : public QObject {
@@ -32,8 +35,9 @@ public:
 signals:
     // filePath is a copy of the verified asset under targetDirectory(),
     // named assetName -- the caller (UpdateInstaller) owns
-    // it from here.
-    void finished(const QString& filePath);
+    // it from here, and checks `sha256` again when installing: the user may
+    // take days to answer the dialog.
+    void finished(const QString& filePath, const QString& sha256);
     void failed(const QString& reason);
 
 private:

@@ -69,9 +69,10 @@ int runHeadlessUpdate(int argc, char** argv) {
                      });
     QObject::connect(&downloader, &UpdateDownloader::failed, &app, fail);
     QObject::connect(&downloader, &UpdateDownloader::finished, &app,
-                     [&app, fail](const QString& filePath) {
+                     [&app, fail](const QString& filePath, const QString& sha256) {
                          QString reason;
-                         if (!UpdateInstaller::install(filePath, &reason)) {
+                         if (!UpdateInstaller::install(filePath, sha256, &reason)) {
+                             UpdateLog::write(QStringLiteral("install failed: %1").arg(reason));
                              fail(reason);
                              return;
                          }

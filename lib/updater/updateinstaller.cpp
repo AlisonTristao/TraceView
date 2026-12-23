@@ -8,20 +8,36 @@
 #include <QProcess>
 
 #include "core/updatelog.h"
+#include "updater/updatedownloader.h"
 
 #if defined(Q_OS_ANDROID)
 #include <QJniEnvironment>
 #include <QJniObject>
 #elif defined(Q_OS_LINUX)
+#include <QCryptographicHash>
 #include <QSaveFile>
 #include <QProcessEnvironment>
 #endif
 
 namespace traceview {
 
+#if !defined(TRACEVIEW_FLATPAK_BUILD)
+namespace {
+bool matchesSha256(const QString& actual, const QString& expected) {
+    return !expected.isEmpty() && actual.compare(expected, Qt::CaseInsensitive) == 0;
+}
+
+QString changedFileReason() {
+    return QObject::tr(
+        "The downloaded update changed after it was checked, so it was not installed. "
+        "Check for updates again.");
+}
+}  // namespace
+#endif
+
 #if defined(TRACEVIEW_FLATPAK_BUILD)
 
-bool UpdateInstaller::install(const QString&, QString* reason) {
+bool UpdateInstaller::install(const QString&, const QString&, QString* reason) {
     if (reason) {
         *reason = QObject::tr("Updates are managed by Flatpak. Use 'flatpak update'.");
     }
@@ -33,13 +49,17 @@ bool UpdateInstaller::install(const QString&, QString* reason) {
 // Hands the APK to the system installer via ACTION_VIEW on a content:// URI
 // from Qt's qtprovider FileProvider (why UpdateDownloader saves under files/).
 // The installer asks for "install unknown apps" and stops this process.
-bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason) {
+bool UpdateInstaller::install(const QString& downloadedFilePath, const QString& sha256,
+                              QString* reason) {
     const auto fail = [reason](const QString& message) {
         if (reason) *reason = message;
         return false;
     };
     if (!QFileInfo::exists(downloadedFilePath)) {
         return fail(QObject::tr("Downloaded installer not found: %1").arg(downloadedFilePath));
+    }
+    if (!matchesSha256(fileSha256(downloadedFilePath), sha256)) {
+        return fail(changedFileReason());
     }
 
     const QJniObject context = QNativeInterface::QAndroidApplication::context();
@@ -131,10 +151,17 @@ try {
 
 }  // namespace
 
-bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason) {
+bool UpdateInstaller::install(const QString& downloadedFilePath, const QString& sha256,
+                              QString* reason) {
     if (!QFileInfo::exists(downloadedFilePath)) {
         if (reason) {
             *reason = QObject::tr("Downloaded installer not found: %1").arg(downloadedFilePath);
+        }
+        return false;
+    }
+    if (!matchesSha256(fileSha256(downloadedFilePath), sha256)) {
+        if (reason) {
+            *reason = changedFileReason();
         }
         return false;
     }
@@ -168,7 +195,8 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
 
 #elif defined(Q_OS_LINUX)
 
-bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason) {
+bool UpdateInstaller::install(const QString& downloadedFilePath, const QString& sha256,
+                              QString* reason) {
     const auto fail = [reason](const QString& message) {
         if (reason) *reason = message;
         return false;
@@ -203,12 +231,17 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
     QSaveFile replacement(target);
     replacement.setDirectWriteFallback(false);
     if (!replacement.open(QIODevice::WriteOnly)) return fail(replacement.errorString());
+    // Hash the bytes that are copied, not the file before or after.
+    QCryptographicHash hash(QCryptographicHash::Sha256);
     while (!source.atEnd()) {
         const QByteArray chunk = source.read(1024 * 1024);
         if (chunk.isEmpty() && source.error() != QFileDevice::NoError)
             return fail(source.errorString());
+        hash.addData(chunk);
         if (replacement.write(chunk) != chunk.size()) return fail(replacement.errorString());
     }
+    if (!matchesSha256(QString::fromLatin1(hash.result().toHex()), sha256))
+        return fail(changedFileReason());
     if (!replacement.setPermissions(targetInfo.permissions() | QFileDevice::ExeOwner))
         return fail(replacement.errorString());
     if (!replacement.commit()) return fail(replacement.errorString());
@@ -243,13 +276,17 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
 
 // A running .app cannot replace itself: open the .dmg in Finder and quit so
 // the user can drag the new copy over.
-bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason) {
+bool UpdateInstaller::install(const QString& downloadedFilePath, const QString& sha256,
+                              QString* reason) {
     const auto fail = [reason](const QString& message) {
         if (reason) *reason = message;
         return false;
     };
     if (!QFileInfo::exists(downloadedFilePath)) {
         return fail(QObject::tr("Downloaded installer not found: %1").arg(downloadedFilePath));
+    }
+    if (!matchesSha256(fileSha256(downloadedFilePath), sha256)) {
+        return fail(changedFileReason());
     }
     if (!QProcess::startDetached(QStringLiteral("/usr/bin/open"), {downloadedFilePath})) {
         return fail(QObject::tr("Couldn't open the downloaded disk image: %1")
@@ -260,7 +297,7 @@ bool UpdateInstaller::install(const QString& downloadedFilePath, QString* reason
 
 #else
 
-bool UpdateInstaller::install(const QString&, QString* reason) {
+bool UpdateInstaller::install(const QString&, const QString&, QString* reason) {
     if (reason) {
         *reason = QObject::tr("Automatic install isn't supported on this platform.");
     }

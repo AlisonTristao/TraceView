@@ -39,7 +39,7 @@ private slots:
 
     void refusesInstall() {
         QString reason;
-        QVERIFY(!UpdateInstaller::install("unused.AppImage", &reason));
+        QVERIFY(!UpdateInstaller::install("unused.AppImage", QString(), &reason));
         QVERIFY(reason.contains("Flatpak"));
     }
 };

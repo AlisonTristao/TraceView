@@ -28,6 +28,15 @@ QString findChecksum(const QByteArray& checksumsData, const QString& assetName) 
     return QString();
 }
 
+QString fileSha256(const QString& filePath) {
+    QFile file(filePath);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file)) {
+        return QString();
+    }
+    return QString::fromLatin1(hash.result().toHex());
+}
+
 UpdateDownloader::UpdateDownloader(QObject* parent) : QObject(parent) {
     m_manager = new QNetworkAccessManager(this);
     connect(this, &UpdateDownloader::failed, this, [](const QString& reason) {
@@ -95,18 +104,9 @@ void UpdateDownloader::downloadAsset(const QString& expectedHash) {
     // Already downloaded on an earlier launch (the user picked "Later")?
     // Reuse it if it still matches the published hash, instead of pulling
     // the whole asset over mobile data again.
-    {
-        QFile existing(filePath);
-        if (existing.open(QIODevice::ReadOnly)) {
-            QCryptographicHash existingHash(QCryptographicHash::Sha256);
-            const bool read = existingHash.addData(&existing);
-            existing.close();
-            if (read && QString::fromLatin1(existingHash.result().toHex())
-                                .compare(expectedHash, Qt::CaseInsensitive) == 0) {
-                emit finished(filePath);
-                return;
-            }
-        }
+    if (fileSha256(filePath).compare(expectedHash, Qt::CaseInsensitive) == 0) {
+        emit finished(filePath, expectedHash);
+        return;
     }
 
     auto* file = new QSaveFile(filePath, this);
@@ -158,7 +158,7 @@ void UpdateDownloader::downloadAsset(const QString& expectedHash) {
                     emit failed(tr("Couldn't write %1").arg(filePath));
                     return;
                 }
-                emit finished(filePath);
+                emit finished(filePath, expectedHash);
             });
 }
 

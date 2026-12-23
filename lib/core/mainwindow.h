@@ -635,7 +635,7 @@ private:
     // release has nothing installable for this platform (or no
     // SHA256SUMS.txt to verify it against), opens the release page instead.
     void startUpdateDownload(const UpdateInfo& info);
-    void onUpdateDownloadFinished(const QString& filePath);
+    void onUpdateDownloadFinished(const QString& filePath, const QString& sha256);
     // Hands a verified download to UpdateInstaller (quits on desktop; on
     // Android the system installer takes over).
     void installDownloadedUpdate(const QString& filePath);
