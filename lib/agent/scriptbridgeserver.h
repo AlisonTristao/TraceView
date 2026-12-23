@@ -49,7 +49,9 @@ public:
 // reach live telemetry and commands through: 127.0.0.1 only, JSON Lines (one
 // object per line, "\n", UTF-8) both ways. Built for closed loops: every
 // socket has TCP_NODELAY and every line is written the moment it exists --
-// one stream line per telemetry sample, no batching. docs/SCRIPT_BRIDGE.md
+// one stream line per telemetry sample, no batching.
+// A browser can reach this port too: a connection whose first line is not a
+// JSON object (an HTTP request, say) is closed with nothing executed. docs/SCRIPT_BRIDGE.md
 // is the protocol.
 class ScriptBridgeServer : public QObject {
     Q_OBJECT
@@ -62,6 +64,10 @@ public:
     // lines until it catches up, then gets one {"dropped":N}.
     static constexpr qint64 kMaxQueuedBytes = 1024 * 1024;
     static constexpr int kMaxWaitMs = 10000;
+    // Answers are never skipped, so a client that asks without reading is
+    // disconnected once this much is waiting for it.
+    static constexpr qint64 kMaxUnreadBytes = 8 * 1024 * 1024;
+    static constexpr int kMaxClients = 32;
 
     explicit ScriptBridgeServer(ScriptBridgeBackend* backend, QObject* parent = nullptr);
     ~ScriptBridgeServer() override;
@@ -94,6 +100,8 @@ private:
         QByteArray input;
         QSet<QString> subscriptions;  // subscriptionKey()s
         qint64 dropped = 0;
+        bool accepted = false;    // its first line was a JSON object
+        bool discarding = false;  // skipping the rest of a line that was too long
     };
 
     static QString subscriptionKey(const QString& device, const QString& topic);
@@ -101,6 +109,9 @@ private:
     void onReadyRead(QTcpSocket* socket);
     void onBytesWritten(QTcpSocket* socket);
     void onDisconnected(QTcpSocket* socket);
+    // Ends a connection that is not (or cannot be) served: nothing more of
+    // it is parsed, and `error`, when not empty, is its last line.
+    void refuse(QTcpSocket* socket, const QString& error);
     void handleLine(QTcpSocket* socket, const QByteArray& line);
     void reply(QTcpSocket* socket, const QJsonValue& id, QJsonObject body);
     void replyError(QTcpSocket* socket, const QJsonValue& id, const QString& error);
