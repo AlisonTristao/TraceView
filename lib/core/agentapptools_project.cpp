@@ -343,7 +343,8 @@ void AgentAppTools::registerProjectTools(MainWindow* window, ToolRegistry* regis
     save.title = "Save project";
     save.description =
         "Writes the project (devices and every workspace) to its .tvproj file. Without a path "
-        "it saves over the open file; a project that has none yet needs an absolute path.";
+        "it saves over the open file; a project that has none yet, or one written by "
+        "a newer TraceView, needs an absolute path.";
     save.inputSchema =
         AgentSchema().string("path", "Absolute path of the .tvproj file to write.").toJson();
     save.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {

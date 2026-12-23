@@ -18,8 +18,9 @@ using namespace traceview;
 
 namespace {
 
-// Looks like HTML: as markup it would load a file, or a network share.
-const QString kMarkup = QStringLiteral("<img src=file://10.0.0.5/s/a>");
+// Looks like HTML: as markup it would load the image. A local file that does
+// not exist, so a regression here reaches no network share.
+const QString kMarkup = QStringLiteral("<img src=file:///nowhere/a>");
 
 bool readAsMarkup(const QLabel* label) {
     return label->textFormat() == Qt::RichText ||
