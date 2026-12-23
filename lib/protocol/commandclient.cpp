@@ -1,6 +1,5 @@
 #include "protocol/commandclient.h"
 
-#include <QDateTime>
 #include <QPointer>
 #include <QRegularExpression>
 #include <algorithm>
@@ -8,6 +7,7 @@
 
 #include "backend/plaintext.h"
 #include "protocol/logseverity.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/telemetrycatalog.h"
 
 namespace traceview {
@@ -116,7 +116,7 @@ void CommandClient::send(const QString& commandLine) {
         return;
     }
     m_pending.insert(localId, commandLine);
-    m_sentMs.insert(localId, QDateTime::currentMSecsSinceEpoch());
+    m_sentMs.insert(localId, MonotonicClock::nowMs());
     emit logLine(kCommand, QStringLiteral("> ") + commandLine);
 }
 
@@ -128,7 +128,7 @@ void CommandClient::query(const QString& commandLine, ResultFn done) {
         return;
     }
     m_queries.insert(localId, std::move(done));
-    m_sentMs.insert(localId, QDateTime::currentMSecsSinceEpoch());
+    m_sentMs.insert(localId, MonotonicClock::nowMs());
 }
 
 bool CommandClient::transmit(const QString& controlId, const QString& commandLine,
@@ -137,7 +137,7 @@ bool CommandClient::transmit(const QString& controlId, const QString& commandLin
     if (localId == 0U) {
         return false;
     }
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     m_pending.insert(localId, commandLine);
     m_sentMs.insert(localId, now);
     m_controlOf.insert(localId, controlId);
@@ -359,7 +359,7 @@ void CommandClient::setPeerHeard(bool heard) {
 
 void CommandClient::linkInterrupted() {
     if (m_interruptedMs < 0) {
-        m_interruptedMs = QDateTime::currentMSecsSinceEpoch();
+        m_interruptedMs = MonotonicClock::nowMs();
     }
 }
 
@@ -406,7 +406,7 @@ void CommandClient::notifyOutcome(OutcomeSource source) {
         }
     } else {
         constexpr qint64 kTimeoutMs = qint64(btp::kCommandTimeoutMs);
-        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const qint64 now = MonotonicClock::nowMs();
         QList<std::uint32_t> expired;
         for (auto it = m_sentMs.constBegin(); it != m_sentMs.constEnd(); ++it) {
             const qint64 age = now - it.value();

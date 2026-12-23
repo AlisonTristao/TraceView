@@ -1,7 +1,7 @@
 #include "protocol/btpsession.h"
 
-#include <QDateTime>
 #include <btp/codec.hpp>
+#include "protocol/monotonicclock.h"
 
 namespace traceview {
 
@@ -157,7 +157,7 @@ quint8 BtpSession::consumeFragmentTally(const btp::Header& fragment) {
 }
 
 void BtpSession::handleReassembly(const btp::DecodedFrame& fragment) {
-    const auto nowMs = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
     btp::ReceivedMessage message;
     // Reassembly only (feedBytes() decoded). An unfragmented frame comes back
     // Complete without a slot; a completed message lands in m_reassembledOut.
@@ -199,7 +199,7 @@ void BtpSession::feedBytes(const QByteArray& data) {
     }
 
     // Expire stale reassemblies as bytes arrive, without a QTimer.
-    m_receiver.expire(static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch()));
+    m_receiver.expire(static_cast<std::uint64_t>(MonotonicClock::nowMs()));
 
     if (m_framing == Framing::PreFramed) {
         // One bounded chunk. Not decoded against m_encodeProfile: a hub

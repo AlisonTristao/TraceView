@@ -16,6 +16,7 @@
 #include "protocol/hubbinder.h"
 #include "protocol/manifestclient.h"
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/protocolrouter.h"
 #include "protocol/subscriptionmanager.h"
 #include "protocol/telemetrycatalog.h"
@@ -101,6 +102,14 @@ constexpr int kChildCatalogAttemptsBeforeWarning = 6;
 // the 5 s fast path, faster than the backstop. Usually a startup race with
 // the hub's own manifest prime.
 constexpr int kChildCatalogNeverArrivedRetryMs = 8000;
+
+// Sealed frames in a row that must fail to open before a link that already
+// opened some is reported as having the wrong password. One bad frame among
+// good ones is not a password problem.
+constexpr int kUnopenedBeforeKeyRejected = 5;
+
+// Where a BTP frame carries its MessageType, after magic and version.
+constexpr int kFrameTypeOffset = 5;
 
 quint32 randomNonZero() {
     quint32 value = 0;
@@ -236,6 +245,10 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
     m_node = std::make_unique<BackendNode>(*this, kNodeReassemblyTimeoutMs);
     connect(m_btpSession, &BtpSession::frameBytesReceived, this, &BtpBackend::onRawFrameForNode);
     m_manifestClient = new ManifestClient(*m_node, m_telemetryCatalog, this);
+    m_manifestClient->setAcceptFilter(
+        [this](const btp::ManifestHeader& header) { return acceptsManifest(header); });
+    connect(m_manifestClient, &ManifestClient::cachedManifestOutdated, this,
+            &BtpBackend::storeManifest);
     m_nodeTickTimer = new QTimer(this);
     m_nodeTickTimer->setInterval(kNodeTickIntervalMs);
     connect(m_nodeTickTimer, &QTimer::timeout, this, &BtpBackend::onNodeTick);
@@ -401,6 +414,8 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
                         .arg(errorCode, 4, 16, QChar('0')),
                     8000, StatusSeverity::Error);
             });
+    connect(m_subscriptionManager, &SubscriptionManager::staleBootReported, m_manifestClient,
+            &ManifestClient::requestCatalogFor);
     connect(m_subscriptionManager, &SubscriptionManager::subscriptionsChanged, this,
             &Backend::subscriptionsChanged);
     connect(m_subscriptionManager, &SubscriptionManager::statusReceived, this,
@@ -478,7 +493,10 @@ bool BtpBackend::has_manifest_cache() const noexcept {
 }
 
 bool BtpBackend::manifest_load(std::uint32_t cached_source_id, btp::ByteView* out) {
-    const QByteArray* stored = ManifestStore::instance().find(cached_source_id);
+    const QByteArray* stored = ManifestStore::instance().find(
+        cached_source_id, cached_source_id == m_sessionPeerSourceId
+                              ? ManifestStore::Origin::Direct
+                              : ManifestStore::Origin::Relayed);
     if (stored == nullptr) {
         return false;
     }
@@ -488,13 +506,44 @@ bool BtpBackend::manifest_load(std::uint32_t cached_source_id, btp::ByteView* ou
 }
 
 void BtpBackend::manifest_store(std::uint32_t cached_source_id,
-                                const btp::ManifestHeader& /*header*/, btp::ByteView payload) {
-    ManifestStore::instance().store(
-        cached_source_id, QByteArray(reinterpret_cast<const char*>(payload.data), int(payload.size)));
+                                const btp::ManifestHeader& header, btp::ByteView payload) {
+    if (!acceptsManifest(header)) {
+        return;
+    }
+    storeManifest(cached_source_id, QByteArray(reinterpret_cast<const char*>(payload.data),
+                                               int(payload.size)));
+}
+
+void BtpBackend::storeManifest(quint32 describedSource, const QByteArray& payload) {
+    QString error;
+    if (ManifestStore::instance().store(describedSource, payload, manifestOrigin(describedSource),
+                                        &error)) {
+        m_storeFailureReported = false;
+    } else if (!m_storeFailureReported) {
+        m_storeFailureReported = true;
+        emit statusMessage(
+            tr("The device's topic list could not be saved for offline use (%1)").arg(error), 8000,
+            StatusSeverity::Warning);
+    }
 }
 
 void BtpBackend::manifest_evict(std::uint32_t cached_source_id) {
-    ManifestStore::instance().evict(cached_source_id);
+    ManifestStore::instance().evict(cached_source_id, manifestOrigin(cached_source_id));
+}
+
+bool BtpBackend::acceptsManifest(const btp::ManifestHeader& header) const {
+    if (m_nodeFrameSealed || m_peerSourceId == 0 || m_endpointKey.isEmpty()) {
+        return true;
+    }
+    return header.described_source_id == m_peerSourceId &&
+           header.request.request_source_id == m_terminalSourceId &&
+           header.request.request_boot_id == m_terminalBootId;
+}
+
+ManifestStore::Origin BtpBackend::manifestOrigin(quint32 describedSource) const {
+    return m_nodeFrameSealed || describedSource == m_sessionPeerSourceId
+               ? ManifestStore::Origin::Direct
+               : ManifestStore::Origin::Relayed;
 }
 
 // ---------------------------------------------------------------------------
@@ -502,17 +551,31 @@ void BtpBackend::manifest_evict(std::uint32_t cached_source_id) {
 // ---------------------------------------------------------------------------
 
 void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) {
+    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
+    btp::DecodedFrame decoded{};
+    // The node only consumes the session, manifest and command messages.
+    // Everything else (telemetry, mostly) just proves the peer is alive: were
+    // it handed over, its fragments would fill the two reassembly slots a
+    // manifest needs. BtpSession already validated the frame.
+    const auto type = static_cast<btp::MessageType>(quint8(raw.at(kFrameTypeOffset)));
+    if (type != btp::MessageType::Control && type != btp::MessageType::Command) {
+        decoded.header.type = type;
+        if (m_node->initiator().on_frame(decoded, nowMs).event == btp::InitiatorEvent::TimedOut) {
+            onNodeTimedOut();
+        }
+        return;
+    }
+
     // Decoded again (never re-encoded) against the same ceiling BtpSession
     // used.
-    btp::DecodedFrame decoded{};
     if (btp::decode(reinterpret_cast<const std::uint8_t*>(raw.constData()),
                     static_cast<std::size_t>(raw.size()), btpReceiveLimits(),
                     &decoded) != btp::Error::Ok) {
         return;
     }
 
-    const auto nowMs = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
     btp::ReceivedMessage discard{};
+    m_nodeFrameSealed = (decoded.header.flags & btp::kFlagEncrypted) != 0U;
     switch (m_node->receive(decoded, nowMs, &discard)) {
         case btp::NodeRx::InitiatorHandled:
             switch (m_node->initiator_event()) {
@@ -547,7 +610,7 @@ void BtpBackend::onNodeTick() {
     if (!m_node) {
         return;
     }
-    m_node->tick(static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch()));
+    m_node->tick(static_cast<std::uint64_t>(MonotonicClock::nowMs()));
     // tick() alone can produce an initiator TimedOut (no HELLO_RESULT within
     // kHelloTimeoutMs, or an established session gone quiet). A silent peer
     // never reaches onRawFrameForNode(), so this is the only place to see it.
@@ -601,7 +664,7 @@ void BtpBackend::onReadyForHello() {
     }
     hello.config_revision = 0;  // no manifest of our own
 
-    const auto nowMs = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
+    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
     if (!m_node->connect(hello, nowMs, kHelloTimeoutMs)) {
         onNodeConnectFailed(tr("failed to encode or send HELLO"));
     }
@@ -625,7 +688,16 @@ void BtpBackend::onNodeConnected() {
                        StatusSeverity::Success);
     m_sessionClosing = false;
     m_sessionEstablished = true;
-    m_sessionPeerSourceId = m_node->connected_peer_source_id();
+    const quint32 peerSourceId = m_node->connected_peer_source_id();
+    if (m_sessionPeerSourceId != 0 && peerSourceId != m_sessionPeerSourceId) {
+        m_manifestClient->forgetCatalog();  // the address or port leads to another device
+    }
+    m_sessionPeerSourceId = peerSourceId;
+    // HELLO_RESULT names the current boot. Record it: MANIFEST_DATA is
+    // skipped when the revision is unchanged, and SUBSCRIBE with an old boot
+    // after a reboot is rejected as STALE_TARGET_BOOT.
+    m_telemetryCatalog->registerSourceBootId(m_sessionPeerSourceId,
+                                             m_node->connected_peer_boot_id());
     if (m_sessionStartMode == SessionStartMode::DirectBtp) {
         // Direct session: the peer is the robot, known only now. Configured
         // like a hub child's, so sendCommand() needs a key either way, except
@@ -633,11 +705,6 @@ void BtpBackend::onNodeConnected() {
         m_commandClient->configure(m_sessionPeerSourceId, m_telemetryCatalog, [this] {
             return m_cleartextDirectLink || !m_endpointKey.isEmpty();
         });
-        // HELLO_RESULT names the current boot. Record it: MANIFEST_DATA is
-        // skipped when the revision is unchanged, and SUBSCRIBE with an old
-        // boot after a reboot is rejected as STALE_TARGET_BOOT.
-        m_telemetryCatalog->registerSourceBootId(m_sessionPeerSourceId,
-                                                 m_node->connected_peer_boot_id());
         m_commandClient->setLinkUp(true);
     }
     m_btpHandshake->onSessionEstablished();
@@ -648,9 +715,10 @@ void BtpBackend::onNodeConnected() {
     if (m_sessionStartMode == SessionStartMode::DirectBtp) {
         // Ask the robot for its catalog with the cached revision (or not at
         // all with "skip on HELLO" and a matching revision).
-        m_manifestClient->requestCatalogFor(m_sessionPeerSourceId);
+        m_manifestClient->onDirectSessionEstablished(m_sessionPeerSourceId);
     } else {
-        m_manifestClient->onSessionEstablished(m_node->connected_peer_config_revision());
+        m_manifestClient->onSessionEstablished(m_sessionPeerSourceId,
+                                               m_node->connected_peer_config_revision());
     }
     m_subscriptionManager->onSessionEstablished();
     // Clock sync is a dongle shell command; robots have none.
@@ -670,6 +738,7 @@ void BtpBackend::onNodeConnectFailed(const QString& reason) {
     m_keepaliveTimer->stop();
     m_sessionEstablished = false;
     m_commandClient->setLinkUp(false);
+    m_subscriptionManager->onSessionLost();
     emit statusMessage(tr("BTP handshake failed: %1").arg(reason), 8000, StatusSeverity::Error);
     emit sessionRecoveryNeeded();
 }
@@ -683,6 +752,7 @@ void BtpBackend::onConsoleLineDetected() {
     }
     m_keepaliveTimer->stop();
     m_sessionEstablished = false;
+    m_subscriptionManager->onSessionLost();
     emit statusMessage(tr("device returned to console (BTP/1 CONSOLE)"), 8000,
                        StatusSeverity::Error);
     emit sessionRecoveryNeeded();
@@ -698,6 +768,9 @@ void BtpBackend::feedBytes(const QByteArray& data) {
 
 void BtpBackend::setHubEndpoint(quint32 selfSourceId, quint32 peerSourceId,
                                 const QByteArray& endpointKey) {
+    if (m_peerSourceId != 0 && peerSourceId != m_peerSourceId) {
+        m_manifestClient->forgetCatalog();
+    }
     m_selfSourceId = selfSourceId;
     m_peerSourceId = peerSourceId;
     m_endpointKey = endpointKey;
@@ -755,13 +828,11 @@ void BtpBackend::sendSessionKeepalive() {
         return;  // session dropped between the timer firing and here
     }
 
-    // Console backend: until the dongle's catalog arrived (the one
-    // enumeration can be lost), each keepalive is a real enumeration, since
-    // MainWindow needs hub.peers. Children have m_childCatalogRetryTimer.
-    if (m_peerSourceId == 0 && m_telemetryCatalog->allSchemas().isEmpty()) {
-        m_manifestClient->requestFullCatalog();
-        return;
-    }
+    // The one catalog request of this session, or its answer, can be lost.
+    // Besides the keepalive, not instead of it: a device that cannot answer
+    // for its catalog still answers the keepalive below. Hub children have
+    // m_childCatalogRetryTimer.
+    m_manifestClient->retryOutstandingCatalog();
 
     // MANIFEST_REQUEST (commands.md 3.1: source_id, boot_id, revision, all
     // uint32_le) for a source that cannot exist; the dongle's NOT_FOUND
@@ -916,12 +987,17 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
         // cleartext answers.
         if (m_peerSourceId != 0 && m_endpointKey.isEmpty() &&
             !isHubPlaintextControlResponse(frame)) {
-            m_lastPeerDataFrameMs = QDateTime::currentMSecsSinceEpoch();
+            m_lastPeerDataFrameMs = MonotonicClock::nowMs();
         }
         m_protocolRouter->onFrameReceived(frame);
         return;
     }
     if (m_endpointKey.isEmpty()) {
+        if (m_peerSourceId == 0 && m_sessionStartMode == SessionStartMode::Console) {
+            // A dongle relaying its robots' sealed frames: they are for the
+            // hub children (hubFrameBytesReceived()), not for this session.
+            return;
+        }
         reportKeyRejected(tr("the device encrypts its messages, and no password is set for it"));
         return;  // sealed frame, no key configured -- fail closed, never forward ciphertext
     }
@@ -940,16 +1016,22 @@ void BtpBackend::onSessionFrameReceived(const BtpFrame& frame) {
     const std::optional<QByteArray> plaintext =
         ChannelSeal::open(m_endpointKey, header, frame.payload);
     if (!plaintext.has_value()) {
+        ++m_unopenedInARow;
+        if (m_openedOnThisLink && m_unopenedInARow < kUnopenedBeforeKeyRejected) {
+            return;  // a stray frame on a link whose key is known to work
+        }
         reportKeyRejected(tr("its messages do not open with the password set (wrong password?)"));
         return;  // tag mismatch / wrong cipher / wrong key -- never deliver unauthenticated bytes
     }
+    m_openedOnThisLink = true;
+    m_unopenedInARow = 0;
     if (m_keyRejected) {
         m_keyRejected = false;
         emit keyRejected(false);
     }
     // Authenticated robot frame: proof it is alive
-    // (lastPeerDataFrameMsSinceEpoch()).
-    m_lastPeerDataFrameMs = QDateTime::currentMSecsSinceEpoch();
+    // (lastPeerDataFrameMs()).
+    m_lastPeerDataFrameMs = MonotonicClock::nowMs();
 
     BtpFrame opened = frame;
     opened.flags &= ~static_cast<quint16>(btp::kFlagEncrypted);
@@ -967,6 +1049,8 @@ void BtpBackend::reportKeyRejected(const QString& why) {
 }
 
 void BtpBackend::onTransportConnectionChanged(bool connected) {
+    m_openedOnThisLink = false;
+    m_unopenedInARow = 0;
     if (m_keyRejected) {
         m_keyRejected = false;
         emit keyRejected(false);
@@ -1064,7 +1148,7 @@ void BtpBackend::onPeerPresence(bool online, quint32 bootId) {
         return;
     }
     // Fire once per reply in flight: this runs every second.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     if (now - m_lastPresenceCatalogRequestMs < 3000) {
         return;
     }

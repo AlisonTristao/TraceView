@@ -77,10 +77,12 @@ session.
 schema registry -- independent of any widget type. As of topico 16
 ("Manifesto e descoberta") it is populated dynamically: `ManifestClient`
 (lib/protocol/manifestclient.h) requests the whole catalog
-(`MANIFEST_REQUEST` with `target_source_id=0`) once per session -- skipped on
-a reconnect if the dongle's own `HELLO_RESULT.config_revision` hasn't changed
-since the last one this process saw -- parses each `MANIFEST_DATA` response
-(one message per source) and registers a `TelemetryTopicSchema` per topic
+(`MANIFEST_REQUEST` with `target_source_id=0`) once per session, again with
+each keepalive until the dongle has described itself -- skipped on a reconnect
+if this same dongle's catalog already arrived and its
+`HELLO_RESULT.config_revision` hasn't changed since -- parses each
+`MANIFEST_DATA` response (one message per source) and replaces what the
+catalog held of that source with a `TelemetryTopicSchema` per topic
 record, reusing the wire's own types/units/scale/offset rather than any
 hardcoded table. `TelemetryFieldRouter::unknownSchema` triggers a targeted,
 rate-limited re-request when a sample's `schema_version` isn't in the
@@ -227,8 +229,10 @@ supplies, so `TelemetryCatalog` now also records a `sourceBootId()` per source
 arrived is held back and released on `ManifestClient::catalogUpdated`.
 Subscriptions are scoped to the BTP session that granted them: a disconnect
 forgets the grants but not the consumers, and a new `sessionEstablished()`
-re-subscribes everything still open. Leases are renewed at half the granted
-lease while a consumer exists.
+re-subscribes everything still open; nothing is sent in between. Leases are
+renewed at half the granted lease while a consumer exists. A rejection that
+can pass (no free slot, an old `boot_id`) is asked again: after 5 s, doubling
+up to 60 s, or at once when this app frees a slot or learns the new boot.
 
 The granted rate is never assumed equal to the requested one: the
 `effective_rate_millihz` of `SUBSCRIBE_RESULT` is what the status bar shows

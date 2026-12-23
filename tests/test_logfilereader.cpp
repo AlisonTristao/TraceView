@@ -56,8 +56,40 @@ private slots:
     void fragmentedMessageReassemblesInOrder();
     void multipleRecordsParseInFileOrder();
     void corruptedCrcFrameIsSkippedButOthersStillParse();
+    void aDamagedLengthCostsOnlyItsOwnRecord();
     void missingFileFailsToLoad();
 };
+
+// The length is what leads to the next record. Damaged, it must not take the
+// rest of the file with it, whether it now points too far or too near.
+void TestLogFileReader::aDamagedLengthCostsOnlyItsOwnRecord() {
+    for (const int length : {0xFFFF, 150, 3}) {
+        QByteArray fileBytes;
+        appendLogMessage(fileBytes, 1, 2, 1, 100, quint8(LogSeverity::Info), "before");
+        const int damaged = fileBytes.size();
+        appendLogMessage(fileBytes, 1, 2, 2, 200, quint8(LogSeverity::Info), "damaged");
+        fileBytes[damaged + 10] = char(length & 0xFF);
+        fileBytes[damaged + 11] = char(length >> 8);
+        for (int i = 0; i < 5; ++i) {
+            appendLogMessage(fileBytes, 1, 2, quint32(3 + i), 300, quint8(LogSeverity::Info),
+                             "after");
+        }
+
+        QTemporaryFile file;
+        QVERIFY(file.open());
+        file.write(fileBytes);
+        file.close();
+
+        LogFileReader reader;
+        QVERIFY(reader.load(file.fileName()));
+        QVERIFY2(reader.entries().size() == 6,
+                 qPrintable(QStringLiteral("length %1: %2 records")
+                                .arg(length)
+                                .arg(reader.entries().size())));
+        QCOMPARE(reader.skippedFrameCount(), 1);
+        QVERIFY(reader.lastError().isEmpty());
+    }
+}
 
 void TestLogFileReader::singleFrameMessageParsesOneEntry() {
     QByteArray fileBytes;

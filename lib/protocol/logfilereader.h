@@ -17,7 +17,8 @@ namespace traceview {
 class LogFileReader {
 public:
     // Returns false only if the file cannot be opened. Bad or truncated frames
-    // are skipped and counted, so a file still being written opens fine.
+    // are skipped and counted, going on from the next frame start, so a file
+    // still being written opens fine.
     bool load(const QString& filePath);
 
     QVector<LogEntry> entries() const {

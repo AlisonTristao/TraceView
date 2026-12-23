@@ -9,6 +9,7 @@ widgets. Manual: `docs/PROTOCOL.md`; the spec is in the BTP repo's `docs/`.
 | `btpbackend.h` | The Backend for BTP: owns and wires everything below plus `btp::Node`; console, direct (TCP/BLE/robot serial) and hub-child roles |
 | `btpsession.h` | Framing (COBS stream or pre-framed) and reassembly; raw frames for hub relay |
 | `btpframe.h`, `telemetrysample.h`, `logentry.h`, `logseverity.h` | Value types |
+| `monotonicclock.h` | The clock of every timeout and lease here; never the wall clock |
 | `protocolrouter.h` | Dispatch by message type |
 | `telemetrycatalog.h` | Source/topic/schema registry |
 | `telemetryfieldrouter.h` | Decodes samples into per-field signals |

@@ -6,11 +6,14 @@
 #include <QString>
 #include <QVector>
 #include <QtGlobal>
+#include <functional>
+#include <utility>
 
 #include "telemetry/deviceinforecord.h"
 
 namespace btp {
 class Node;
+struct ManifestHeader;
 struct NodeManifest;
 struct NodeManifestOutcome;
 }  // namespace btp
@@ -32,7 +35,7 @@ struct TelemetryTopicSchema;
 // This class parses topic/field records into TelemetryTopicSchema, tracks
 // each source's revision and boot, rate-limits unknown-schema re-requests and
 // emits the Qt signals. Each MANIFEST_DATA describes one whole source and is
-// applied as it arrives.
+// applied as it arrives, replacing what was known of that source.
 class ManifestClient : public QObject {
     Q_OBJECT
 
@@ -43,9 +46,18 @@ public:
     ~ManifestClient() override;
 
 public slots:
-    // Console session (serial/USB to a dongle): enumerate (target 0) only
-    // when HELLO_RESULT's config_revision differs from the last one seen.
-    void onSessionEstablished(quint32 peerConfigRevision);
+    // Console session (serial/USB to a dongle): enumerate (target 0), unless
+    // this same dongle's catalog already arrived in this process and
+    // HELLO_RESULT announces the revision it had then.
+    void onSessionEstablished(quint32 peerSourceId, quint32 peerConfigRevision);
+
+    // Direct session (TCP, BLE or a robot's own serial port): asks the robot
+    // for its catalog, with the cached revision.
+    void onDirectSessionEstablished(quint32 peerSourceId);
+
+    // While catalogOutstanding(): the request again, on every call at first
+    // and then on one in a few, for a peer that never answers it.
+    void retryOutstandingCatalog();
 
     // Asks one source for its catalog, with the cached revision if any (an
     // unchanged source answers a ~60-byte NOT_MODIFIED). Zero, the
@@ -61,6 +73,22 @@ public slots:
     void onUnknownSchema(quint32 sourceId, quint16 topicId, quint16 schemaVersion);
 
 public:
+    // Asked before a manifest is applied; false drops it. Unset: all apply.
+    using AcceptFn = std::function<bool(const btp::ManifestHeader& header)>;
+    void setAcceptFilter(AcceptFn accept) {
+        m_accept = std::move(accept);
+    }
+
+    // The current session's peer has not described itself yet: the request or
+    // the answer was lost, whatever an earlier session left in the catalog.
+    bool catalogOutstanding() const {
+        return m_awaitedSource != 0;
+    }
+
+    // The backend now talks to another device: nothing the old one described
+    // applies any more.
+    void forgetCatalog();
+
     // NodeRx::ManifestRejected: clears that target's cooldown so a later
     // retry is not blocked.
     void onManifestRejected(const btp::NodeManifestOutcome& outcome);
@@ -93,6 +121,11 @@ signals:
     // so its card's reported identity comes from here.
     void sourceDescribed(quint32 sourceId, quint32 bootId, quint32 configRevision);
 
+    // A NOT_MODIFIED carried another name or source_info than the cached
+    // manifest: `payload` is that one brought up to date, to be stored. The
+    // topics are the cached ones.
+    void cachedManifestOutdated(quint32 sourceId, const QByteArray& payload);
+
     // The source_info block (commands.md 3.12) of a SUCCESS for `sourceId`,
     // when it carried entries. Rides NOT_MODIFIED too (not covered by
     // config_revision).
@@ -100,13 +133,22 @@ signals:
 
 private:
     btp::Node& m_node;
+    AcceptFn m_accept;
     TelemetryCatalog* m_catalog;
 
-    bool m_haveDongleConfigRevision = false;
-    quint32 m_lastDongleConfigRevision = 0;
+    void expectCatalog(quint32 peerSourceId, quint32 peerConfigRevision, bool enumerate);
+
+    // The peer of the current session, until its own manifest is applied.
+    quint32 m_awaitedSource = 0;
+    quint32 m_awaitedRevision = 0;  // as HELLO_RESULT announced it
+    bool m_awaitedByEnumeration = false;
+    int m_awaitedRetries = 0;
+    // The last peer whose manifest was applied, and its announced revision.
+    quint32 m_confirmedSource = 0;
+    quint32 m_confirmedRevision = 0;
 
     QHash<quint32, qint64>
-        m_lastRequestMsBySource;  // sourceId -> epoch ms of last unknown-schema request
+        m_lastRequestMsBySource;  // sourceId -> time of the last unknown-schema request
 };
 
 }  // namespace traceview

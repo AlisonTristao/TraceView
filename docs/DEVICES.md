@@ -253,7 +253,9 @@ last connection, marked "saved from the last connection", with the cached
 entry by the device's own `source_id` when known (live `btpId`, or a hub
 link's `peerSourceId`), else by the robot name matched against each cached
 manifest's source_info `name` (`ManifestClient::cachedSourceNamed()`; two
-robots sharing a name match neither). The cached values are display-only --
+robots sharing a name match neither). What a dongle relayed unsealed about a
+robot is stored apart (`ManifestStore::Origin::Relayed`): it serves this
+offline view and the hub child, never a direct session to that robot. The cached values are display-only --
 never copied into `Device::reportedInfo`, so they never reach the project
 file. Live data replaces them as it arrives.
 
