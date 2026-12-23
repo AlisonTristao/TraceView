@@ -145,11 +145,10 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
         {
             auto* usbSerial = new AndroidUsbSerialTransport(this);
             // A replug is the moment a retry can succeed -- take it now
-            // rather than up to one reconnect interval later.
-            // attemptReconnect() is already a no-op while connected or
-            // mid-attempt.
+            // rather than after the wait earlier failures built up. A no-op
+            // while connected or mid-attempt.
             connect(usbSerial, &AndroidUsbSerialTransport::deviceAttached, this,
-                    &DeviceConnection::attemptReconnect);
+                    &DeviceConnection::retryNow);
             m_serialTransport = usbSerial;
         }
 #else
@@ -574,6 +573,11 @@ void DeviceConnection::retrySoon() {
     if (AppSettings::instance().autoReconnect()) {
         QTimer::singleShot(0, this, &DeviceConnection::attemptReconnect);
     }
+}
+
+void DeviceConnection::retryNow() {
+    resetReconnectBackoff();
+    attemptReconnect();
 }
 
 void DeviceConnection::setAvailable(bool available) {

@@ -158,6 +158,9 @@ public:
     // connectionStateChanged. Does nothing with auto-reconnect off, and
     // otherwise obeys the same conditions (intent, pause, backoff) as a tick.
     void retrySoon();
+    // Tries again at once, backoff forgotten: something just made a retry
+    // worth it (a cable plugged back in).
+    void retryNow();
 
     // Platform/lifecycle boundary. Availability does not erase the user's
     // connection intent: suspension closes the current session and pauses
