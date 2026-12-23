@@ -880,7 +880,7 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
 #endif
 
 void MainWindow::closeEvent(QCloseEvent* event) {
-    if (!confirmDiscardChanges(tr("Close"))) {
+    if (!m_quittingToUpdate && !confirmDiscardChanges(tr("Close"))) {
         event->ignore();
         return;
     }

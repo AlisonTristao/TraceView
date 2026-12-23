@@ -12,6 +12,8 @@
 #include <QStringList>
 #include <memory>
 
+#include "core/updatelog.h"
+
 namespace traceview {
 
 QString findChecksum(const QByteArray& checksumsData, const QString& assetName) {
@@ -28,6 +30,12 @@ QString findChecksum(const QByteArray& checksumsData, const QString& assetName) 
 
 UpdateDownloader::UpdateDownloader(QObject* parent) : QObject(parent) {
     m_manager = new QNetworkAccessManager(this);
+    connect(this, &UpdateDownloader::failed, this, [](const QString& reason) {
+        UpdateLog::write(QStringLiteral("download failed: %1").arg(reason));
+    });
+    connect(this, &UpdateDownloader::finished, this, [](const QString& filePath) {
+        UpdateLog::write(QStringLiteral("downloaded and verified: %1").arg(filePath));
+    });
 }
 
 void UpdateDownloader::download(const QUrl& assetUrl, const QString& assetName,
@@ -39,6 +47,7 @@ void UpdateDownloader::download(const QUrl& assetUrl, const QString& assetName,
     m_assetUrl = assetUrl;
     m_assetName = assetName;
     m_checksumsUrl = checksumsUrl;
+    UpdateLog::write(QStringLiteral("downloading %1").arg(assetName));
     downloadChecksums();
 }
 

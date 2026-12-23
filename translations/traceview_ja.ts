@@ -1079,7 +1079,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;。このデバイスの実際のトラフィックに対してライブで実行されます。&lt;br&gt;&lt;br&gt;&lt;b&gt;トラフィックに反応するには次を定義します:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- 他の場所 (例: ダッシュボードのチャート) で既に購読されているテレメトリ値ごとに呼ばれます。&lt;code&gt;sample&lt;/code&gt; は &lt;code&gt;topicId&lt;/code&gt;、&lt;code&gt;fieldId&lt;/code&gt;、&lt;code&gt;elementIndex&lt;/code&gt;、&lt;code&gt;value&lt;/code&gt;、&lt;code&gt;timestampUs&lt;/code&gt; を持ちます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- このデバイスのコンソール/シリアルチャンネルが返すテキストの断片ごとに呼ばれます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- このデバイスが接続または切断したときに呼ばれます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- 単発のステータス更新 (セッション確立/失敗、購読拒否、sendCommand() の結果など) で呼ばれます -- ステータスバーに表示されるのと同じテキストです。&lt;code&gt;severity&lt;/code&gt; は &lt;code&gt;&quot;info&quot;&lt;/code&gt;、&lt;code&gt;&quot;success&quot;&lt;/code&gt;、&lt;code&gt;&quot;warning&quot;&lt;/code&gt;、&lt;code&gt;&quot;error&quot;&lt;/code&gt; のいずれかです。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- このデバイスが情報ブロック (ファームウェアバージョン、チップ、パーティションなど) を報告したときに呼ばれます。&lt;code&gt;info&lt;/code&gt; は &lt;code&gt;{key, label, value}&lt;/code&gt; の配列です。&lt;br&gt;&lt;br&gt;&lt;b&gt;いつでも呼び出せるもの:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- 出力ペインに書き込みます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- このデバイスにコマンドを送信します。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- コンソールチャンネル経由でテキストを送信します。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- キャンセルされるまで &lt;code&gt;ms&lt;/code&gt; ミリ秒ごとに &lt;code&gt;fn&lt;/code&gt; を実行します。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- &lt;code&gt;ms&lt;/code&gt; ミリ秒後に &lt;code&gt;fn&lt;/code&gt; を 1 回実行します。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+52"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+53"/>
         <source>No published releases found.</source>
         <translation>公開済みのリリースが見つかりません。</translation>
     </message>
@@ -1089,19 +1089,19 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>最新リリースのバージョンを解析できませんでした。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+24"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+26"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>アップデートは Flatpak で管理されています。&apos;flatpak update&apos; を使用してください。</translation>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+62"/>
-        <location line="+104"/>
+        <location line="+90"/>
+        <location line="+115"/>
         <source>Downloaded installer not found: %1</source>
         <translation>ダウンロードしたインストーラーが見つかりません: %1</translation>
     </message>
     <message>
-        <location line="-161"/>
+        <location line="-200"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>Android パッケージインストーラーを起動できませんでした。</translation>
@@ -1112,12 +1112,17 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ダウンロードした APK をパッケージインストーラーに渡せませんでした。</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+81"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>アップデートスクリプトを書き込めませんでした。</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+17"/>
+        <source>Couldn&apos;t start the update script.</source>
+        <translation>更新スクリプトを開始できませんでした。</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自動インストールには AppImage での実行が必要です。リリースページから AppImage をダウンロードしてください。</translation>
     </message>
@@ -1137,7 +1142,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ダウンロードしたファイルは対応している AppImage ではありません。</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>アップデートはインストールされましたが、再起動に失敗しました。TraceView を閉じて AppImage をもう一度開いてください。</translation>
     </message>
@@ -2505,7 +2510,7 @@ Allowed: %1</source>
         <translation>v%1 からアップデートした直後に発生しました。</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>What were you doing?</source>
         <translation>何をしていましたか？</translation>
     </message>
@@ -2525,7 +2530,12 @@ Allowed: %1</source>
         <translation>スタックトレース</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Update log (last %1 lines)</source>
+        <translation>更新ログ（最後の %1 行）</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Log (last %1 lines)</source>
         <translation>ログ（直近 %1 行）</translation>
     </message>
@@ -2567,13 +2577,19 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Open issue</source>
-        <translation>Issue を開く</translation>
+        <location line="+6"/>
+        <source>Open on GitHub</source>
+        <translation>GitHub で開く</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copies the report and opens the issue page — paste it there.</source>
-        <translation>レポートをコピーし、Issue ページを開きます。そこに貼り付けてください。</translation>
+        <source>The browser could not be opened. Use Save… instead.</source>
+        <translation>ブラウザーを開けませんでした。代わりに「保存…」を使用してください。</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Opens GitHub with this report already filled in; the text goes to GitHub at that moment. It becomes public when you submit it there.</source>
+        <translation>このレポートが入力済みの GitHub ページを開きます。その時点でテキストは GitHub に送信され、GitHub で投稿すると公開されます。</translation>
     </message>
 </context>
 <context>
@@ -4488,7 +4504,7 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+224"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+269"/>
         <source>Later</source>
         <translation>後で</translation>
     </message>
@@ -4935,7 +4951,7 @@ Drops: %2</source>
         <translation>ファームウェア</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-134"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-176"/>
         <source>Update available: v%1</source>
         <translation>アップデートあり: v%1</translation>
     </message>
@@ -4958,13 +4974,12 @@ Drops: %2</source>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+40"/>
-        <location line="+37"/>
+        <location line="+27"/>
         <source>Update</source>
         <translation>アップデート</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-43"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自動インストールには AppImage での実行が必要です。リリースページから AppImage をダウンロードしてください。</translation>
     </message>
@@ -4985,12 +5000,17 @@ Drops: %2</source>
         <translation>TraceView %1 をダウンロード中...</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+36"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>Android インストーラーでインストールを確認してください。</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+38"/>
+        <source>The update to v%1 was not completed. TraceView is still on v%2.</source>
+        <translation>v%1 への更新は完了しませんでした。TraceView は v%2 のままです。</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Close TraceView</source>
         <translation>TraceView を閉じる</translation>
     </message>
@@ -8255,7 +8275,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+44"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+49"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>アップデートは Flatpak で管理されています。&apos;flatpak update&apos; を使用してください。</translation>
     </message>
@@ -8263,12 +8283,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+36"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+44"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>アップデートは Flatpak で管理されています。&apos;flatpak update&apos; を使用してください。</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>SHA256SUMS.txt をダウンロードできませんでした: %1</translation>
     </message>
@@ -8293,6 +8313,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <location line="+11"/>
         <source>Couldn&apos;t write %1</source>
         <translation>%1 を書き込めませんでした</translation>
+    </message>
+</context>
+<context>
+    <name>traceview::UpdateFailedDialog</name>
+    <message>
+        <location filename="../lib/core/updatefaileddialog.cpp" line="+13"/>
+        <source>Update not completed</source>
+        <translation>更新が完了していません</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the new version by hand, or report the problem.</source>
+        <translation>新しいバージョンを手動でダウンロードするか、問題を報告してください。</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Later</source>
+        <translation>後で</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>問題を報告</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download manually</source>
+        <translation>手動でダウンロード</translation>
     </message>
 </context>
 <context>

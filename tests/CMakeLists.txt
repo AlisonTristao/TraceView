@@ -227,10 +227,12 @@ add_traceview_test(test_mdnsresolver traceview_ota)
 # UpdateChecker's network callback hands off to.
 add_traceview_test(test_semver traceview_updater)
 add_traceview_test(test_updatechecker traceview_updater)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT TRACEVIEW_FLATPAK_BUILD)
+if((WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux") AND NOT TRACEVIEW_FLATPAK_BUILD)
     add_traceview_test(test_updateinstaller traceview_updater)
 endif()
 add_traceview_test(test_updatedownloader traceview_updater)
+add_traceview_test(test_headlessupdate traceview_updater)
+add_traceview_test(test_updatelog traceview_applog)
 # Crash reporting: marker lifecycle (crashed vs clean vs update-quit) and the
 # report text/folder built from a fake log.
 add_traceview_test(test_sessionmarker traceview_crash)
@@ -243,7 +245,7 @@ target_link_options(test_crashhandler PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/DEBUG>)
 
 # Compile the Flatpak policy separately so ordinary Windows/Linux CI also
 # exercises the managed-update guards without needing a Flatpak runtime.
-add_traceview_test(test_flatpak_updater Qt6::Network)
+add_traceview_test(test_flatpak_updater Qt6::Network traceview_applog)
 target_sources(test_flatpak_updater PRIVATE
     ../lib/updater/updatechecker.cpp
     ../lib/updater/updatedownloader.cpp
