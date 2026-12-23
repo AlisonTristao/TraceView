@@ -550,7 +550,8 @@ void OtaDevicePanel::onUploadProgress(const QString& deviceId, qint64 sent, qint
     refreshProgress();
 }
 
-void OtaDevicePanel::onUploadFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaDevicePanel::onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                                      OtaFailure failure) {
     if (deviceId != m_device.id) return;
     if (success) {
         m_recovery.reset();
@@ -559,19 +560,21 @@ void OtaDevicePanel::onUploadFinished(const QString& deviceId, bool success, con
         emit statusMessage(tr("%1: %2").arg(m_device.name, message));
         return;
     }
-    if (message.contains(QLatin1String("wrong password"), Qt::CaseInsensitive)) {
+    if (failure == OtaFailure::BadPassword) {
         m_sessionPassword.clear();  // ask again next time
     }
     setPhase(Phase::Failed, message);
 }
 
-void OtaDevicePanel::onRebootFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaDevicePanel::onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                                      OtaFailure failure) {
     if (deviceId != m_device.id) return;
     if (success) {
         m_recovery.reset();
         setPhase(Phase::Idle);
         emit statusMessage(tr("%1: %2").arg(m_device.name, message));
     } else {
+        if (failure == OtaFailure::BadPassword) m_sessionPassword.clear();
         setPhase(Phase::Failed, message);
     }
 }

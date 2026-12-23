@@ -1,18 +1,14 @@
 #include <QCryptographicHash>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QSignalSpy>
 #include <QString>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QTemporaryFile>
 #include <QtTest>
 
+#include "fakerecovery.h"
 #include "ota/otaauth.h"
 #include "ota/otaclient.h"
 
 using traceview::OtaClient;
+using traceview::OtaFailure;
 using traceview::RecoveryStatus;
 
 namespace {
@@ -26,109 +22,6 @@ const QString kUnroutableHost = QStringLiteral("192.0.2.1");
 // Comfortably past OtaClient's own 4s status timeout, so a test that waits
 // for the single emission never races it.
 constexpr int kStatusSettleMs = 12000;
-
-// A TraceKit recovery in miniature: GET /status with a fixed nonce, POST
-// /update and /reboot recorded as they arrive. Enough HTTP/1.1 for
-// QNetworkAccessManager (Content-Length bodies, keep-alive).
-class FakeRecovery : public QObject {
-public:
-    struct Request {
-        QByteArray method, path, body;
-        QHash<QByteArray, QByteArray> headers;  // lowercase names
-    };
-
-    QByteArray nonce = QByteArray::fromHex("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf");
-    QString auth = QStringLiteral("hmac-sha256");
-    qint64 maxSize = 1 << 20;
-    bool deflate = false;  // announce "encodings": ["deflate"], as a current recovery does
-    QVector<Request> requests;
-
-    FakeRecovery() {
-        connect(&m_server, &QTcpServer::newConnection, this, [this] {
-            while (QTcpSocket* socket = m_server.nextPendingConnection()) {
-                connect(socket, &QTcpSocket::readyRead, this, [this, socket] { serve(socket); });
-            }
-        });
-        m_server.listen(QHostAddress::LocalHost);
-    }
-    QString address() const { return QStringLiteral("127.0.0.1:%1").arg(m_server.serverPort()); }
-
-private:
-    void serve(QTcpSocket* socket) {
-        QByteArray& buffer = m_buffers[socket];
-        buffer += socket->readAll();
-        for (;;) {
-            const int end = buffer.indexOf("\r\n\r\n");
-            if (end < 0) return;
-            Request request;
-            const QList<QByteArray> lines = buffer.left(end).split('\n');
-            const QList<QByteArray> first = lines.value(0).trimmed().split(' ');
-            request.method = first.value(0);
-            request.path = first.value(1);
-            for (int i = 1; i < lines.size(); ++i) {
-                const int colon = lines[i].indexOf(':');
-                if (colon > 0) {
-                    request.headers.insert(lines[i].left(colon).trimmed().toLower(),
-                                           lines[i].mid(colon + 1).trimmed());
-                }
-            }
-            const int length = request.headers.value("content-length", "0").toInt();
-            if (buffer.size() < end + 4 + length) return;  // body still arriving
-            request.body = buffer.mid(end + 4, length);
-            buffer.remove(0, end + 4 + length);
-            requests.append(request);
-            reply(socket, request);
-        }
-    }
-
-    void reply(QTcpSocket* socket, const Request& request) {
-        QByteArray body;
-        QByteArray status = "200 OK";
-        if (request.path == "/status") {
-            body = QJsonDocument(QJsonObject{
-                                     {"mode", "recovery"},
-                                     {"name", "bancada"},
-                                     {"chip", "esp32s3"},
-                                     {"recovery", "0.1.0"},
-                                     {"reason", "command"},
-                                     {"ota_ready", true},
-                                     {"auth", auth},
-                                     {"nonce", QString::fromLatin1(nonce.toHex())},
-                                     {"max_size", static_cast<double>(maxSize)},
-                                     {"app", QJsonObject{{"valid", true},
-                                                         {"project", "sensor"},
-                                                         {"version", "1.2.0"}}},
-                                     {"encodings", deflate ? QJsonArray{"deflate"} : QJsonArray{}},
-                                 })
-                       .toJson(QJsonDocument::Compact);
-        } else if (request.path == "/update") {
-            body = "OK. Rebooting into sensor 1.3.0.";
-        } else if (request.path == "/reboot") {
-            body = "OK. Rebooting into the application.";
-        } else {
-            status = "404 Not Found";
-        }
-        socket->write("HTTP/1.1 " + status + "\r\nContent-Length: " + QByteArray::number(body.size()) +
-                      "\r\nContent-Type: text/plain\r\n\r\n" + body);
-    }
-
-    QTcpServer m_server;
-    QHash<QTcpSocket*, QByteArray> m_buffers;
-};
-
-QByteArray testKey() {
-    QByteArray key;
-    for (int i = 0; i < 16; ++i) key.append(static_cast<char>(i));
-    return key;
-}
-
-// Writes `content` to a temporary file and returns its path.
-QString writeImage(QTemporaryFile& file, const QByteArray& content) {
-    file.open();
-    file.write(content);
-    file.close();
-    return file.fileName();
-}
 
 }  // namespace
 
@@ -144,6 +37,7 @@ private slots:
     void uploadIsSignedOverAFreshNonce();
     void anImageWithoutTheMagicIsRefusedBeforeSending();
     void anImageLargerThanThePartitionIsRefused();
+    void aRefusedSignatureIsReportedAsSuch();
     void rebootIsSignedWithZeroDigest();
     void uploadIsCompressedWhenTheRecoveryInflates();
     void anIncompressibleImageIsSentAsIs();
@@ -291,6 +185,23 @@ void TestOtaClient::anImageLargerThanThePartitionIsRefused() {
     QVERIFY(spy.wait(kStatusSettleMs));
     QCOMPARE(spy.at(0).at(1).toBool(), false);
     QCOMPARE(recovery.requests.size(), 1);  // the status only, no POST
+}
+
+void TestOtaClient::aRefusedSignatureIsReportedAsSuch() {
+    FakeRecovery recovery;
+    recovery.refuseSignature = true;
+    OtaClient client;
+    QSignalSpy uploads(&client, &OtaClient::uploadFinished);
+    QSignalSpy reboots(&client, &OtaClient::rebootFinished);
+    QTemporaryFile file;
+    client.uploadFirmware(QStringLiteral("dev-1"), recovery.address(), testKey(),
+                          writeImage(file, QByteArray(1, char(0xE9)) + QByteArray(100, 'x')));
+    QVERIFY(uploads.wait(kStatusSettleMs));
+    QCOMPARE(uploads.at(0).at(1).toBool(), false);
+    QCOMPARE(uploads.at(0).at(3).value<OtaFailure>(), OtaFailure::BadPassword);
+    client.rebootToApp(QStringLiteral("dev-1"), recovery.address(), testKey());
+    QVERIFY(reboots.wait(kStatusSettleMs));
+    QCOMPARE(reboots.at(0).at(3).value<OtaFailure>(), OtaFailure::BadPassword);
 }
 
 void TestOtaClient::rebootIsSignedWithZeroDigest() {

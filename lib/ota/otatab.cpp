@@ -339,10 +339,8 @@ QByteArray OtaTab::keyFor(const Device& device, bool* cancelled) {
 void OtaTab::startUpload(const QString& deviceId) {
     const Device* device = deviceById(deviceId);
     if (device == nullptr) return;
-    const QString address = otaAddressFor(*device);
-    const bool inRecovery = m_inRecovery.contains(deviceId);
 
-    if (!inRecovery && !device->connected) {
+    if (!m_inRecovery.contains(deviceId) && !device->connected) {
         DialogPresenter::warning(
             this, tr("Firmware Upload"),
             tr("%1 is not in the recovery, and TraceView is not connected to it to restart it "
@@ -353,7 +351,13 @@ void OtaTab::startUpload(const QString& deviceId) {
 
     const QString filePath = QFileDialog::getOpenFileName(
         this, tr("Select Firmware"), QString(), tr("Firmware Binary (*.bin);;All Files (*)"));
-    if (filePath.isEmpty()) return;
+    if (!filePath.isEmpty()) uploadFile(deviceId, filePath);
+}
+
+void OtaTab::uploadFile(const QString& deviceId, const QString& filePath) {
+    const Device* device = deviceById(deviceId);
+    if (device == nullptr) return;
+    const bool inRecovery = m_inRecovery.contains(deviceId);
 
     // A DEVELOPMENT recovery (auth "none") needs no password.
     QByteArray keyE;
@@ -432,7 +436,8 @@ void OtaTab::finishRow(const QString& deviceId) {
     widgets.uploadStack->setCurrentWidget(widgets.uploadButton);
 }
 
-void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                              OtaFailure failure) {
     finishRow(deviceId);
     const Device* device = deviceById(deviceId);
     const QString name = device != nullptr ? device->name : deviceId;
@@ -444,13 +449,14 @@ void OtaTab::onUploadFinished(const QString& deviceId, bool success, const QStri
         emit statusMessage(tr("%1: %2").arg(name, message));
         return;
     }
-    if (message.contains(QLatin1String("wrong password"), Qt::CaseInsensitive)) {
+    if (failure == OtaFailure::BadPassword) {
         m_sessionPasswords.remove(deviceId);  // ask again next time
     }
     DialogPresenter::warning(this, tr("Firmware Upload"), tr("%1: %2").arg(name, message));
 }
 
-void OtaTab::onRebootFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaTab::onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                              OtaFailure failure) {
     finishRow(deviceId);
     const Device* device = deviceById(deviceId);
     const QString name = device != nullptr ? device->name : deviceId;
@@ -458,6 +464,7 @@ void OtaTab::onRebootFinished(const QString& deviceId, bool success, const QStri
         m_inRecovery.remove(deviceId);
         emit statusMessage(tr("%1: %2").arg(name, message));
     } else {
+        if (failure == OtaFailure::BadPassword) m_sessionPasswords.remove(deviceId);
         DialogPresenter::warning(this, tr("Firmware Upload"), tr("%1: %2").arg(name, message));
     }
 }

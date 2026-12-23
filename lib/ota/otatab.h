@@ -59,6 +59,10 @@ public:
     // Polls every row with an address now.
     void refreshNow();
 
+    // Upload... once a file is chosen: asks what is still missing (the
+    // password, leave to restart the device) and sends it.
+    void uploadFile(const QString& deviceId, const QString& filePath);
+
     // How long an upload waits for a device sent `btp -recovery` to answer
     // as a recovery: the restart plus joining Wi-Fi.
     static constexpr int kRecoveryWaitMs = 90000;
@@ -87,8 +91,10 @@ private:
     void onStatusChecked(const QString& deviceId, bool reachable, const RecoveryStatus& status,
                          const QString& errorMessage);
     void onUploadProgress(const QString& deviceId, qint64 sent, qint64 total);
-    void onUploadFinished(const QString& deviceId, bool success, const QString& message);
-    void onRebootFinished(const QString& deviceId, bool success, const QString& message);
+    void onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
+    void onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
     void startUpload(const QString& deviceId);
     void rebootToApp(const QString& deviceId);
     void beginUpload(const QString& deviceId, const QString& filePath, const QByteArray& keyE);

@@ -214,6 +214,9 @@ add_traceview_test(test_logfilereader traceview_protocol)
 # allowed 4 seconds to answer (against TEST-NET-1, RFC 5737, unroutable), and
 # a signed upload/reboot against a fake recovery on a local QTcpServer.
 add_traceview_test(test_otaclient traceview_ota)
+# The two places an upload is started from (OtaTab, OtaDevicePanel): restart
+# into the recovery, upload, cancel, dialogs left open while devices change.
+add_traceview_test(test_otainstall traceview_ota)
 # Robot text made fit to show as plain text (backend/plaintext.h): ANSI
 # colours from TinyShell and ESP-IDF removed, cut sequences too.
 add_traceview_test(test_plaintext traceview_backend)

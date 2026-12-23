@@ -81,8 +81,10 @@ private:
     void onStatusChecked(const QString& deviceId, bool reachable, const RecoveryStatus& status,
                          const QString& errorMessage);
     void onUploadProgress(const QString& deviceId, qint64 sent, qint64 total);
-    void onUploadFinished(const QString& deviceId, bool success, const QString& message);
-    void onRebootFinished(const QString& deviceId, bool success, const QString& message);
+    void onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
+    void onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
 
     void chooseFile();
     void setFile(const QString& filePath);

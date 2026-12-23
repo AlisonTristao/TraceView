@@ -40,6 +40,14 @@ struct RecoveryStatus {
     bool acceptsDeflate = false;
 };
 
+// Why an upload or a reboot failed, for callers that react to the cause (the
+// message is translated text for the user).
+enum class OtaFailure {
+    None,         // it did not fail
+    BadPassword,  // the recovery refused the signature: key E is wrong
+    Other,
+};
+
 // The address the OTA tab talks to for `device`: its own otaAddress when the
 // user set one, else the endpoint the device announced in its manifest
 // (source_info "ota_endpoint", which TraceKit fills in), else the TCP host it
@@ -103,8 +111,10 @@ signals:
     // message is the recovery's own reply ("OK. Rebooting into ..." on
     // success, the reason on a refusal: bad signature, image too large...)
     // or a human-readable failure found before or while sending.
-    void uploadFinished(const QString& deviceId, bool success, const QString& message);
-    void rebootFinished(const QString& deviceId, bool success, const QString& message);
+    void uploadFinished(const QString& deviceId, bool success, const QString& message,
+                        traceview::OtaFailure failure);
+    void rebootFinished(const QString& deviceId, bool success, const QString& message,
+                        traceview::OtaFailure failure);
 
 private:
     using HostContinuation = std::function<void(const QString& host)>;
@@ -119,6 +129,8 @@ private:
     // GET /status and parse it; `then` runs exactly once. `reply` (optional)
     // receives the request so the caller can track or abort it.
     QNetworkReply* fetchStatus(const QString& host, StatusContinuation then);
+    void failUpload(const QString& deviceId, const QString& message);
+    void failReboot(const QString& deviceId, const QString& message);
     void sendUpload(const QString& deviceId, const QString& host, const QByteArray& keyE,
                     const QByteArray& image);
     void sendReboot(const QString& deviceId, const QString& host, const QByteArray& keyE);

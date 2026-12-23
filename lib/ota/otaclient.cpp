@@ -55,6 +55,12 @@ QString replyMessage(QNetworkReply* reply) {
     }
     return reply->errorString();
 }
+
+OtaFailure failureOf(const QNetworkReply* reply) {
+    if (reply->error() == QNetworkReply::NoError) return OtaFailure::None;
+    const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    return code == 401 ? OtaFailure::BadPassword : OtaFailure::Other;
+}
 }  // namespace
 
 QString otaAddressFor(const Device& device) {
@@ -184,26 +190,32 @@ void OtaClient::checkStatus(const QString& deviceId, const QString& address) {
     });
 }
 
+void OtaClient::failUpload(const QString& deviceId, const QString& message) {
+    emit uploadFinished(deviceId, false, message, OtaFailure::Other);
+}
+
+void OtaClient::failReboot(const QString& deviceId, const QString& message) {
+    emit rebootFinished(deviceId, false, message, OtaFailure::Other);
+}
+
 void OtaClient::uploadFirmware(const QString& deviceId, const QString& address,
                                const QByteArray& keyE, const QString& filePath) {
     if (QNetworkReply* previous = m_uploadReplies.take(deviceId)) {
         previous->abort();
     }
     if (address.trimmed().isEmpty()) {
-        emit uploadFinished(deviceId, false, tr("No address for this device."));
+        failUpload(deviceId, tr("No address for this device."));
         return;
     }
 
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) {
-        emit uploadFinished(deviceId, false,
-                            tr("Couldn't open %1").arg(QFileInfo(filePath).fileName()));
+        failUpload(deviceId, tr("Couldn't open %1").arg(QFileInfo(filePath).fileName()));
         return;
     }
     const QByteArray image = file.readAll();
     if (image.isEmpty() || static_cast<unsigned char>(image.at(0)) != kImageMagic) {
-        emit uploadFinished(deviceId, false,
-                            tr("%1 is not an ESP application image (use the firmware.bin of "
+        failUpload(deviceId, tr("%1 is not an ESP application image (use the firmware.bin of "
                                "the build, not the merged or bootloader one).")
                                 .arg(QFileInfo(filePath).fileName()));
         return;
@@ -230,17 +242,15 @@ void OtaClient::sendUpload(const QString& deviceId, const QString& host, const Q
                                                   const QString& error) {
             m_uploadReplies.remove(deviceId);
             if (!ok) {
-                emit uploadFinished(deviceId, false, error);
+                failUpload(deviceId, error);
                 return;
             }
             if (!status.otaReady) {
-                emit uploadFinished(deviceId, false,
-                                    tr("The recovery is already writing another upload."));
+                failUpload(deviceId, tr("The recovery is already writing another upload."));
                 return;
             }
             if (status.maxSize > 0 && image.size() > status.maxSize) {
-                emit uploadFinished(deviceId, false,
-                                    tr("The image has %1 KB; the app partition holds %2 KB.")
+                failUpload(deviceId, tr("The image has %1 KB; the app partition holds %2 KB.")
                                         .arg(image.size() / 1024)
                                         .arg(status.maxSize / 1024));
                 return;
@@ -254,8 +264,7 @@ void OtaClient::sendUpload(const QString& deviceId, const QString& host, const Q
             if (status.authRequired) {
                 const QByteArray mac = ota::authMac(keyE, status.nonce, ota::kActionUpdate, digest);
                 if (mac.isEmpty()) {
-                    emit uploadFinished(deviceId, false,
-                                        tr("No device password to sign the upload with."));
+                    failUpload(deviceId, tr("No device password to sign the upload with."));
                     return;
                 }
                 request.setRawHeader("X-OTA-Auth", mac);
@@ -283,15 +292,14 @@ void OtaClient::sendUpload(const QString& deviceId, const QString& host, const Q
                     return;  // superseded by a newer upload for this device
                 }
                 m_uploadReplies.remove(deviceId);
-                const int code =
-                    reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                const OtaFailure failure = failureOf(reply);
                 QString message = replyMessage(reply);
-                if (code == 401) {
+                if (failure == OtaFailure::BadPassword) {
                     message = tr("The device refused the signature: wrong password "
                                  "(the device's password E). %1")
                                   .arg(message);
                 }
-                emit uploadFinished(deviceId, reply->error() == QNetworkReply::NoError, message);
+                emit uploadFinished(deviceId, failure == OtaFailure::None, message, failure);
             });
         });
     m_uploadReplies.insert(deviceId, statusReply);
@@ -300,7 +308,7 @@ void OtaClient::sendUpload(const QString& deviceId, const QString& host, const Q
 void OtaClient::rebootToApp(const QString& deviceId, const QString& address,
                             const QByteArray& keyE) {
     if (address.trimmed().isEmpty()) {
-        emit rebootFinished(deviceId, false, tr("No address for this device."));
+        failReboot(deviceId, tr("No address for this device."));
         return;
     }
     withHost(QStringLiteral("reboot:%1").arg(deviceId), address,
@@ -311,7 +319,7 @@ void OtaClient::sendReboot(const QString& deviceId, const QString& host, const Q
     fetchStatus(host, [this, deviceId, host, keyE](bool ok, const RecoveryStatus& status,
                                                    const QString& error) {
         if (!ok) {
-            emit rebootFinished(deviceId, false, error);
+            failReboot(deviceId, error);
             return;
         }
         QNetworkRequest request(buildUrl(host, QStringLiteral("/reboot")));
@@ -322,7 +330,7 @@ void OtaClient::sendReboot(const QString& deviceId, const QString& host, const Q
             const QByteArray mac =
                 ota::authMac(keyE, status.nonce, ota::kActionReboot, QByteArray(32, '\0'));
             if (mac.isEmpty()) {
-                emit rebootFinished(deviceId, false, tr("No device password to sign with."));
+                failReboot(deviceId, tr("No device password to sign with."));
                 return;
             }
             request.setRawHeader("X-OTA-Auth", mac);
@@ -330,8 +338,9 @@ void OtaClient::sendReboot(const QString& deviceId, const QString& host, const Q
         QNetworkReply* reply = m_manager->post(request, QByteArray());
         connect(reply, &QNetworkReply::finished, this, [this, deviceId, reply]() {
             reply->deleteLater();
-            emit rebootFinished(deviceId, reply->error() == QNetworkReply::NoError,
-                                replyMessage(reply));
+            const OtaFailure failure = failureOf(reply);
+            emit rebootFinished(deviceId, failure == OtaFailure::None, replyMessage(reply),
+                                failure);
         });
     });
 }
