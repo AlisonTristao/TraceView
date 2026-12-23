@@ -3,6 +3,8 @@
 #include <QJsonObject>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSignalSpy>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QtTest>
 
@@ -100,6 +102,7 @@ class TestAutoChartConfig : public QObject {
 
 private slots:
     void addAllFieldsMixedUnitsUsesAutomaticAxes();
+    void typingALimitDoesNotApplyEveryDigit();
     void addAllFieldsSingleUnitPresetsYRange();
     void addAllFieldsSingleUnitWithoutRangesKeepsAutoRange();
     void addAllFieldsSkipsDuplicates();
@@ -110,6 +113,25 @@ private slots:
     void pickingAGaugeFieldPrefillsUnitAndRange();
     void pickingAGaugeFieldKeepsWhatTheUserSet();
 };
+
+void TestAutoChartConfig::typingALimitDoesNotApplyEveryDigit() {
+    ChartConfigEditor editor;
+    editor.setConfig(boundConfig());
+    QSpinBox* limit = nullptr;
+    for (QSpinBox* spin : editor.findChildren<QSpinBox*>()) {
+        if (spin->maximum() == 1'000'000) {
+            limit = spin;
+        }
+    }
+    QVERIFY(limit != nullptr);
+    QSignalSpy spy(&editor, &ChartConfigEditor::configChanged);
+    limit->selectAll();
+    QTest::keyClicks(limit, "5000");
+    QCOMPARE(spy.count(), 0);
+    QTest::keyClick(limit, Qt::Key_Return);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(editor.config().value("xAxis").toObject().value("limit").toInt(), 5000);
+}
 
 void TestAutoChartConfig::addAllFieldsMixedUnitsUsesAutomaticAxes() {
     ChartConfigEditor editor;
