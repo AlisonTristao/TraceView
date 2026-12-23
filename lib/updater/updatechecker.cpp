@@ -36,6 +36,21 @@ constexpr char kAssetSuffix[] = "-linux-x64.AppImage";
 #else
 constexpr char kAssetSuffix[] = "";
 #endif
+
+bool isPlatformAsset(const QString& name) {
+    return kAssetSuffix[0] != '\0' &&
+           name.endsWith(QString::fromLatin1(kAssetSuffix), Qt::CaseInsensitive);
+}
+
+bool hasPlatformAsset(const QJsonObject& release) {
+    const QJsonArray assets = release.value("assets").toArray();
+    for (const QJsonValue& asset : assets) {
+        if (isPlatformAsset(asset.toObject().value("name").toString())) {
+            return true;
+        }
+    }
+    return false;
+}
 }  // namespace
 
 std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
@@ -53,14 +68,37 @@ std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
         return fail(QObject::tr("No published releases found."));
     }
 
-    const QJsonObject latest = releases.first().toObject();
-    const std::optional<SemVer> remote = parseSemVer(latest.value("tag_name").toString());
-    if (!remote) {
+    // GitHub's order is by date, so a fix for an older line can come first.
+    // A release with this platform's package wins over a higher one without
+    // it (its package may have failed to build).
+    QJsonObject latest;
+    std::optional<SemVer> remote;
+    bool installable = false;
+    bool anyVersion = false;
+    for (const QJsonValue& value : releases) {
+        const QJsonObject release = value.toObject();
+        const std::optional<SemVer> version = parseSemVer(release.value("tag_name").toString());
+        if (!version || release.value("draft").toBool()) {
+            continue;
+        }
+        anyVersion = true;
+        if (!(localVersion < *version)) {
+            continue;
+        }
+        const bool hasAsset = hasPlatformAsset(release);
+        if (!remote || (hasAsset && !installable) ||
+            (hasAsset == installable && *remote < *version)) {
+            latest = release;
+            remote = version;
+            installable = hasAsset;
+        }
+    }
+    if (!anyVersion) {
         return fail(QObject::tr("Couldn't parse the latest release's version."));
     }
 
     CheckResult result;
-    result.hasUpdate = localVersion < *remote;
+    result.hasUpdate = remote.has_value();
     if (!result.hasUpdate) {
         return result;
     }
@@ -76,8 +114,7 @@ std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
         const QJsonObject asset = assetValue.toObject();
         const QString name = asset.value("name").toString();
         const QUrl url(asset.value("browser_download_url").toString());
-        if (kAssetSuffix[0] != '\0' &&
-            name.endsWith(QString::fromLatin1(kAssetSuffix), Qt::CaseInsensitive)) {
+        if (isPlatformAsset(name)) {
             info.assetName = name;
             info.assetUrl = url;
             info.assetSize = asset.value("size").toVariant().toLongLong();

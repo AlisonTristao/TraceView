@@ -1,4 +1,7 @@
 #include <QtTest/QtTest>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include "updater/updatechecker.h"
 
@@ -22,7 +25,32 @@ private slots:
     void failsOnEmptyReleaseList();
     void failsOnUnparseableTag();
     void picksUpChecksumsAsset();
+    void picksHighestVersionNotFirst();
+    void skipsReleaseWithoutThisPlatformsPackage();
+    void reportsNewerReleaseWithoutAnyPackage();
 };
+
+// One entry of the list; `packages` false leaves it with only the checksums.
+QJsonObject releaseJson(const QString& tagName, bool packages = true) {
+    QStringList names{"SHA256SUMS.txt"};
+    if (packages) {
+        for (const char* suffix : {"windows-x64.exe", "linux-x64.AppImage", "macos-arm64.dmg",
+                                   "android-arm64.apk"}) {
+            names << "TraceView-" + tagName + '-' + suffix;
+        }
+    }
+    QJsonArray assets;
+    for (const QString& name : names) {
+        assets.append(QJsonObject{
+            {"name", name},
+            {"browser_download_url", "https://example.invalid/" + tagName + '/' + name}});
+    }
+    return {{"tag_name", tagName}, {"assets", assets}};
+}
+
+QByteArray releasesListJson(const QJsonArray& releases) {
+    return QJsonDocument(releases).toJson();
+}
 
 QByteArray releasesJson(const QString& tagName, bool prerelease = false) {
     return QStringLiteral(R"([{
@@ -99,6 +127,47 @@ void TestUpdateChecker::picksUpChecksumsAsset() {
     QVERIFY(result->hasUpdate);
     QCOMPARE(result->info.checksumsUrl.toString(),
              QStringLiteral("https://example.invalid/SHA256SUMS.txt"));
+}
+
+// A fix for the 4.x line published after 5.0.0 comes first in GitHub's list.
+void TestUpdateChecker::picksHighestVersionNotFirst() {
+    const QByteArray list = releasesListJson({releaseJson("v4.9.1"), releaseJson("nightly"),
+                                              releaseJson("v5.0.0"), releaseJson("v4.9.0")});
+    const auto result = parseReleasesResponse(list, SemVer{4, 8, 0});
+    QVERIFY(result.has_value());
+    QCOMPARE(result->info.version, QStringLiteral("5.0.0"));
+
+    const auto fromNewest = parseReleasesResponse(list, SemVer{5, 0, 0});
+    QVERIFY(fromNewest.has_value());
+    QVERIFY(!fromNewest->hasUpdate);
+}
+
+#if defined(TRACEVIEW_FLATPAK_BUILD) || defined(Q_OS_IOS)
+constexpr bool kHasPackages = false;
+#else
+constexpr bool kHasPackages = true;
+#endif
+
+void TestUpdateChecker::skipsReleaseWithoutThisPlatformsPackage() {
+    if (!kHasPackages) QSKIP("no package for this platform");
+    const auto result = parseReleasesResponse(
+        releasesListJson({releaseJson("v5.2.0", false), releaseJson("v5.1.0")}), SemVer{5, 0, 0});
+    QVERIFY(result.has_value());
+    QCOMPARE(result->info.version, QStringLiteral("5.1.0"));
+    QVERIFY(result->info.assetUrl.toString().contains("/v5.1.0/"));
+    QVERIFY(result->info.checksumsUrl.toString().contains("/v5.1.0/"));
+}
+
+// Still announced: the dialog sends the user to the release page.
+void TestUpdateChecker::reportsNewerReleaseWithoutAnyPackage() {
+    const auto result = parseReleasesResponse(
+        releasesListJson({releaseJson("v5.1.0", false), releaseJson("v5.2.0", false),
+                          releaseJson("v5.0.0")}),
+        SemVer{5, 0, 0});
+    QVERIFY(result.has_value());
+    QVERIFY(result->hasUpdate);
+    QCOMPARE(result->info.version, QStringLiteral("5.2.0"));
+    QVERIFY(!result->info.assetUrl.isValid());
 }
 
 }  // namespace
