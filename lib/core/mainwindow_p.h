@@ -4,7 +4,7 @@
 
 #include <QCoreApplication>
 #include <QMenuBar>
-#if defined(TRACEVIEW_ENABLE_SERIAL) && !defined(Q_OS_ANDROID)
+#ifdef TRACEVIEW_ENABLE_SERIAL
 #include "serialportlist.h"
 #endif
 #include <algorithm>

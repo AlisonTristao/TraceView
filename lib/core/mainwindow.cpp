@@ -686,7 +686,8 @@ MainWindow::~MainWindow() {
     }
     m_consumerSubscriptions.clear();
     // Likewise the connections, which close (and say so) as they are deleted.
-    const auto connections = findChildren<DeviceConnection*>(Qt::FindDirectChildrenOnly);
+    // The name is not optional before Qt 6.3 (the AppImage is built with 6.2).
+    const auto connections = findChildren<DeviceConnection*>(QString(), Qt::FindDirectChildrenOnly);
     for (DeviceConnection* connection : connections) {
         connection->disconnect(this);
         connection->backend()->disconnect(this);

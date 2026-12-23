@@ -114,7 +114,7 @@ bool TestDeviceLifecycle::identified(const QString& id) const {
 }
 
 QList<DeviceConnection*> TestDeviceLifecycle::connections() const {
-    return m_window->findChildren<DeviceConnection*>(Qt::FindDirectChildrenOnly);
+    return m_window->findChildren<DeviceConnection*>(QString(), Qt::FindDirectChildrenOnly);
 }
 
 int TestDeviceLifecycle::notificationsContaining(const QString& text) const {
