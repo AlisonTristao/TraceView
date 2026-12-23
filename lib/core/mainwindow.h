@@ -407,6 +407,9 @@ private:
     void switchDeviceLink(const QString& deviceId, int index);
     // The stored device (DevicesGrid) by id, or nullptr.
     const Device* findDevice(const QVector<Device>& devices, const QString& id) const;
+    // Its name right now, empty when unnamed or gone: what a connection's
+    // long-lived handlers show, since the device may be renamed meanwhile.
+    QString deviceName(const QString& id) const;
     // Resolves a Device's own BTP identity the same way for both a
     // hub-channel device (its persisted target, known even before it ever
     // connects) and anything else (its live-reported btpId) -- shared by

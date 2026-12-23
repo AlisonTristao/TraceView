@@ -173,23 +173,22 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     Backend* backend = connection->backend();
     connect(
         backend, &Backend::statusMessage, this,
-        [this, id = device.id, name = device.name](const QString& text, int timeoutMs,
-                                                   StatusSeverity severity) {
+        [this, id = device.id](const QString& text, int timeoutMs, StatusSeverity severity) {
             if (severity == StatusSeverity::Error) {
                 if (m_lastSessionError.value(id) == text) {
                     return;  // already said, and no session since: the same retry failing
                 }
                 m_lastSessionError.insert(id, text);
             }
-            postStatus(text, timeoutMs, severity, name);
+            postStatus(text, timeoutMs, severity, deviceName(id));
         });
     // Robot LOG records become notifications (not app log lines; the
     // device's log panel has them). Skipped: DEBG (too chatty), CMDO (the
     // command result has its own card), and timestamp/sequence 0 lines,
     // CommandClient's own, already carded through statusMessage.
     connect(backend, &Backend::logReceived, this,
-            [this, name = device.name](quint64 timestampUs, quint32, quint32, quint32 sequence,
-                                       quint8 severity, const QString& message) {
+            [this, id = device.id](quint64 timestampUs, quint32, quint32, quint32 sequence,
+                                   quint8 severity, const QString& message) {
                 if (timestampUs == 0 && sequence == 0) {
                     return;
                 }
@@ -212,7 +211,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                         return;
                 }
                 // A robot log line may carry ESP-IDF's colours: a card shows plain text.
-                notify(plainText(message).trimmed(), timeoutMs, cardSeverity, name);
+                notify(plainText(message).trimmed(), timeoutMs, cardSeverity, deviceName(id));
             });
     // This device's script runtime's onStatus() -- the same statusMessage
     // signal the status bar uses, so a script sees session established/
@@ -231,13 +230,12 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     // labelled by device); acceptable for a raw inspector.
     if (auto* btp = qobject_cast<BtpBackend*>(backend)) {
         connect(btp, &BtpBackend::frameObserved, this,
-                [this, id = device.id, name = device.name](FrameDirection direction,
-                                                           const BtpFrame& frame) {
-                    m_frameLog->recordFrame(direction, id, name, frame);
+                [this, id = device.id](FrameDirection direction, const BtpFrame& frame) {
+                    m_frameLog->recordFrame(direction, id, deviceName(id), frame);
                 });
         connect(btp, &BtpBackend::frameDecodeFailed, this,
-                [this, id = device.id, name = device.name](const QString& reason) {
-                    m_frameLog->recordDecodeError(id, name, reason);
+                [this, id = device.id](const QString& reason) {
+                    m_frameLog->recordDecodeError(id, deviceName(id), reason);
                 });
     }
     connect(backend, &Backend::catalogChanged, this, &MainWindow::updateSubscriptionsWorkspace);
@@ -305,7 +303,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
             });
     // Surface a transport that fails to open (e.g. a Linux PermissionError).
     connect(connection, &DeviceConnection::errorOccurred, this,
-            [this, connection, id = device.id, name = device.name](const QString& text) {
+            [this, connection, id = device.id](const QString& text) {
                 // A device left switched off fails the same way on every
                 // retry, all night long: say it once, not once per attempt
                 // (each one a notification, a toast and a log line). Cleared
@@ -313,7 +311,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                 const auto last = m_lastLinkError.constFind(id);
                 if (last == m_lastLinkError.constEnd() || *last != text) {
                     m_lastLinkError.insert(id, text);
-                    postStatus(text, 6000, StatusSeverity::Warning, name);
+                    postStatus(text, 6000, StatusSeverity::Warning, deviceName(id));
                 }
                 // The link being tried failed: the cycle moves on without
                 // waiting out the rest of its window. Not while switching
@@ -437,6 +435,12 @@ const Device* MainWindow::findDevice(const QVector<Device>& devices, const QStri
         }
     }
     return nullptr;
+}
+
+QString MainWindow::deviceName(const QString& id) const {
+    const QVector<Device> devices = m_devicesGrid->devices();
+    const Device* device = findDevice(devices, id);
+    return device != nullptr ? device->name : QString();
 }
 
 void MainWindow::onDeviceAdded(const Device& device) {
