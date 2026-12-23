@@ -674,6 +674,11 @@ MainWindow::~MainWindow() {
         disconnect(it.key(), nullptr, this, nullptr);
     }
     m_consumerSubscriptions.clear();
+    // Same reason: an undo stack with commands in it clears itself as it is
+    // deleted, and says so through indexChanged().
+    for (QUndoStack* stack : {m_dashboardGrid->undoStack(), m_devicesGrid->undoStack()}) {
+        disconnect(stack, nullptr, this, nullptr);
+    }
 }
 
 void MainWindow::notify(const QString& text, int timeoutMs, StatusSeverity severity,
