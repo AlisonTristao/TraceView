@@ -660,6 +660,9 @@ MainWindow::~MainWindow() {
     // First: it reads the devices and their connections (as a friend).
     delete m_scriptBridge;
     m_scriptBridge = nullptr;
+    // Deleted later too, with the grid: a stack with commands left emits
+    // indexChanged() as it goes, to the panels of a window already gone.
+    disconnect(m_dashboardGrid->undoStack(), nullptr, this, nullptr);
     // The dashboard's widgets are deleted later, as QObject children, i.e.
     // after this class's own members are gone -- so their destroyed()
     // handlers (which drop a subscription reference, see
