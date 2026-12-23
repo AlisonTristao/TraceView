@@ -6,11 +6,14 @@
 #include <QString>
 #include <QVector>
 #include <QtGlobal>
+#include <functional>
+#include <utility>
 
 #include "telemetry/deviceinforecord.h"
 
 namespace btp {
 class Node;
+struct ManifestHeader;
 struct NodeManifest;
 struct NodeManifestOutcome;
 }  // namespace btp
@@ -70,6 +73,12 @@ public slots:
     void onUnknownSchema(quint32 sourceId, quint16 topicId, quint16 schemaVersion);
 
 public:
+    // Asked before a manifest is applied; false drops it. Unset: all apply.
+    using AcceptFn = std::function<bool(const btp::ManifestHeader& header)>;
+    void setAcceptFilter(AcceptFn accept) {
+        m_accept = std::move(accept);
+    }
+
     // The current session's peer has not described itself yet: the request or
     // the answer was lost, whatever an earlier session left in the catalog.
     bool catalogOutstanding() const {
@@ -119,6 +128,7 @@ signals:
 
 private:
     btp::Node& m_node;
+    AcceptFn m_accept;
     TelemetryCatalog* m_catalog;
 
     void expectCatalog(quint32 peerSourceId, quint32 peerConfigRevision, bool enumerate);

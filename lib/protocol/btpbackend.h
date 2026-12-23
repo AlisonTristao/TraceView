@@ -12,6 +12,7 @@
 // signature below (BtpSession itself is still only held by pointer).
 #include "protocol/btpsession.h"
 #include "protocol/commandclient.h"
+#include "protocol/manifeststore.h"
 
 class QTimer;
 
@@ -246,6 +247,13 @@ private:
     // Every LOG frame as Backend::logReceived(). bally_OS sends one record
     // per unfragmented frame, so each frame is one complete line.
     void onLogFrameReceived(const traceview::BtpFrame& frame);
+    // Whether a manifest may be used at all. On a keyed hub child the dongle's
+    // own answers come unsealed, so one that is must answer this backend's
+    // request and describe its robot.
+    bool acceptsManifest(const btp::ManifestHeader& header) const;
+    // Whose word a manifest about `describedSource` in the frame being
+    // received is: the session peer's own, or a dongle's.
+    ManifestStore::Origin manifestOrigin(quint32 describedSource) const;
     // Between BtpSession and ProtocolRouter: opens ENCRYPTED frames under
     // m_endpointKey (dropped if that fails or there is no key). A keyed hub
     // child also drops unsealed frames: the robot seals everything on channel
@@ -298,6 +306,8 @@ private:
     // begin() latches the identity and resets the sequence to 1, so it runs
     // once per object: again on reconnect would reuse AEAD nonces.
     bool m_nodeBegun = false;
+    // Whether the frame m_node is handling now came sealed.
+    bool m_nodeFrameSealed = false;
     QTimer* m_nodeTickTimer = nullptr;
 
     // This backend's own wire identity: random and non-zero, once per object.

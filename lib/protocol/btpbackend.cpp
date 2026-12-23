@@ -241,6 +241,8 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
     m_node = std::make_unique<BackendNode>(*this, kNodeReassemblyTimeoutMs);
     connect(m_btpSession, &BtpSession::frameBytesReceived, this, &BtpBackend::onRawFrameForNode);
     m_manifestClient = new ManifestClient(*m_node, m_telemetryCatalog, this);
+    m_manifestClient->setAcceptFilter(
+        [this](const btp::ManifestHeader& header) { return acceptsManifest(header); });
     m_nodeTickTimer = new QTimer(this);
     m_nodeTickTimer->setInterval(kNodeTickIntervalMs);
     connect(m_nodeTickTimer, &QTimer::timeout, this, &BtpBackend::onNodeTick);
@@ -485,7 +487,10 @@ bool BtpBackend::has_manifest_cache() const noexcept {
 }
 
 bool BtpBackend::manifest_load(std::uint32_t cached_source_id, btp::ByteView* out) {
-    const QByteArray* stored = ManifestStore::instance().find(cached_source_id);
+    const QByteArray* stored = ManifestStore::instance().find(
+        cached_source_id, cached_source_id == m_sessionPeerSourceId
+                              ? ManifestStore::Origin::Direct
+                              : ManifestStore::Origin::Relayed);
     if (stored == nullptr) {
         return false;
     }
@@ -495,13 +500,32 @@ bool BtpBackend::manifest_load(std::uint32_t cached_source_id, btp::ByteView* ou
 }
 
 void BtpBackend::manifest_store(std::uint32_t cached_source_id,
-                                const btp::ManifestHeader& /*header*/, btp::ByteView payload) {
+                                const btp::ManifestHeader& header, btp::ByteView payload) {
+    if (!acceptsManifest(header)) {
+        return;
+    }
     ManifestStore::instance().store(
-        cached_source_id, QByteArray(reinterpret_cast<const char*>(payload.data), int(payload.size)));
+        cached_source_id, QByteArray(reinterpret_cast<const char*>(payload.data), int(payload.size)),
+        manifestOrigin(cached_source_id));
 }
 
 void BtpBackend::manifest_evict(std::uint32_t cached_source_id) {
-    ManifestStore::instance().evict(cached_source_id);
+    ManifestStore::instance().evict(cached_source_id, manifestOrigin(cached_source_id));
+}
+
+bool BtpBackend::acceptsManifest(const btp::ManifestHeader& header) const {
+    if (m_nodeFrameSealed || m_peerSourceId == 0 || m_endpointKey.isEmpty()) {
+        return true;
+    }
+    return header.described_source_id == m_peerSourceId &&
+           header.request.request_source_id == m_terminalSourceId &&
+           header.request.request_boot_id == m_terminalBootId;
+}
+
+ManifestStore::Origin BtpBackend::manifestOrigin(quint32 describedSource) const {
+    return m_nodeFrameSealed || describedSource == m_sessionPeerSourceId
+               ? ManifestStore::Origin::Direct
+               : ManifestStore::Origin::Relayed;
 }
 
 // ---------------------------------------------------------------------------
@@ -520,6 +544,7 @@ void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) 
 
     const auto nowMs = static_cast<std::uint64_t>(QDateTime::currentMSecsSinceEpoch());
     btp::ReceivedMessage discard{};
+    m_nodeFrameSealed = (decoded.header.flags & btp::kFlagEncrypted) != 0U;
     switch (m_node->receive(decoded, nowMs, &discard)) {
         case btp::NodeRx::InitiatorHandled:
             switch (m_node->initiator_event()) {

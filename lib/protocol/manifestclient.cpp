@@ -234,7 +234,7 @@ bool ManifestClient::readCached(quint32 sourceId, QVector<TelemetryTopicSchema>*
     if (sourceId == 0 || !store.enabled()) {
         return false;
     }
-    const QByteArray* cached = store.find(sourceId);
+    const QByteArray* cached = store.find(sourceId, ManifestStore::Origin::Relayed);
     if (cached == nullptr) {
         return false;
     }
@@ -282,6 +282,9 @@ quint32 ManifestClient::cachedSourceNamed(const QString& name) {
 
 void ManifestClient::applyManifest(const btp::NodeManifest& manifest) {
     const btp::ManifestHeader& header = manifest.header;
+    if (m_accept && !m_accept(header)) {
+        return;
+    }
 
     QVector<TelemetryTopicSchema> topics;
     bool complete = false;
