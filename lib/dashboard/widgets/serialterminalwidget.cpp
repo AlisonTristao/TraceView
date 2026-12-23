@@ -196,7 +196,8 @@ void SerialTerminalWidget::appendData(const QByteArray& data) {
     // a robot's reply to "BTP" crashed in QTextLine there.
     placeCaret();
     QScrollBar* scrollBar = verticalScrollBar();
-    if (m_autoScroll) {
+    // Not while text is selected: the view would run away from it.
+    if (m_autoScroll && !textCursor().hasSelection()) {
         scrollBar->setValue(scrollBar->maximum());
     }
     // Terminal output may arrive continuously (for example, while the
@@ -270,7 +271,7 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
         if (event->key() == Qt::Key_V) {
             const QString clip = QGuiApplication::clipboard()->text();
             if (!clip.isEmpty()) {
-                emit sendRequested(clip.toUtf8());
+                sendInput(clip.toUtf8());
             }
             return;
         }
@@ -283,6 +284,7 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
     if (event->modifiers() == Qt::ControlModifier && event->key() == Qt::Key_C &&
         textCursor().hasSelection()) {
         copy();
+        clearSelection();  // so the next Ctrl+C interrupts again
         return;
     }
 
@@ -290,7 +292,7 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
     // Copy with Ctrl+Shift+C or the context menu.
     if (event->modifiers() == Qt::ControlModifier && event->key() >= Qt::Key_A &&
         event->key() <= Qt::Key_Z) {
-        emit sendRequested(QByteArray(1, static_cast<char>(event->key() - Qt::Key_A + 1)));
+        sendInput(QByteArray(1, static_cast<char>(event->key() - Qt::Key_A + 1)));
         return;
     }
 
@@ -299,16 +301,16 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
     if (event->modifiers() == Qt::NoModifier) {
         switch (event->key()) {
             case Qt::Key_Up:
-                emit sendRequested(QByteArrayLiteral("\x1b[A"));
+                sendInput(QByteArrayLiteral("\x1b[A"));
                 return;
             case Qt::Key_Down:
-                emit sendRequested(QByteArrayLiteral("\x1b[B"));
+                sendInput(QByteArrayLiteral("\x1b[B"));
                 return;
             case Qt::Key_Right:
-                emit sendRequested(QByteArrayLiteral("\x1b[C"));
+                sendInput(QByteArrayLiteral("\x1b[C"));
                 return;
             case Qt::Key_Left:
-                emit sendRequested(QByteArrayLiteral("\x1b[D"));
+                sendInput(QByteArrayLiteral("\x1b[D"));
                 return;
             default:
                 break;
@@ -318,13 +320,13 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
     switch (event->key()) {
         case Qt::Key_Return:
         case Qt::Key_Enter:
-            emit sendRequested(QByteArray(1, '\r'));
+            sendInput(QByteArray(1, '\r'));
             return;
         case Qt::Key_Backspace:
-            emit sendRequested(QByteArray(1, static_cast<char>(0x7f)));
+            sendInput(QByteArray(1, static_cast<char>(0x7f)));
             return;
         case Qt::Key_Tab:
-            emit sendRequested(QByteArray(1, '\t'));
+            sendInput(QByteArray(1, '\t'));
             return;
         default:
             break;
@@ -332,7 +334,7 @@ void SerialTerminalWidget::keyPressEvent(QKeyEvent* event) {
 
     const QString text = event->text();
     if (!text.isEmpty() && text.at(0).isPrint()) {
-        emit sendRequested(text.toUtf8());
+        sendInput(text.toUtf8());
         return;
     }
 
@@ -365,7 +367,7 @@ void SerialTerminalWidget::inputMethodEvent(QInputMethodEvent* event) {
     // Only committed text is sent; pre-edit is never drawn locally.
     const QString commit = event->commitString();
     if (!commit.isEmpty()) {
-        emit sendRequested(commit.toUtf8());
+        sendInput(commit.toUtf8());
     }
     event->accept();
 }
@@ -455,7 +457,25 @@ void SerialTerminalWidget::renderCurrentLine() {
     insertLineRuns(lineCursor, m_currentLine, m_linePens);
 }
 
+void SerialTerminalWidget::sendInput(const QByteArray& data) {
+    clearSelection();
+    emit sendRequested(data);
+}
+
+void SerialTerminalWidget::clearSelection() {
+    QTextCursor cursor = textCursor();
+    if (cursor.hasSelection()) {
+        cursor.clearSelection();
+        setTextCursor(cursor);
+    }
+}
+
 void SerialTerminalWidget::placeCaret() {
+    // setTextCursor() drops the user's selection and scrolls to the caret.
+    // The cursor the user sees is the overlay, which does not need it.
+    if (!m_autoScroll || textCursor().hasSelection()) {
+        return;
+    }
     QTextCursor caret(document()->lastBlock());
     caret.movePosition(QTextCursor::StartOfBlock);
     const int column = qBound(0, m_cursorCol, m_currentLine.size());

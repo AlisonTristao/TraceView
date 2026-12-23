@@ -97,7 +97,13 @@ private:
     void commitLine();
     void renderCurrentLineAndCursor();
     void renderCurrentLine();  // the current line into the document
-    void placeCaret();         // the widget's caret at m_cursorCol
+    // The widget's caret at m_cursorCol, unless that would disturb what the
+    // user is looking at: a selection, or a view that does not follow output.
+    void placeCaret();
+    // Typed or pasted bytes to the device. Ends a selection, as terminals do,
+    // so a forgotten one never turns a later Ctrl+C into a copy.
+    void sendInput(const QByteArray& data);
+    void clearSelection();
     void insertLineRuns(QTextCursor& cursor, const QString& line, const QVector<Pen>& pens);
     QTextCharFormat charFormatForPen(const Pen& pen) const;
     void applySgr(const QString& params);

@@ -267,7 +267,8 @@ lives in its own module under
   per keystroke (immediately, never buffered until Enter), which the widget
   re-emits as `terminalInput(deviceId, bytes)` tagged with the active tab's
   device. `Ctrl+←` / `Ctrl+→` cycle tabs; `Ctrl+C` copies the selection when
-  there is one and otherwise sends `0x03` (SIGINT); `Ctrl+Shift+C` always
+  there is one and otherwise sends `0x03` (SIGINT) — output leaves the
+  selection alone, copying with `Ctrl+C` or typing ends it; `Ctrl+Shift+C` always
   copies and `Ctrl+Shift+V` pastes the clipboard as typed. The tab list is
   the widget's config — `{ "tabs": [ { "deviceId": … }, … ] }`, edited in
   `widgets/serialmonitorconfigeditor.h`/`.cpp` (add/remove/reorder rows).
