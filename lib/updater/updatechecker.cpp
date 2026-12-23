@@ -8,6 +8,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
+#include "core/updatelog.h"
 #include "traceview/version.h"
 
 namespace traceview {
@@ -124,6 +125,7 @@ void UpdateChecker::checkForUpdates() {
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(reply->errorString()));
             emit checkFailed(reply->errorString());
             return;
         }
@@ -133,11 +135,14 @@ void UpdateChecker::checkForUpdates() {
         const std::optional<CheckResult> result =
             parseReleasesResponse(reply->readAll(), local, &reason);
         if (!result) {
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(reason));
             emit checkFailed(reason);
             return;
         }
 
         if (result->hasUpdate) {
+            UpdateLog::write(QStringLiteral("v%1 is available (%2)")
+                                 .arg(result->info.version, result->info.assetName));
             emit updateAvailable(result->info);
         } else {
             emit upToDate();

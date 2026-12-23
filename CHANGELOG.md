@@ -13,8 +13,21 @@ release flow.
   Windows, macOS, Android, AppImage and Flatpak before publishing, and checks
   afterwards that the public Flatpak repository serves it.
 
+- **Update log**: `update.log`, next to the session logs, records each update
+  attempt (check, download, installer), including what happens after
+  TraceView closes. Bug reports carry it.
+- When an update fails, or TraceView opens again in the old version after
+  one, it says so and offers "Report a problem" and "Download manually".
+
+- "Report a bug" opens the GitHub issue with the report already filled in,
+  instead of asking the user to paste it. User folder names are masked.
+
 ### Fixed
 
+- Updating with unsaved changes: cancelling the question left the installer
+  waiting for TraceView to close. It is now asked before starting.
+- Windows: refusing the permission prompt left TraceView closed; it opens
+  again now.
 - Windows: the update never started when the user's folder had an accent or
   an apostrophe; TraceView just closed. Installs with this problem need the
   installer run by hand once.

@@ -4,6 +4,8 @@
 #include <QTimer>
 #include <cstdio>
 
+#include "core/updatelog.h"
+#include "traceview/version.h"
 #include "updater/updatechecker.h"
 #include "updater/updatedownloader.h"
 #include "updater/updateinstaller.h"
@@ -26,6 +28,11 @@ bool isAllowedHeadlessUpdateUrl(const QUrl& url) {
 
 int runHeadlessUpdate(int argc, char** argv) {
     QCoreApplication app(argc, argv);
+    // Same names as main.cpp, so update.log lands in the same folder.
+    QCoreApplication::setApplicationName(QStringLiteral("TraceView"));
+    QCoreApplication::setOrganizationName(QStringLiteral("AlisonTristao"));
+    QCoreApplication::setApplicationVersion(QString::fromLatin1(kVersion));
+    UpdateLog::write(QStringLiteral("update started with no window"));
     const QStringList arguments = app.arguments();
     const QUrl url(arguments.value(arguments.indexOf(QLatin1String(kHeadlessUpdateArgument)) + 1));
     if (!isAllowedHeadlessUpdateUrl(url)) {

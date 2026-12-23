@@ -96,6 +96,9 @@ class MainWindow : public QMainWindow {
 
 public:
     explicit MainWindow(QWidget* parent = nullptr);
+    // Called once by main.cpp after the window is up: tells the user when the
+    // last run quit to install an update and this one is still the old version.
+    void reportFailedUpdate();
     // Declared (rather than left implicit): the destructor needs to
     // disconnect each dashboard widget's destroyed() handler (see
     // wireChartWidgetToTelemetry) while m_widgetSubscriptions still exists,
@@ -640,6 +643,9 @@ private:
     // already here and the button installs it; empty, it starts the download.
     void showUpdateAvailableDialog(const UpdateInfo& info, const QString& downloadedFile);
     void onUpdateDownloadFailed(const QString& reason);
+    // UpdateFailedDialog plus what its buttons do. `version` picks the release
+    // page to open; empty opens the list of releases.
+    void showUpdateFailedDialog(const QString& reason, const QString& version);
     // Relaunches TraceView to apply a restart-only setting (language,
     // diagnostics history). On Android, which can't relaunch an app from
     // inside itself, asks to close it instead (Close App / Later).
@@ -1091,6 +1097,9 @@ private:
     UpdateInfo m_pendingUpdate;
     bool m_updateDownloadInFlight = false;
     bool m_updateDownloadInBackground = false;
+    // Set once the installer is waiting for this process to end: closeEvent()
+    // must not ask about (and possibly refuse) the quit any more.
+    bool m_quittingToUpdate = false;
 };
 
 }  // namespace traceview

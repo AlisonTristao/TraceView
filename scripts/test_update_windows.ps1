@@ -22,6 +22,7 @@ New-Item -ItemType Directory -Force $userTemp | Out-Null
 $env:TEMP = $userTemp
 $env:TMP = $userTemp
 $env:QT_FORCE_STDERR_LOGGING = '1'
+$env:TRACEVIEW_UPDATE_LOG = Join-Path $root 'update.log'
 
 function Get-Registration {
     foreach ($base in 'HKLM:\SOFTWARE\WOW6432Node', 'HKLM:\SOFTWARE') {
@@ -48,6 +49,7 @@ function Assert-Updated([string]$step) {
     if (-not $app) {
         Get-Process | Where-Object { $_.Name -match 'TraceView|powershell' } |
             Format-Table Id, Name, Path | Out-String | Write-Host
+        Get-Content $env:TRACEVIEW_UPDATE_LOG -ErrorAction SilentlyContinue | Write-Host
         throw "${step}: TraceView did not come back after the update"
     }
     $version = (Get-Registration).GetValue('DisplayVersion')
@@ -84,4 +86,5 @@ Assert-Updated 'previous version to new version'
 if ($NewSelfUpdates) {
     Invoke-SelfUpdate
     Assert-Updated "new version's own updater"
+    Get-Content $env:TRACEVIEW_UPDATE_LOG | Write-Host
 }

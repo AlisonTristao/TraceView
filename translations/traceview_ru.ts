@@ -1079,7 +1079,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;, выполняется в реальном времени на настоящем трафике этого устройства.&lt;br&gt;&lt;br&gt;&lt;b&gt;Определите, чтобы реагировать на трафик:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- вызывается для значения телеметрии, на которое уже есть подписка в другом месте (например, график на Dashboard). &lt;code&gt;sample&lt;/code&gt; содержит &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- вызывается для каждого фрагмента текста, который возвращает консольный/последовательный канал этого устройства.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- вызывается при подключении или отключении этого устройства.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- вызывается для разового обновления статуса (сессия установлена/не удалась, подписка отклонена, результат sendCommand(), ...) -- тот же текст, что показывает строка состояния. &lt;code&gt;severity&lt;/code&gt; — одно из &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- вызывается, когда устройство сообщает свой информационный блок (версия прошивки, чип, раздел, ...). &lt;code&gt;info&lt;/code&gt; — массив &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Можно вызывать в любой момент:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- вывести в панель вывода.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- отправить команду этому устройству.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- отправить текст по его консольному каналу.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- выполнять &lt;code&gt;fn&lt;/code&gt; каждые &lt;code&gt;ms&lt;/code&gt; миллисекунд до отмены.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- выполнить &lt;code&gt;fn&lt;/code&gt; один раз через &lt;code&gt;ms&lt;/code&gt; миллисекунд.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+52"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+53"/>
         <source>No published releases found.</source>
         <translation>Опубликованные версии не найдены.</translation>
     </message>
@@ -1089,19 +1089,19 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Не удалось разобрать версию последнего релиза.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+24"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+26"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Обновлениями управляет Flatpak. Используйте &apos;flatpak update&apos;.</translation>
     </message>
     <message>
         <location line="+16"/>
-        <location line="+62"/>
-        <location line="+104"/>
+        <location line="+90"/>
+        <location line="+115"/>
         <source>Downloaded installer not found: %1</source>
         <translation>Загруженный установщик не найден: %1</translation>
     </message>
     <message>
-        <location line="-161"/>
+        <location line="-200"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>Не удалось запустить установщик пакетов Android.</translation>
@@ -1112,12 +1112,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Не удалось передать загруженный APK установщику пакетов.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+81"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>Не удалось записать скрипт обновления.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+17"/>
+        <source>Couldn&apos;t start the update script.</source>
+        <translation>Не удалось запустить скрипт обновления.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>Для автоматической установки нужно запускать AppImage. Скачайте AppImage со страницы релиза.</translation>
     </message>
@@ -1137,7 +1142,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Загруженный файл не является поддерживаемым AppImage.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>Обновление установлено, но перезапуск не удался. Закройте TraceView и снова откройте AppImage.</translation>
     </message>
@@ -2507,7 +2512,7 @@ Allowed: %1</source>
         <translation>Это произошло сразу после обновления с версии v%1.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>What were you doing?</source>
         <translation>Что вы делали?</translation>
     </message>
@@ -2527,7 +2532,12 @@ Allowed: %1</source>
         <translation>Трассировка стека</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Update log (last %1 lines)</source>
+        <translation>Журнал обновления (последние строки: %1)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Log (last %1 lines)</source>
         <translation>Журнал (последние строк: %1)</translation>
     </message>
@@ -2569,13 +2579,19 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Open issue</source>
-        <translation>Открыть issue</translation>
+        <location line="+6"/>
+        <source>Open on GitHub</source>
+        <translation>Открыть на GitHub</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copies the report and opens the issue page — paste it there.</source>
-        <translation>Копирует отчёт и открывает страницу issue — вставьте его туда.</translation>
+        <source>The browser could not be opened. Use Save… instead.</source>
+        <translation>Не удалось открыть браузер. Используйте «Сохранить…».</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Opens GitHub with this report already filled in; the text goes to GitHub at that moment. It becomes public when you submit it there.</source>
+        <translation>Открывает GitHub с уже заполненным отчётом; в этот момент текст передаётся на GitHub. Он станет публичным после отправки.</translation>
     </message>
 </context>
 <context>
@@ -4502,7 +4518,7 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+224"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+269"/>
         <source>Later</source>
         <translation>Позже</translation>
     </message>
@@ -4949,7 +4965,7 @@ Drops: %2</source>
         <translation>Прошивка</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-134"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-176"/>
         <source>Update available: v%1</source>
         <translation>Доступно обновление: v%1</translation>
     </message>
@@ -4972,13 +4988,12 @@ Drops: %2</source>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+40"/>
-        <location line="+37"/>
+        <location line="+27"/>
         <source>Update</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-43"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>Для автоматической установки нужно запускать AppImage. Скачайте AppImage со страницы релиза.</translation>
     </message>
@@ -4999,12 +5014,17 @@ Drops: %2</source>
         <translation>Загрузка TraceView %1...</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+36"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>Подтвердите установку в установщике Android.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+38"/>
+        <source>The update to v%1 was not completed. TraceView is still on v%2.</source>
+        <translation>Обновление до v%1 не завершено. TraceView по-прежнему версии v%2.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Close TraceView</source>
         <translation>Закрыть TraceView</translation>
     </message>
@@ -8279,7 +8299,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+44"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+49"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Обновлениями управляет Flatpak. Используйте &apos;flatpak update&apos;.</translation>
     </message>
@@ -8287,12 +8307,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+36"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+44"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Обновлениями управляет Flatpak. Используйте &apos;flatpak update&apos;.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>Не удалось скачать SHA256SUMS.txt: %1</translation>
     </message>
@@ -8317,6 +8337,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <location line="+11"/>
         <source>Couldn&apos;t write %1</source>
         <translation>Не удалось записать %1</translation>
+    </message>
+</context>
+<context>
+    <name>traceview::UpdateFailedDialog</name>
+    <message>
+        <location filename="../lib/core/updatefaileddialog.cpp" line="+13"/>
+        <source>Update not completed</source>
+        <translation>Обновление не завершено</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the new version by hand, or report the problem.</source>
+        <translation>Скачайте новую версию вручную или сообщите о проблеме.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>Сообщить о проблеме</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download manually</source>
+        <translation>Скачать вручную</translation>
     </message>
 </context>
 <context>

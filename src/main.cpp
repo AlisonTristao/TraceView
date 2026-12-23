@@ -134,14 +134,16 @@ int main(int argc, char* argv[]) {
     window.show();
     splash->finish(&window);
 
-    if (sessionMarker.previousSessionCrashed()) {
-        QTimer::singleShot(0, &window, [&window, &sessionMarker] {
+    // One after the other, never on top of each other.
+    QTimer::singleShot(0, &window, [&window, &sessionMarker] {
+        if (sessionMarker.previousSessionCrashed()) {
             traceview::CrashReportDialog dialog(
                 traceview::CrashReport::fromCrashedSession(sessionMarker.previousSession()),
                 &window);
             dialog.exec();
-        });
-    }
+        }
+        window.reportFailedUpdate();
+    });
 
 #if defined(Q_OS_ANDROID)
     // Keeps the soft keyboard from dropping and reopening when an IME

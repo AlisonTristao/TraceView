@@ -96,6 +96,8 @@ target_link_libraries(traceview_preferences PUBLIC
 add_library(traceview_applog STATIC
     core/applog.cpp
     core/applog.h
+    core/updatelog.cpp
+    core/updatelog.h
 )
 
 target_include_directories(traceview_applog PUBLIC
@@ -634,6 +636,7 @@ target_include_directories(traceview_updater PUBLIC
 target_link_libraries(traceview_updater PUBLIC
     Qt6::Core
     Qt6::Network
+    traceview_applog
 )
 
 # traceview_crash: app lifecycle around crashes -- SessionMarker (did the last
@@ -871,6 +874,8 @@ add_library(traceview_ui STATIC
     core/donatedialog.h
     core/updateavailabledialog.cpp
     core/updateavailabledialog.h
+    core/updatefaileddialog.cpp
+    core/updatefaileddialog.h
     core/debugchartswindow.cpp
     core/debugchartswindow.h
     core/devicepreviewframe.cpp

@@ -20,23 +20,35 @@ struct CrashReport {
     QString stackTrace;         // contents of stack.txt, empty if none
     QString dumpFilePath;       // minidump.dmp if it exists
     QString logFilePath;
+    QString updateProblem;      // why an update failed, when that is being reported
+    QStringList updateLogTail;  // last lines of update.log
+    QString updateLogFilePath;
     QString userDescription;    // typed in the dialog
 
     static constexpr int kLogTailLines = 200;
+    static constexpr int kUpdateLogTailLines = 60;
 
     // After a crash: from the previous session's marker info.
     static CrashReport fromCrashedSession(const SessionInfo& previous);
     // Help -> Report a bug: the current run's log, no stack.
     static CrashReport fromCurrentSession(const SessionInfo& current);
+    // "Report a problem" in UpdateFailedDialog: the same plus the reason shown.
+    static CrashReport fromFailedUpdate(const SessionInfo& current, const QString& problem);
 
     // Plain text for the clipboard / issue body (Markdown-friendly).
     QString toText() const;
     // Writes report.txt, a copy of the log and of the dump (if any) into a
     // new folder under `parentDir`; returns that folder, or empty on failure.
     QString saveToFolder(const QString& parentDir, QString* error = nullptr) const;
-    // Pre-filled "new issue" URL (title only -- the body goes by clipboard,
-    // URLs have a length limit and logs can be private).
+    // "New issue" link with the title and text already filled in: the user
+    // only signs in and submits. Links have a length limit, so it holds the
+    // end of the logs; saveToFolder() keeps everything.
     QString issueUrl() const;
+    // The text of that link, at most `maxEncodedLength` once percent-encoded.
+    QString issueBody(int maxEncodedLength) const;
+
+    // Replaces the user's folder name in any path of `text` with "[user]".
+    static QString maskUserName(const QString& text);
 
     // Last `count` lines of a text file (empty list if unreadable).
     static QStringList readTail(const QString& filePath, int count);
