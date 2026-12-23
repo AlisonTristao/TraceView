@@ -103,6 +103,24 @@ without changing the window size or moving the dialog buttons off screen.
   and age continuously over telemetry. All four are safe to leave unset —
   the matching combo then just starts empty.
 
+## Scripts
+
+Each device has one `DiagramScriptRuntime` (`lib/diagram`), a JavaScript
+engine fed with that device's telemetry and terminal output. A script can
+command the robot, so `setScript()` only runs what `ScriptTrust` accepts, by
+content hash:
+
+- written in the editor or by an AI tool: accepted as it is written;
+- arrived in a project file: off until the user accepts it. Opening the
+  project asks once for all its scripts (`ScriptReviewDialog`, never
+  blocking the load); the device card then shows "script off" and the editor
+  offers to run it. A project an assistant opens with "Allow everything
+  without asking" on runs its scripts directly, until the app closes.
+
+Undo, redo and `update_device` go through the same check. Scripts run on the
+GUI thread: `ScriptWatchdog` interrupts a call after 2 s and the script is
+stopped. Timers fire at most every 10 ms, 64 at once.
+
 ## Transports
 
 `TransportType` (`lib/devices/device.h`) is independent of `CommType`: BTP

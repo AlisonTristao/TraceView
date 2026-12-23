@@ -31,6 +31,13 @@ public:
     const QVector<DeviceInfoRecord>& cachedInfo() const {
         return m_cachedInfo;
     }
+    // The device has a script that is not running: the script icon turns to
+    // the warning colour and the card says so. Set by MainWindow (through
+    // DevicesGrid), which owns the script runtimes.
+    void setScriptOff(bool off);
+    bool isScriptOff() const {
+        return m_scriptOff;
+    }
     const Device& device() const {
         return m_device;
     }
@@ -79,6 +86,7 @@ private:
     Device m_device;
     QVector<DeviceInfoRecord> m_cachedInfo;
     bool m_selected = false;
+    bool m_scriptOff = false;
 };
 
 }  // namespace traceview

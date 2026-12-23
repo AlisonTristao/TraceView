@@ -301,6 +301,8 @@ void MainWindow::onDeviceScriptRequested(const QString& deviceId) {
 
     DiagramBlockConfigDialog dialog(label, currentScript, runtime, this);
     if (DialogPresenter::exec(dialog, DialogPresenter::Style::Page) != QDialog::Accepted) {
+        // An OK that failed left the edited script in the engine.
+        syncDeviceScript(deviceId);
         return;
     }
     // Read again: the device may have been edited, or removed, while the

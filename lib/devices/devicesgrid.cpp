@@ -229,6 +229,13 @@ void DevicesGrid::refreshCard(int idx) {
     m_cards[idx]->setDevice(device);
 }
 
+void DevicesGrid::setDeviceScriptOff(const QString& id, bool off) {
+    const int idx = indexOfDevice(id);
+    if (idx >= 0) {
+        m_cards[idx]->setScriptOff(off);
+    }
+}
+
 void DevicesGrid::notifyCatalogChanged(const QString& id) {
     emit deviceCatalogChanged(id);
 }

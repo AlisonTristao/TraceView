@@ -472,6 +472,19 @@ private:
     // Shared body of the two above; `userEdit` = false for live state, which
     // does not dial.
     void applyDeviceChange(const Device& device, bool userEdit);
+    // Makes the device's engine run the script the project has for it; an
+    // unchanged script is left alone.
+    void syncDeviceScript(const QString& deviceId);
+    void onDeviceScriptStateChanged(const QString& deviceId);
+    // Devices whose script came with the project and waits to be accepted.
+    QVector<Device> heldScriptDevices() const;
+    // Starts every held script that is one of `scripts`. `remember`: also on
+    // later launches.
+    void runHeldScripts(const QStringList& scripts, bool remember);
+    // One question for all the held scripts of the project just opened,
+    // non-modal; nothing when there are none.
+    void askAboutHeldScripts();
+    QPointer<QDialog> m_scriptQuestion;
     // Mirrors a DeviceConnection's real state back into DevicesGrid's own
     // Device::connected (DeviceCard's status dot reads that field).
     void onDeviceConnectionStateChanged(const QString& deviceId, bool connected);

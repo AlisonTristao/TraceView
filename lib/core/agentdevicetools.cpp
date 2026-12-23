@@ -21,6 +21,7 @@
 #include "devices/devicesgrid.h"
 #include "devices/tracekitdialog.h"
 #include "diagram/diagramscriptruntime.h"
+#include "diagram/scripttrust.h"
 #include "ota/otaclient.h"
 
 #ifdef TRACEVIEW_ENABLE_USB_HID
@@ -101,6 +102,33 @@ bool touchesLinks(const QJsonObject& changes) {
         }
     }
     return false;
+}
+
+// The script `changes` would give a device, when it is one it does not have
+// yet; empty otherwise. Setting it starts it, so it takes the same permission
+// as set_device_script.
+QString newScript(const QJsonObject& changes, const Device& stored) {
+    const QString script = changes.value("script").toString();
+    return script == stored.script || script.trimmed().isEmpty() ? QString() : script;
+}
+
+QString scriptStateText(const DiagramScriptRuntime* runtime) {
+    if (!runtime) {
+        return QStringLiteral("none");
+    }
+    switch (runtime->state()) {
+        case DiagramScriptRuntime::State::Empty:
+            return QStringLiteral("none");
+        case DiagramScriptRuntime::State::Blocked:
+            return QStringLiteral("off: came with the project, the user has not accepted it");
+        case DiagramScriptRuntime::State::Running:
+            return QStringLiteral("running");
+        case DiagramScriptRuntime::State::Failed:
+            return QStringLiteral("off: did not evaluate");
+        case DiagramScriptRuntime::State::Stopped:
+            return QStringLiteral("off: stopped, a call ran too long");
+    }
+    return QString();
 }
 
 QString settingsHelp() {
@@ -204,6 +232,16 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
                 AgentToolResult::error(QStringLiteral("Those settings don't describe a device.")));
             return;
         }
+        const QString script = newScript(changes, base);
+        if (!script.isEmpty()) {
+            if (!allowHardware(window,
+                               QCoreApplication::translate(
+                                   "AgentAppTools", "run a script that controls a device"))) {
+                reply(AgentToolResult::error(QStringLiteral("The user declined.")));
+                return;
+            }
+            ScriptTrust::accept(script);
+        }
         device.id.clear();
         device.peerPassword = changes.value("peerPassword").toString();
         const QString id = window->m_devicesGrid->addDevice(device);
@@ -250,6 +288,16 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
             reply(
                 AgentToolResult::error(QStringLiteral("Those settings don't describe a device.")));
             return;
+        }
+        const QString script = newScript(changes, *stored);
+        if (!script.isEmpty()) {
+            if (!allowHardware(window,
+                               QCoreApplication::translate(
+                                   "AgentAppTools", "run a script that controls a device"))) {
+                reply(AgentToolResult::error(QStringLiteral("The user declined.")));
+                return;
+            }
+            ScriptTrust::accept(script);
         }
         window->m_devicesGrid->updateDevice(withLiveState(parsed, *stored, changes));
         const QVector<Device> after = window->m_devicesGrid->devices();
@@ -625,12 +673,13 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
     getScript.title = "Get device script";
     getScript.readOnly = true;
     getScript.description =
-        "A device's JavaScript automation and its recent output (device.log() lines and "
+        "A device's JavaScript automation, whether it is running, and its recent output (device.log() lines and "
         "errors). The script may define onTelemetry(sample) {topicId, fieldId, elementIndex, "
         "value, timestampUs}, onTerminal(text), onConnectionChange(connected), "
         "onStatus(text, severity), onDeviceInfo(info); it can call device.sendCommand(text), "
-        "device.sendTerminal(text), device.log(text), setInterval/setTimeout and their clear "
-        "functions.";
+        "device.sendTerminal(text), device.log(text), device.setInterval/setTimeout and their "
+        "clear functions (10 ms at the shortest, 64 at once). It runs on the app's GUI thread: "
+        "a call that takes over 2 s stops the script.";
     getScript.inputSchema =
         AgentSchema().string("deviceId", "Device id (get_app_state).", true).toJson();
     getScript.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
@@ -644,6 +693,7 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
         DiagramScriptRuntime* runtime = window->m_scriptRuntimes.value(id);
         reply(AgentToolResult::json(QJsonObject{
             {"script", device->script},
+            {"state", scriptStateText(runtime)},
             {"recentOutput",
              QJsonArray::fromStringList(runtime ? runtime->recentLog() : QStringList())},
         }));
@@ -678,11 +728,15 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
             reply(AgentToolResult::error(QStringLiteral("The user declined.")));
             return;
         }
+        ScriptTrust::accept(script);
+        const QStringList before = runtime->recentLog();
+        if (runtime->script() == script) {
+            runtime->setScript(script);  // asked to start it: from the beginning
+        }
         Device updated = *device;
         updated.script = script;
-        window->m_devicesGrid->updateDevice(updated);
-        const QStringList before = runtime->recentLog();
-        const bool ok = runtime->setScript(script);
+        window->m_devicesGrid->updateDevice(updated);  // starts a new one
+        const bool ok = runtime->isRunning() || script.trimmed().isEmpty();
         const QStringList after = runtime->recentLog();
         reply(AgentToolResult::json(QJsonObject{
             {"evaluated", ok},

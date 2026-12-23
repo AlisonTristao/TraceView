@@ -24,7 +24,8 @@ A `.tvproj` workspace stores device configuration and dashboard layouts.
 - **Device scripts** executed by Qt's JavaScript engine, with callbacks for
   telemetry, terminal output, connection state, status and device info.
   Scripts can use timers and send commands or terminal input; the runtime
-  remains active while its editor is closed.
+  remains active while its editor is closed. Scripts that arrive in a
+  project file stay off until you accept them.
 - **Firmware upload over Wi-Fi** with per-device reachability, reported
   firmware version and upload progress in the OTA tab.
 - **Logs and diagnostics** including a `.blog` event-log viewer, multi-tab

@@ -117,7 +117,10 @@ unsaved work, or flash firmware.
 one is reached (TraceView dials a configured link on its own), sends it a
 command or runs a device script, TraceView asks the user to allow hardware
 access. The answer holds until assistant access is turned off or TraceView
-closes.
+closes. Setting `script` through `add_device` or `update_device` counts as
+running one. Scripts that came inside a project file stay off until the user
+accepts them; `open_project` answers without waiting for that and names the
+devices.
 ³ Writing over an existing file asks the user first.
 
 None of these questions comes up once the user ticks **Allow everything
