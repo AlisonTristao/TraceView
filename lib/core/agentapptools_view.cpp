@@ -13,6 +13,7 @@
 #include "core/ribbon.h"
 #include "dashboard/dashboardgrid.h"
 #include "dashboard/layoutadvisor.h"
+#include "preferences/appsettings.h"
 #include "project/dashboardgallery.h"
 #include "project/workspacemanager.h"
 #include "theme/dialogpresenter.h"
@@ -244,11 +245,18 @@ void AgentAppTools::registerDashboardViewTools(MainWindow* window, ToolRegistry*
                                "medium first.")));
             return;
         }
-        const int steps = args.value("steps").toInt();
+        // Each step lays the whole dashboard out again; this many already goes
+        // from one end of the canvas's range to the other.
+        constexpr int kMaxSteps = 100;
+        const int steps = qBound(-kMaxSteps, args.value("steps").toInt(), kMaxSteps);
+        QUndoStack* stack = grid->undoStack();
+        const int indexBefore = stack->index();
+        stack->beginMacro(QCoreApplication::translate("DashboardCommands", "Resize Canvas"));
         for (int i = 0; i < qAbs(steps); ++i) {
             steps > 0 ? grid->growCanvasHeight() : grid->shrinkCanvasHeight();
         }
-        window->applyBreakpointViewport();
+        stack->endMacro();
+        dropMacro(stack, indexBefore, false);
         window->updateCanvasHeightButtons();
         reply(AgentToolResult::json(QJsonObject{{"layout", breakpointToString(breakpoint)},
                                                 {"pages", grid->canvasPages(breakpoint)}}));
@@ -292,8 +300,17 @@ void AgentAppTools::registerDashboardViewTools(MainWindow* window, ToolRegistry*
                            .toJson();
     show.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
         const QString view = args.value("view").toString();
-        if (view == QLatin1String("devices") && window->m_devicesTabIndex < 0) {
-            reply(AgentToolResult::error(QStringLiteral("The devices page needs Developer mode.")));
+        // User mode has no way to these: File and the Devices tab are hidden.
+        // "Allow everything" opens them all the same, except the Devices page,
+        // which has no tab to go to there.
+        const bool blocked =
+            view == QLatin1String("devices")
+                ? window->m_devicesTabIndex < 0 || !window->developerUiActive()
+                : (view == QLatin1String("ota") || view == QLatin1String("btp_monitor")) &&
+                      !window->developerUiActive() && !AppSettings::instance().agentAutoApprove();
+        if (blocked) {
+            reply(AgentToolResult::error(QStringLiteral(
+                "That view needs Developer mode; the user has to log in (Access menu).")));
             return;
         }
         // Answered first: settings and the notification history are dialogs

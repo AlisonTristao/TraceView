@@ -122,6 +122,8 @@ void MainWindow::showUpdateAvailableDialog(const UpdateInfo& info, const QString
     connect(&dialog, &UpdateAvailableDialog::updateRequested, this,
             [this, info, downloadedFile, downloaded] {
                 if (downloaded) {
+                    // A check made while this was open may have replaced it.
+                    m_pendingUpdate = info;
                     installDownloadedUpdate(downloadedFile);
                 } else {
                     startUpdateDownload(info);
@@ -181,7 +183,8 @@ void MainWindow::startUpdateDownload(const UpdateInfo& info) {
     m_updateDownloader->download(info.assetUrl, info.assetName, info.checksumsUrl);
 }
 
-void MainWindow::onUpdateDownloadFinished(const QString& filePath) {
+void MainWindow::onUpdateDownloadFinished(const QString& filePath, const QString& sha256) {
+    m_pendingUpdate.sha256 = sha256;
     m_updateDownloadInFlight = false;
     if (m_updateDownloadInBackground) {
         m_updateDownloadInBackground = false;
@@ -192,6 +195,11 @@ void MainWindow::onUpdateDownloadFinished(const QString& filePath) {
 }
 
 void MainWindow::installDownloadedUpdate(const QString& filePath) {
+    // Updating ends TraceView, and a firmware install with it.
+    if (installRunning() && !confirmStopInstall(this)) {
+        UpdateLog::write(QStringLiteral("cancelled: a firmware install is running"));
+        return;
+    }
 #if !defined(Q_OS_ANDROID)
     // Asked before install(): afterwards the installer is already waiting for
     // TraceView to end, and a cancelled quit would leave it armed.
@@ -202,7 +210,7 @@ void MainWindow::installDownloadedUpdate(const QString& filePath) {
 #endif
     QString reason;
     UpdateLog::write(QStringLiteral("installing %1").arg(filePath));
-    if (UpdateInstaller::install(filePath, &reason)) {
+    if (UpdateInstaller::install(filePath, m_pendingUpdate.sha256, &reason)) {
         // Read back by the next launch: "Updated from vX to vY" in the splash,
         // or UpdateFailedDialog if it is still this version.
         SessionMarker::instance().markUpdating(QString::fromLatin1(kVersion),

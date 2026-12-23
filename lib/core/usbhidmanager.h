@@ -4,6 +4,7 @@
 #include <QString>
 #include <QVector>
 #include <atomic>
+#include <functional>
 #include <mutex>
 
 #include "transport.h"
@@ -19,8 +20,8 @@ namespace traceview {
 // path instead of a port and baud rate.
 //
 // hidapi has no waitable handle (still true in 0.15), so a reader thread
-// polls hid_read_timeout() and queues dataReceived() back to this object's
-// thread. write() runs on the caller's thread.
+// polls hid_read_timeout() and hands what it read to this object's thread,
+// where every signal is emitted. write() runs on the caller's thread.
 //
 // Each report is [report_id][valid_length][up to 62 frame octets, zero
 // padded]: a HID report always carries 63 octets, so the length tells data
@@ -49,6 +50,9 @@ public:
     // `path`. Returns false and emits errorOccurred() on failure; emits
     // connectionStateChanged(true) on success.
     bool open(const QString& path);
+    // Emits connectionStateChanged(false) before returning when the link was
+    // up. Whatever the old reader still had queued is dropped, so it can never
+    // be taken for news about the next open().
     void close() override;
 
     bool isConnected() const override;
@@ -63,7 +67,11 @@ public:
     bool write(const QByteArray& data) override;
 
 private:
-    void readLoop();
+    // `session` is the m_session this reader belongs to.
+    void readLoop(quint64 session);
+    // Runs `action` on this object's thread, unless `session` is over by then.
+    void postFromReader(quint64 session, std::function<void()> action);
+    void reportClosed();
 
     hid_device* m_handle = nullptr;
     // Guards m_handle between write() (UI thread) and the hid_close() at the
@@ -72,6 +80,12 @@ private:
     std::mutex m_handleMutex;
     QString m_path;
     QThread* m_thread = nullptr;
+    // One number per open(), advanced by close(): tells a queued event of the
+    // current reader from one left behind by the previous. This object's
+    // thread only, like m_reportedOpen (connectionStateChanged(true) was
+    // emitted and not yet followed by false).
+    quint64 m_session = 0;
+    bool m_reportedOpen = false;
     // Set before the thread is asked to stop; readLoop() polls it between
     // hid_read_timeout() calls instead of blocking indefinitely, so close()
     // has a bounded wait instead of needing to interrupt a blocking read.

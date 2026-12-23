@@ -207,6 +207,9 @@ ChartConfigEditor::ChartConfigEditor(QWidget* parent) : WidgetConfigEditor(paren
 
     m_xLimitSpin = new QSpinBox(this);
     m_xLimitSpin->setRange(1, 1'000'000);
+    // The limit applies as it changes and a smaller one drops samples: typing
+    // 5000 must not pass through 5.
+    m_xLimitSpin->setKeyboardTracking(false);
     m_xLimitSpin->setValue(500);
     // Real suffix is set by updateAxisRowsVisibility() based on X Axis
     // mode; "pts" here is just the longer of the two candidates, so the

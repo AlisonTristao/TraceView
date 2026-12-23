@@ -4,6 +4,8 @@
 #include <QJsonObject>
 #include <QTcpSocket>
 #include <QtTest>
+#include <memory>
+#include <vector>
 
 #include "agent/scriptbridgeserver.h"
 
@@ -30,6 +32,7 @@ public:
         return {};
     }
     void unsubscribe(const QString&, const QString&) override {
+        unsubscribedWhilePublishing |= publishing;
         --refs;
     }
     void sendCommand(const QString& device, const QString& text, int waitMs,
@@ -43,6 +46,8 @@ public:
     }
 
     int refs = 0;
+    bool publishing = false;  // set by a test around publishSample()
+    bool unsubscribedWhilePublishing = false;
     QStringList commands;
 };
 
@@ -86,6 +91,12 @@ private slots:
     void subscribeStreamsEachSample();
     void commandsWithAndWithoutId();
     void disconnectReleasesSubscriptions();
+    void httpRequestNeverRunsItsBody();
+    void badFirstLineIsAnsweredOnceAndClosed();
+    void restOfTooLongLineIsNotParsed();
+    void resetClientIsDroppedAfterThePublish();
+    void clientThatNeverReadsIsDisconnected();
+    void clientCountIsLimited();
 };
 
 void TestScriptBridge::helloPingListAndErrors() {
@@ -215,6 +226,141 @@ void TestScriptBridge::disconnectReleasesSubscriptions() {
     }
     QTRY_COMPARE(server.clientCount(), 0);
     QCOMPARE(backend.refs, 0);
+}
+
+void TestScriptBridge::httpRequestNeverRunsItsBody() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    const QByteArray body = "\n{\"op\":\"command\",\"device\":\"furuta\",\"text\":\"go\"}\n";
+    const QByteArray head = "POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: http://example.com\r\n"
+                            "Content-Type: text/plain\r\nContent-Length: " +
+                            QByteArray::number(body.size()) + "\r\n\r\n";
+    // In one segment, and with the body arriving after the head was handled.
+    for (const bool split : {false, true}) {
+        Client client(server.port());
+        QVERIFY(client.connected());
+        QVERIFY(client.next().contains("hello"));
+        client.socket.write(split ? head : head + body);
+        client.socket.flush();
+        if (split) {
+            QTest::qWait(50);
+            client.socket.write(body);
+            client.socket.flush();
+        }
+        QTRY_COMPARE(client.socket.state(), QAbstractSocket::UnconnectedState);
+        QVERIFY(client.socket.readAll().isEmpty());
+        QTRY_COMPARE(server.clientCount(), 0);
+        QVERIFY(backend.commands.isEmpty());
+    }
+}
+
+void TestScriptBridge::badFirstLineIsAnsweredOnceAndClosed() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    Client client(server.port());
+    QVERIFY(client.connected());
+    client.next();  // hello
+    client.socket.write(
+        "hi\nstill here\n{\"op\":\"command\",\"device\":\"furuta\",\"text\":\"go\"}\n");
+    client.socket.flush();
+    const QJsonObject error = client.next();
+    QVERIFY(error.contains("error"));
+    QTRY_COMPARE(client.socket.state(), QAbstractSocket::UnconnectedState);
+    QVERIFY(client.socket.readAll().isEmpty());
+    QVERIFY(backend.commands.isEmpty());
+}
+
+void TestScriptBridge::restOfTooLongLineIsNotParsed() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    Client client(server.port());
+    QVERIFY(client.connected());
+    client.next();  // hello
+    client.send({{"id", 1}, {"op", "ping"}});
+    QVERIFY(client.next().value("ok").toBool());
+
+    client.socket.write(QByteArray(ScriptBridgeServer::kMaxLineBytes + 1, ' '));
+    client.socket.flush();
+    QVERIFY(client.next().contains("error"));
+    client.send({{"op", "command"}, {"device", "furuta"}, {"text", "tail"}});
+    client.send({{"id", 2}, {"op", "ping"}});
+    QCOMPARE(client.next().value("id").toInt(), 2);
+    QVERIFY(backend.commands.isEmpty());
+}
+
+void TestScriptBridge::resetClientIsDroppedAfterThePublish() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    Client gone(server.port());
+    Client stays(server.port());
+    for (Client* client : {&gone, &stays}) {
+        QVERIFY(client->connected());
+        client->next();  // hello
+        client->send({{"id", 1}, {"op", "subscribe"}, {"device", "furuta"}, {"topic", "controle"}});
+        QVERIFY(client->next().value("ok").toBool());
+    }
+    QCOMPARE(backend.refs, 2);
+
+    // No event loop from here on: the server learns of the reset by writing.
+    gone.socket.abort();
+    constexpr int kSamples = 20;
+    backend.publishing = true;
+    for (int i = 0; i < kSamples; ++i) {
+        server.publishSample("furuta", "controle", quint64(i), QJsonObject{{"t", i}});
+        QTest::qSleep(5);
+    }
+    backend.publishing = false;
+    QVERIFY(!backend.unsubscribedWhilePublishing);
+    QTRY_COMPARE(backend.refs, 1);
+    QCOMPARE(server.clientCount(), 1);
+    for (int i = 0; i < kSamples; ++i) {
+        QCOMPARE(stays.next().value("ts").toInt(-1), i);
+    }
+}
+
+void TestScriptBridge::clientThatNeverReadsIsDisconnected() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    Client client(server.port());
+    QVERIFY(client.connected());
+    client.next();  // hello
+    client.socket.setReadBufferSize(1);
+    // An answer of about 60 KB each: the id comes back.
+    const QByteArray ask =
+        "{\"op\":\"ping\",\"id\":\"" + QByteArray(60 * 1024, 'x') + "\"}\n";
+    for (int i = 0; i < 400 && client.socket.state() == QAbstractSocket::ConnectedState; ++i) {
+        client.socket.write(ask);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+    QTRY_COMPARE(server.clientCount(), 0);
+}
+
+void TestScriptBridge::clientCountIsLimited() {
+    FakeBackend backend;
+    ScriptBridgeServer server(&backend);
+    QVERIFY(server.start(0));
+    std::vector<std::unique_ptr<Client>> clients;
+    for (int i = 0; i < ScriptBridgeServer::kMaxClients; ++i) {
+        clients.push_back(std::make_unique<Client>(server.port()));
+        QVERIFY(clients.back()->connected());
+        QVERIFY(clients.back()->next().contains("hello"));
+    }
+    Client extra(server.port());
+    QVERIFY(extra.connected());
+    QVERIFY(extra.next().contains("error"));
+    QTRY_COMPARE(extra.socket.state(), QAbstractSocket::UnconnectedState);
+    QCOMPARE(server.clientCount(), ScriptBridgeServer::kMaxClients);
+
+    clients.pop_back();
+    QTRY_COMPARE(server.clientCount(), ScriptBridgeServer::kMaxClients - 1);
+    Client next(server.port());
+    QVERIFY(next.connected());
+    QVERIFY(next.next().contains("hello"));
 }
 
 QTEST_MAIN(TestScriptBridge)

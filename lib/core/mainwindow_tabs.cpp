@@ -31,6 +31,7 @@
 #include "diagram/diagramscriptruntime.h"
 #include "logs/logviewer.h"
 #include "homepage.h"
+#include "ota/otaclient.h"
 #include "ota/otadevicepanel.h"
 #include "ota/otatab.h"
 #include "ribbon.h"
@@ -177,8 +178,32 @@ void MainWindow::onOpenOtaTab() {
     m_ribbon->setCurrentIndex(index);
 }
 
+QString MainWindow::otaAddressOf(const Device& device) const {
+    return otaAddressFor(device, m_lastOtaEndpoints.value(device.id));
+}
+
+bool MainWindow::installRunning() const {
+    if (m_otaTab != nullptr && m_otaTab->uploading()) return true;
+    for (const QPointer<TraceKitDialog>& dialog : m_traceKitDialogs) {
+        const auto* firmware = dialog ? dialog->findChild<OtaDevicePanel*>() : nullptr;
+        if (firmware != nullptr && firmware->installing()) return true;
+    }
+    return false;
+}
+
+bool MainWindow::confirmStopInstall(QWidget* parent) {
+    return DialogPresenter::confirm(
+        parent, tr("Firmware Upload"),
+        tr("A firmware is being installed. Closing now stops it, and the device stays in its "
+           "recovery until it receives a whole image."),
+        tr("Stop and close"), tr("Keep installing"));
+}
+
 void MainWindow::onOtaTabCloseRequested(int index) {
     if (m_otaTab == nullptr || m_ribbon->pageAt(index) != m_otaTabPage) {
+        return;
+    }
+    if (m_otaTab->uploading() && !confirmStopInstall(this)) {
         return;
     }
     removeRibbonTab(index);
@@ -281,16 +306,17 @@ void MainWindow::onDeviceScriptRequested(const QString& deviceId) {
 
     DiagramBlockConfigDialog dialog(label, currentScript, runtime, this);
     if (DialogPresenter::exec(dialog, DialogPresenter::Style::Page) != QDialog::Accepted) {
+        // An OK that failed left the edited script in the engine.
+        syncDeviceScript(deviceId);
         return;
     }
-    for (const Device& existing : devices) {
-        if (existing.id != deviceId) {
-            continue;
-        }
-        Device updated = existing;
+    // Read again: the device may have been edited, or removed, while the
+    // editor was open.
+    const QVector<Device> devicesNow = m_devicesGrid->devices();
+    if (const Device* existing = findDevice(devicesNow, deviceId)) {
+        Device updated = *existing;
         updated.script = dialog.script();
         m_devicesGrid->updateDevice(updated);
-        break;
     }
 }
 
@@ -307,7 +333,13 @@ void MainWindow::onDeviceToolsRequested(const QString& deviceId) {
         }
         auto* dialog = new TraceKitDialog(
             device,
-            [this, deviceId](const QString& line, TraceKitDialog::ResultFn done) {
+            [this, window = QPointer<MainWindow>(this), deviceId](const QString& line,
+                                                                  TraceKitDialog::ResultFn done) {
+                // A query failing as the app closes may ask again.
+                if (!window) {
+                    done(false, QString());
+                    return;
+                }
                 DeviceConnection* target = m_deviceConnections.value(deviceId);
                 if (target == nullptr || !target->isConnected()) {
                     done(false, tr("not connected"));
@@ -345,6 +377,8 @@ void MainWindow::onDeviceToolsRequested(const QString& deviceId) {
                     if (id == deviceId) pushDevice();
                 });
         dialog->addPage(firmware, tr("Firmware"), QStringLiteral("lucide:hard-drive-upload"));
+        dialog->setCloseGuard(
+            [this, firmware]() { return !firmware->installing() || confirmStopInstall(firmware); });
 
         m_traceKitDialogs.insert(deviceId, dialog);
         connect(dialog, &QObject::destroyed, this,

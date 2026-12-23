@@ -1,9 +1,11 @@
 #include "dashboardgallery.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -25,6 +27,17 @@ constexpr char kSuffix[] = ".tvproj";
 QString translated(const char* text) {
     return QCoreApplication::translate("DashboardGallery", text);
 }
+
+// What a file held when it was last read. Home asks for every entry each time
+// a robot's state changes, so unchanged files are not parsed again.
+struct CachedInfo {
+    QDateTime modified;
+    qint64 size = 0;
+    GalleryEntryInfo info;
+};
+QHash<QString, CachedInfo> s_infoCache;
+
+GalleryEntryInfo readInfo(const QString& path);
 }  // namespace
 
 const QString DashboardGallery::kBuiltInExamplePath = QStringLiteral(":/projects/example.tvproj");
@@ -123,6 +136,23 @@ GalleryEntryInfo DashboardGallery::info(const QString& name) {
 }
 
 GalleryEntryInfo DashboardGallery::infoForPath(const QString& path) {
+    const QFileInfo file(path);
+    const auto cached = s_infoCache.constFind(path);
+    if (cached != s_infoCache.constEnd() && file.exists() && cached->size == file.size() &&
+        cached->modified == file.lastModified()) {
+        return cached->info;
+    }
+    const GalleryEntryInfo info = readInfo(path);
+    if (file.exists()) {
+        s_infoCache.insert(path, {file.lastModified(), file.size(), info});
+    } else {
+        s_infoCache.remove(path);
+    }
+    return info;
+}
+
+namespace {
+GalleryEntryInfo readInfo(const QString& path) {
     GalleryEntryInfo result;
     result.path = path;
     result.name = QFileInfo(path).completeBaseName();
@@ -138,7 +168,7 @@ GalleryEntryInfo DashboardGallery::infoForPath(const QString& path) {
     const QString own = root.value("gallery").toObject().value("icon").toString();
     QString firstWorkspaceIcon;
     const QJsonArray workspaces =
-        root.value("workspaces").toObject().value("workspaces").toArray();
+        root.value("workspaces").toObject().value("list").toArray();
     result.workspaces = int(workspaces.size());
     for (const QJsonValue& value : workspaces) {
         const QJsonObject workspace = value.toObject();
@@ -151,6 +181,7 @@ GalleryEntryInfo DashboardGallery::infoForPath(const QString& path) {
     result.icon = result.iconIsCustom ? own : firstWorkspaceIcon;
     return result;
 }
+}  // namespace
 
 bool DashboardGallery::setIcon(const QString& name, const QString& iconId, QString* error) {
     return setIconForPath(pathFor(name), iconId, error);
@@ -197,6 +228,7 @@ bool DashboardGallery::setIconForPath(const QString& path, const QString& iconId
     if (!out.commit()) {
         return fail(QT_TRANSLATE_NOOP("DashboardGallery", "Couldn't write the dashboard file."));
     }
+    s_infoCache.remove(path);
     // The open project keeps its own copy of the file; without this its next
     // Save would write the old section back over the new icon.
     ProjectStore& store = ProjectStore::instance();
@@ -252,6 +284,31 @@ bool DashboardGallery::remove(const QString& name, QString* error) {
         setDefaultName({});
     }
     return true;
+}
+
+bool DashboardGallery::exportTo(const QString& sourcePath, const QString& target,
+                                QString* error) {
+    auto fail = [error](const QString& text) {
+        if (error != nullptr) {
+            *error = text;
+        }
+        return false;
+    };
+    if (!ProjectStore::writesInPlace(target) && QFileInfo(target) == QFileInfo(sourcePath)) {
+        return fail(translated(QT_TRANSLATE_NOOP(
+            "DashboardGallery", "That is the dashboard's own file. Choose another place.")));
+    }
+    // Read whole before the target is touched.
+    QFile in(sourcePath);
+    if (!in.open(QIODevice::ReadOnly)) {
+        return fail(translated(
+            QT_TRANSLATE_NOOP("DashboardGallery", "Couldn't read the dashboard file.")));
+    }
+    const QByteArray data = in.readAll();
+    if (in.error() != QFileDevice::NoError) {
+        return fail(in.errorString());
+    }
+    return ProjectStore::writeFile(target, data, {}, error);
 }
 
 }  // namespace traceview

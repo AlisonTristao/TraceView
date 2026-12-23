@@ -2,9 +2,11 @@
 
 #include <QDialogButtonBox>
 #include <QFontDatabase>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QSplitter>
 #include <QTextCursor>
 #include <QToolButton>
@@ -12,6 +14,7 @@
 #include <QWidgetAction>
 
 #include "diagramscriptruntime.h"
+#include "scripttrust.h"
 #include "theme/dialogchrome.h"
 #include "theme/iconlibrary.h"
 #include "traceview/thememanager.h"
@@ -97,6 +100,7 @@ DiagramBlockConfigDialog::DiagramBlockConfigDialog(const QString& blockLabel,
     m_scriptEdit = new QPlainTextEdit(splitter);
     m_scriptEdit->setPlaceholderText(tr("// Script for this block"));
     m_scriptEdit->setPlainText(initialScript);
+    m_initialText = m_scriptEdit->toPlainText();
     const QFont monoFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     m_scriptEdit->setFont(monoFont);
     splitter->addWidget(m_scriptEdit);
@@ -126,12 +130,28 @@ DiagramBlockConfigDialog::DiagramBlockConfigDialog(const QString& blockLabel,
         m_logView->appendPlainText(tr("Error: %1").arg(text));
     });
 
+    m_offNotice = new QWidget(this);
+    auto* noticeLayout = new QHBoxLayout(m_offNotice);
+    noticeLayout->setContentsMargins(0, 0, 0, 0);
+    m_offText = new QLabel(m_offNotice);
+    m_offText->setWordWrap(true);
+    auto* runButton = new QPushButton(tr("Run script"), m_offNotice);
+    runButton->setObjectName(QStringLiteral("runScriptButton"));
+    runButton->setAutoDefault(false);
+    noticeLayout->addWidget(m_offText, /*stretch=*/1);
+    noticeLayout->addWidget(runButton);
+    connect(runButton, &QPushButton::clicked, this, &DiagramBlockConfigDialog::runSavedScript);
+    connect(m_runtime, &DiagramScriptRuntime::stateChanged, this,
+            &DiagramBlockConfigDialog::refreshOffNotice);
+    refreshOffNotice();
+
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &DiagramBlockConfigDialog::onAccept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     QVBoxLayout* layout = DialogChrome::setupRootLayout(this);
     layout->addWidget(header);
+    layout->addWidget(m_offNotice);
     layout->addWidget(splitter, /*stretch=*/1);
     layout->addLayout(DialogChrome::footer(buttons));
 }
@@ -140,8 +160,32 @@ QString DiagramBlockConfigDialog::script() const {
     return m_scriptEdit->toPlainText();
 }
 
+void DiagramBlockConfigDialog::refreshOffNotice() {
+    const DiagramScriptRuntime::State state = m_runtime->state();
+    if (state == DiagramScriptRuntime::State::Blocked) {
+        m_offText->setText(tr("This script came with the project file and is off. Read it before "
+                              "running it: it can send commands to the device."));
+    } else if (state == DiagramScriptRuntime::State::Stopped) {
+        m_offText->setText(tr("This script was stopped because one of its calls took too long."));
+    }
+    m_offNotice->setVisible(state == DiagramScriptRuntime::State::Blocked ||
+                            state == DiagramScriptRuntime::State::Stopped);
+}
+
+void DiagramBlockConfigDialog::runSavedScript() {
+    const QString saved = m_runtime->script();
+    ScriptTrust::accept(saved);
+    m_runtime->setScript(saved);
+}
+
 void DiagramBlockConfigDialog::onAccept() {
-    if (m_runtime->setScript(m_scriptEdit->toPlainText())) {
+    const QString text = m_scriptEdit->toPlainText();
+    if (m_runtime->state() == DiagramScriptRuntime::State::Blocked && text == m_initialText) {
+        reject();  // only read it
+        return;
+    }
+    ScriptTrust::accept(text);  // written here
+    if (m_runtime->setScript(text)) {
         accept();
     }
     // On failure, setScript() has already emitted errorOccurred() (shown in

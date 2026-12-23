@@ -21,7 +21,8 @@ struct SessionInfo {
 // power -- and previousSessionCrashed() says so. Markers of other instances
 // still running are left alone. end() runs on a clean quit (aboutToQuit),
 // which is also how TraceView leaves to install an update, so an update
-// never looks like a crash. Qt only; same on every platform.
+// never looks like a crash. Android ends the app itself during an update:
+// begin() then tells it apart by markUpdating()'s note. Qt only; same on every platform.
 class SessionMarker {
 public:
     // `directory` defaults to AppLog::logDirectory(); tests pass a temp dir.

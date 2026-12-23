@@ -6,6 +6,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include "audioplayback.h"
 #include "traceview/thememanager.h"
@@ -277,7 +278,7 @@ void AudioStreamWidget::onFieldSample(const TelemetryFieldBinding& binding, quin
         return;
     }
     if (binding.fieldId == m_config.rateFieldId) {
-        if (value > 0.0 && std::fabs(value - m_rate) > 0.5) {
+        if (isUsableSampleRate(value) && std::fabs(value - m_rate) > 0.5) {
             // A new rate changes every bin: start the picture over.
             const bool restart = m_rate > 0.0 && std::fabs(value - m_rate) > m_rate * 0.005;
             m_rate = value;
@@ -286,6 +287,9 @@ void AudioStreamWidget::onFieldSample(const TelemetryFieldBinding& binding, quin
             }
         }
     } else if (binding.fieldId == m_config.seqFieldId) {
+        if (!(value >= 0.0 && value <= double(std::numeric_limits<quint32>::max()))) {
+            return;
+        }
         const quint32 seq = quint32(value);
         if (m_haveSeq && seq != m_lastSeq + 1) {
             const quint32 gap = seq - m_lastSeq - 1;
@@ -314,7 +318,7 @@ void AudioStreamWidget::onArraySample(const TelemetryFieldBinding& binding, quin
     QVector<float> normalized(count);
     double sumSq = 0.0;
     for (int i = 0; i < count; ++i) {
-        normalized[i] = values[i] * gain;
+        normalized[i] = std::isfinite(values[i]) ? values[i] * gain : 0.0f;
         sumSq += double(normalized[i]) * normalized[i];
     }
     const double rms = std::sqrt(sumSq / count);

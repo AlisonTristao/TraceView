@@ -8,6 +8,7 @@
 
 #include "protocol/btpframe.h"
 #include "protocol/btpsession.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/protocolrouter.h"
 
 namespace traceview {
@@ -124,7 +125,7 @@ void ClockSync::sendShellCommand(const QString& commandLine, Pending expecting) 
 
     m_pendingSequence = sequence;
     m_pending = expecting;
-    m_pendingSentAtMs = QDateTime::currentMSecsSinceEpoch();
+    m_pendingSentAtMs = MonotonicClock::nowMs();
     m_replyTimer.start(kReplyTimeoutMs);
 }
 
@@ -149,7 +150,7 @@ void ClockSync::onCommandFrameReceived(const BtpFrame& frame) {
     m_replyTimer.stop();
     const Pending completed = m_pending;
     m_pending = Pending::None;
-    const qint64 rttMs = QDateTime::currentMSecsSinceEpoch() - m_pendingSentAtMs;
+    const qint64 rttMs = MonotonicClock::nowMs() - m_pendingSentAtMs;
 
     const quint8 status = quint8(frame.payload.at(16));
     const quint16 messageSize = readLe16(frame.payload, 20);

@@ -80,11 +80,12 @@ bool UsbHidManager::open(const QString& path) {
     m_path = path;
     m_stopRequested.store(false);
 
-    m_thread = QThread::create([this]() { readLoop(); });
+    m_thread = QThread::create([this, session = m_session]() { readLoop(session); });
     m_connected.store(true);
     m_thread->start();
 
     qCInfo(lcUsbHid) << "opened" << path;
+    m_reportedOpen = true;
     emit connectionStateChanged(true);
     return true;
 }
@@ -99,11 +100,27 @@ void UsbHidManager::close() {
     delete m_thread;
     m_thread = nullptr;
     m_path.clear();
-    // connectionStateChanged(false) is emitted by readLoop() itself, right
-    // before it returns -- both the requested-stop path (here) and the
-    // device-error exit path (unplugged mid-session) funnel through the
-    // same single exit point, so emitting it again here would double-report
-    // the same drop.
+    ++m_session;
+    reportClosed();
+}
+
+void UsbHidManager::reportClosed() {
+    if (!m_reportedOpen) {
+        return;
+    }
+    m_reportedOpen = false;
+    emit connectionStateChanged(false);
+}
+
+void UsbHidManager::postFromReader(quint64 session, std::function<void()> action) {
+    QMetaObject::invokeMethod(
+        this,
+        [this, session, action = std::move(action)]() {
+            if (session == m_session) {
+                action();
+            }
+        },
+        Qt::QueuedConnection);
 }
 
 bool UsbHidManager::isConnected() const {
@@ -142,13 +159,14 @@ bool UsbHidManager::write(const QByteArray& data) {
     return written == static_cast<int>(sizeof(buffer));
 }
 
-void UsbHidManager::readLoop() {
+void UsbHidManager::readLoop(quint64 session) {
     unsigned char buffer[kReportBufferSize];
+    bool deviceLost = false;
     while (!m_stopRequested.load()) {
         const int result = hid_read_timeout(m_handle, buffer, sizeof(buffer), kReadTimeoutMs);
         if (result < 0) {
             qCWarning(lcUsbHid) << "read error on" << m_path << "-- treating as disconnect";
-            emit errorOccurred(tr("HID device disconnected"));
+            deviceLost = true;
             break;
         }
         if (result < 2) {
@@ -161,7 +179,8 @@ void UsbHidManager::readLoop() {
         // session's own valid-length prefix, the rest is zero padding.
         const int validLength = std::min<int>(buffer[1], kReportDataSize - 1);
         if (validLength > 0) {
-            emit dataReceived(QByteArray(reinterpret_cast<const char*>(buffer + 2), validLength));
+            const QByteArray data(reinterpret_cast<const char*>(buffer + 2), validLength);
+            postFromReader(session, [this, data] { emit dataReceived(data); });
         }
     }
 
@@ -177,7 +196,16 @@ void UsbHidManager::readLoop() {
         hid_close(m_handle);
         m_handle = nullptr;
     }
-    emit connectionStateChanged(false);
+    // Only after isConnected() reads false. A requested stop is reported by
+    // close() itself.
+    if (deviceLost) {
+        postFromReader(session, [this, session] {
+            emit errorOccurred(tr("HID device disconnected"));
+            if (session == m_session) {  // a listener may have reopened
+                reportClosed();
+            }
+        });
+    }
 }
 
 }  // namespace traceview

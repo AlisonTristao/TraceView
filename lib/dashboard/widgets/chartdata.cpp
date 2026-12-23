@@ -5,6 +5,7 @@
 #include <QtMath>
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace traceview {
 
@@ -67,6 +68,7 @@ ChartLineInterpolation chartLineInterpolationFromId(const QString& id) {
 
 ChartConfig parseChartConfig(const QJsonObject& json) {
     ChartConfig config;
+    config.deviceId = json.value("deviceId").toString();
     config.sourceId = parseSourceId(json);
     config.topicId = parseTopicId(json);
 
@@ -103,23 +105,30 @@ SeriesStatistics seriesStatistics(const QVector<double>& values, int first, int 
     // One pass for everything but the median: this runs per series on every
     // repaint while the info row is shown, so no copy or sort unless the
     // median is actually on screen.
-    stats.count = last - first + 1;
-    stats.min = values[first];
-    stats.max = values[first];
     double sum = 0.0;
     double sumSq = 0.0;
     for (int i = first; i <= last; ++i) {
         const double value = values[i];
-        stats.min = qMin(stats.min, value);
-        stats.max = qMax(stats.max, value);
+        if (!std::isfinite(value)) {
+            continue;
+        }
+        stats.min = stats.count == 0 ? value : qMin(stats.min, value);
+        stats.max = stats.count == 0 ? value : qMax(stats.max, value);
+        ++stats.count;
         sum += value;
         sumSq += value * value;
+    }
+    if (stats.count == 0) {
+        return stats;
     }
     stats.mean = sum / stats.count;
     stats.rms = std::sqrt(sumSq / stats.count);
     stats.peak = qMax(qAbs(stats.min), qAbs(stats.max));
     if (withMedian) {
-        QVector<double> scratch(values.cbegin() + first, values.cbegin() + last + 1);
+        QVector<double> scratch;
+        scratch.reserve(stats.count);
+        std::copy_if(values.cbegin() + first, values.cbegin() + last + 1,
+                     std::back_inserter(scratch), [](double value) { return std::isfinite(value); });
         const int middle = stats.count / 2;
         std::nth_element(scratch.begin(), scratch.begin() + middle, scratch.end());
         stats.median = scratch[middle];
@@ -133,6 +142,51 @@ SeriesStatistics seriesStatistics(const QVector<double>& values, int first, int 
     return stats;
 }
 
+QVector<int> denseColumnSamples(const QVector<double>& values, qreal right, qreal step) {
+    QVector<int> kept;
+    if (step <= 0.0 || step >= 0.5 || values.size() < 8) {
+        return kept;
+    }
+    const int last = values.size() - 1;
+    kept.reserve((int(step * last) + 2) * 4);
+    auto columnOf = [&](int i) { return qFloor(right - step * (last - i)); };
+    int i = 0;
+    int nextColumn = columnOf(0);
+    while (i <= last) {
+        const int column = nextColumn;
+        const int first = i;
+        // The first finite sample seeds both extremes: NaN never compares, so
+        // starting from one would hide the whole column. A gap is still kept
+        // when it is the column's first or last sample.
+        int low = -1;
+        int high = -1;
+        while (i <= last && nextColumn == column) {
+            if (std::isfinite(values[i])) {
+                if (low < 0 || values[i] < values[low]) {
+                    low = i;
+                }
+                if (high < 0 || values[i] > values[high]) {
+                    high = i;
+                }
+            }
+            ++i;
+            nextColumn = columnOf(i);
+        }
+        const int end = i - 1;
+        if (low < 0) {
+            low = high = first;
+        }
+        const int a = qMin(low, high);
+        const int b = qMax(low, high);
+        for (const int index : {first, a, b, end}) {
+            if (kept.isEmpty() || kept.last() != index) {
+                kept.append(index);
+            }
+        }
+    }
+    return kept;
+}
+
 int chartBufferCapacity(const ChartConfig& config) {
     if (config.xAxisMode == ChartXAxisMode::Time) {
         const double sampleTimeMs = qMax(0.001, config.sampleTimeMs);
@@ -143,10 +197,14 @@ int chartBufferCapacity(const ChartConfig& config) {
 }
 
 QVector<TelemetrySeriesBuffer> resizeChartBuffers(const QVector<TelemetrySeriesBuffer>& previous,
+                                                  const ChartConfig& previousConfig,
                                                   const ChartConfig& config) {
     QVector<TelemetrySeriesBuffer> result(config.series.size());
-    for (int i = 0; i < result.size() && i < previous.size(); ++i) {
-        result[i] = previous[i];
+    const QVector<int> matches = matchingSeries(previousConfig, config);
+    for (int i = 0; i < result.size(); ++i) {
+        if (matches[i] >= 0 && matches[i] < previous.size()) {
+            result[i] = previous[matches[i]];
+        }
     }
 
     const int capacity = chartBufferCapacity(config);
@@ -196,6 +254,7 @@ GaugeSeriesConfig parseGaugeSeriesConfig(const QJsonObject& json) {
 
 GaugeConfig parseGaugeConfig(const QJsonObject& json) {
     GaugeConfig config;
+    config.deviceId = json.value("deviceId").toString();
     config.sourceId = parseSourceId(json);
     config.topicId = parseTopicId(json);
     config.min = json.value("min").toDouble(0.0);

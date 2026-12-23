@@ -23,15 +23,16 @@ struct CheckResult {
     UpdateInfo info;
 };
 
-// Compares the newest release in GitHub's releases list with `localVersion`.
-// nullopt (a failure, not "up to date") when there is none or its tag does
-// not parse. Free function for tests.
+// Finds the highest version above `localVersion` in GitHub's releases list
+// that has a package for this platform, or the highest one at all when none
+// has. nullopt (a failure, not "up to date") when no release has a tag that
+// parses. Free function for tests.
 std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
                                                   const SemVer& localVersion,
                                                   QString* errorReason = nullptr);
 
-// Checks GitHub Releases for a newer build. Reads the first entry of the
-// releases list rather than /releases/latest, which skips prereleases.
+// Checks GitHub Releases for a newer build. Reads the releases list
+// rather than /releases/latest, which skips prereleases.
 class UpdateChecker : public QObject {
     Q_OBJECT
 
@@ -48,10 +49,14 @@ public:
     // updater/headlessupdate.h).
     void setReleasesUrl(const QUrl& url);
 
+    // Gives up after this long with nothing received (default 30 s); a slow
+    // transfer that keeps moving is not cut. For tests.
+    void setTransferTimeout(int ms) { m_transferTimeoutMs = ms; }
+
 signals:
     // info.version is newer than traceview::kVersion.
     void updateAvailable(const UpdateInfo& info);
-    // The latest published release is not newer than this build.
+    // No published release is newer than this build.
     void upToDate();
     void checkFailed(const QString& reason);
 
@@ -59,6 +64,7 @@ private:
     QNetworkAccessManager* m_manager;
     QNetworkReply* m_reply = nullptr;
     QUrl m_releasesUrl;
+    int m_transferTimeoutMs = 30000;
 };
 
 }  // namespace traceview

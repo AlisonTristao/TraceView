@@ -103,6 +103,10 @@ public:
     // Last write wins for the same (sourceId, topicId, schemaVersion).
     void registerSchema(const TelemetryTopicSchema& schema);
 
+    // `topics` is all `sourceId` has: its other schemas are dropped. The
+    // boot_id stays.
+    void replaceSource(quint32 sourceId, const QVector<TelemetryTopicSchema>& topics);
+
     const TelemetryTopicSchema* lookup(quint32 sourceId, quint16 topicId,
                                        quint16 schemaVersion) const;
 

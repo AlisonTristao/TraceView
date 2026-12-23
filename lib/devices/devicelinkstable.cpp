@@ -14,6 +14,8 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "theme/dialogchrome.h"
+
 namespace traceview {
 
 namespace {
@@ -493,7 +495,7 @@ void DeviceLinksTable::fillHubPeerCombo(int row) {
             const QString tip = peer.mac.isEmpty()
                                     ? tr("channel %1").arg(peer.channel)
                                     : tr("channel %1, %2").arg(peer.channel).arg(peer.mac);
-            combo->setItemData(combo->count() - 1, tip, Qt::ToolTipRole);
+            combo->setItemData(combo->count() - 1, DialogChrome::plainToolTip(tip), Qt::ToolTipRole);
         }
     }
     if (combo->lineEdit()->hasFocus()) {

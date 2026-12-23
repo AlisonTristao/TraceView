@@ -58,6 +58,7 @@
 #include "startuploadingoverlay.h"
 #include "logs/logviewer.h"
 #include "homepage.h"
+#include "ota/otaclient.h"
 #include "ota/otatab.h"
 #include "paneldockcontroller.h"
 #include "preferences/appsettings.h"
@@ -161,6 +162,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // (inserted to its left, by index, below) and the "permanent" ones
     // (appended to its right, further down) end up.
     m_statusMessageLabel = new QLabel(m_statusRow);
+    m_statusMessageLabel->setTextFormat(Qt::PlainText);
     m_statusMessageLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     statusRowLayout->addWidget(m_statusMessageLabel, /*stretch=*/1);
     m_statusMessageTimer = new QTimer(this);
@@ -277,6 +279,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         }
     });
     connect(m_devicesGrid, &DevicesGrid::deviceReportedInfoChanged, this, [this](const QString& id) {
+        const QVector<Device> reporting = m_devicesGrid->devices();
+        const Device* reporter = findDevice(reporting, id);
+        const QString endpoint = reporter ? reportedOtaEndpoint(*reporter) : QString();
+        if (!endpoint.isEmpty()) {
+            m_lastOtaEndpoints.insert(id, endpoint);
+        }
         for (const Device& device : m_devicesGrid->devices()) {
             if (device.id != id || !device.connected || !isTraceKitDevice(device.reportedInfo) ||
                 m_traceKitClockSynced.contains(id)) {
@@ -383,6 +391,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(m_dashboardGrid, &DashboardGrid::breakpointChanged, this,
             &MainWindow::syncBreakpointChrome);
     connect(m_dashboardGrid, &DashboardGrid::breakpointChanged, this,
+            &MainWindow::applyBreakpointViewport);
+    connect(m_dashboardGrid, &DashboardGrid::canvasHeightChanged, this,
             &MainWindow::applyBreakpointViewport);
 
     m_contentStack = new QStackedWidget(m_contentRow);
@@ -540,8 +550,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     m_agentTools = new ToolRegistry(this);
     AgentAppTools::registerTools(this, m_agentTools);
-    m_agentBridgeForced =
-        QCoreApplication::arguments().contains(QString::fromLatin1(kAgentBridgeArgument));
+    if (QCoreApplication::arguments().contains(QString::fromLatin1(kAgentBridgeArgument))) {
+        AppSettings::instance().allowAgentBridgeThisRun();
+    }
     connect(&AppSettings::instance(), &AppSettings::agentPreferencesChanged, this,
             &MainWindow::syncAgentBridge);
     connect(&AppSettings::instance(), &AppSettings::agentPreferencesChanged, this,
@@ -620,7 +631,7 @@ void MainWindow::syncAgentBridge() {
     if (m_startupOverlay) {
         return;  // finishStartup() calls back once the dashboard is up
     }
-    const bool wanted = m_agentBridgeForced || AppSettings::instance().agentBridgeEnabled();
+    const bool wanted = AppSettings::instance().agentBridgeActive();
     if (!wanted) {
         if (m_agentBridge) {
             delete m_agentBridge;
@@ -674,6 +685,22 @@ MainWindow::~MainWindow() {
         disconnect(it.key(), nullptr, this, nullptr);
     }
     m_consumerSubscriptions.clear();
+    // Likewise the connections, which close (and say so) as they are deleted.
+    const auto connections = findChildren<DeviceConnection*>(Qt::FindDirectChildrenOnly);
+    for (DeviceConnection* connection : connections) {
+        connection->disconnect(this);
+        connection->backend()->disconnect(this);
+    }
+    // The same for the open TraceKit panels, also children of this window.
+    for (const QPointer<TraceKitDialog>& dialog : std::as_const(m_traceKitDialogs)) {
+        if (dialog) disconnect(dialog, nullptr, this, nullptr);
+    }
+    m_traceKitDialogs.clear();
+    // Same reason: an undo stack with commands in it clears itself as it is
+    // deleted, and says so through indexChanged().
+    for (QUndoStack* stack : {m_dashboardGrid->undoStack(), m_devicesGrid->undoStack()}) {
+        disconnect(stack, nullptr, this, nullptr);
+    }
 }
 
 void MainWindow::notify(const QString& text, int timeoutMs, StatusSeverity severity,
@@ -880,9 +907,19 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
 #endif
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    // Quitting to install an update: both were asked before it started.
+    if (!m_quittingToUpdate && installRunning() && !confirmStopInstall(this)) {
+        event->ignore();
+        return;
+    }
     if (!m_quittingToUpdate && !confirmDiscardChanges(tr("Close"))) {
         event->ignore();
         return;
+    }
+    // Answered above for the whole application: the open panels must not ask
+    // again, or keep it from quitting.
+    for (const QPointer<TraceKitDialog>& dialog : std::as_const(m_traceKitDialogs)) {
+        if (dialog) dialog->setCloseGuard({});
     }
     // Full screen is left out: the window reopens as it was before it.
     QSettings().setValue(kWindowGeometrySettingsKey,

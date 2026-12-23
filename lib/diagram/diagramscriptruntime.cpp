@@ -4,6 +4,9 @@
 #include <QTimer>
 #include <utility>
 
+#include "diagram/scripttrust.h"
+#include "diagram/scriptwatchdog.h"
+
 namespace traceview {
 
 namespace {
@@ -20,31 +23,94 @@ DiagramScriptRuntime::~DiagramScriptRuntime() {
 }
 
 bool DiagramScriptRuntime::setScript(const QString& source) {
-    // Every live timer closes over a QJSValue that belongs to the engine
-    // being discarded below -- letting one fire afterward would call into a
-    // dead engine.
-    clearAllTimers();
-    delete m_engine;
-    m_engine = nullptr;
+    discardEngine();
+    m_script = source;
+    m_timerLimitReported = false;
 
     if (source.trimmed().isEmpty()) {
+        setState(State::Empty);
         return true;
     }
 
+    if (!ScriptTrust::isAccepted(source)) {
+        setState(State::Blocked);
+        return false;
+    }
+
+    if (!m_watchdog) {
+        m_watchdog = ScriptWatchdog::shared();
+    }
     m_engine = new QJSEngine(this);
-    // `device` has a parent, so QJSEngine does not take ownership of it.
+    // Without a parent the engine would own `device`, i.e. delete this.
+    QJSEngine::setObjectOwnership(this, QJSEngine::CppOwnership);
     m_engine->globalObject().setProperty("device", m_engine->newQObject(this));
 
+    beginCall();
     const QJSValue result = m_engine->evaluate(source);
+    if (!endCall()) {
+        return false;
+    }
     if (result.isError()) {
         const QString message = tr("Line %1: %2")
                                     .arg(result.property("lineNumber").toInt())
                                     .arg(result.toString());
-        appendToHistory(tr("Error: %1").arg(message));
-        emit errorOccurred(message);
+        // Functions are hoisted and timers may have started before the error.
+        discardEngine();
+        setState(State::Failed);
+        reportError(message);
         return false;
     }
+    setState(State::Running);
     return true;
+}
+
+void DiagramScriptRuntime::syncScript(const QString& source) {
+    if (source != m_script) {
+        setScript(source);
+    }
+}
+
+void DiagramScriptRuntime::discardEngine() {
+    // Timers first: each closes over a QJSValue of the engine, and one firing
+    // afterwards would call into a dead engine.
+    clearAllTimers();
+    delete m_engine;
+    m_engine = nullptr;
+}
+
+void DiagramScriptRuntime::setState(State state) {
+    if (m_state == state) {
+        return;
+    }
+    m_state = state;
+    emit stateChanged();
+}
+
+void DiagramScriptRuntime::reportError(const QString& message) {
+    appendToHistory(tr("Error: %1").arg(message));
+    emit errorOccurred(message);
+}
+
+void DiagramScriptRuntime::beginCall() {
+    if (m_callDepth++ == 0) {
+        m_watchdog->begin(m_engine);
+    }
+}
+
+bool DiagramScriptRuntime::endCall() {
+    if (--m_callDepth > 0) {
+        // Inside another call into the same engine: the outer one, which is
+        // still on its stack, stops the script.
+        return !m_engine->isInterrupted();
+    }
+    if (!m_watchdog->end()) {
+        return true;
+    }
+    discardEngine();
+    setState(State::Stopped);
+    reportError(tr("The script was stopped: one call ran for more than %1 s.")
+                    .arg(ScriptWatchdog::kCallLimitMs / 1000));
+    return false;
 }
 
 void DiagramScriptRuntime::handleTelemetry(quint16 topicId, quint16 fieldId, quint16 elementIndex,
@@ -134,13 +200,13 @@ void DiagramScriptRuntime::invokeCallback(QJSValue callback, const QJSValueList&
     if (!callback.isCallable()) {
         return;
     }
+    beginCall();
     const QJSValue result = callback.call(args);
-    if (result.isError()) {
+    if (endCall() && result.isError()) {
         const QString message = tr("Line %1: %2")
                                     .arg(result.property("lineNumber").toInt())
                                     .arg(result.toString());
-        appendToHistory(tr("Error: %1").arg(message));
-        emit errorOccurred(message);
+        reportError(message);
     }
 }
 
@@ -148,10 +214,17 @@ int DiagramScriptRuntime::startTimer(const QJSValue& callback, int intervalMs, b
     if (!callback.isCallable() || intervalMs < 0) {
         return 0;
     }
+    if (m_timers.size() >= kMaxTimers) {
+        if (!m_timerLimitReported) {
+            m_timerLimitReported = true;
+            reportError(tr("Too many timers: only %1 can run at once.").arg(kMaxTimers));
+        }
+        return 0;
+    }
     const int id = m_nextTimerId++;
     auto* timer = new QTimer(this);
     timer->setSingleShot(!repeating);
-    timer->setInterval(intervalMs);
+    timer->setInterval(qMax(intervalMs, kMinTimerIntervalMs));
     connect(timer, &QTimer::timeout, this, [this, id, repeating, callback]() {
         invokeCallback(callback, {});
         if (!repeating) {
@@ -180,6 +253,7 @@ void DiagramScriptRuntime::clearAllTimers() {
 
 void DiagramScriptRuntime::appendToHistory(const QString& line) {
     m_logHistory.append(line);
+    ++m_logLinesWritten;
     if (m_logHistory.size() > kMaxLogHistory) {
         m_logHistory.removeFirst();
     }

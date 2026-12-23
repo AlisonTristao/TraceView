@@ -304,6 +304,8 @@ private:
     // (m_globalAppearance), which records changes made in unpinned ones.
     void applyWorkspaceAppearance();
     void onAppearanceChanged();
+    // Remembers the app-wide look, here and in the settings.
+    void saveGlobalAppearance(const QJsonObject& appearance);
     void setWorkspaceAppearancePinned(bool pinned);
     // Re-applies m_dockController's geometry to every docked panel. Called
     // whenever m_contentRow resizes (see eventFilter) since the panels are
@@ -400,6 +402,9 @@ private:
     // The TCP/BLE/serial/USB half of applyDeviceTarget(): dials `connection`
     // at `device`'s own (already resolved) transport fields.
     void dialDirectTarget(DeviceConnection* connection, const Device& device);
+    // Warns when the robot that just identified itself over TCP (`btpId`) is
+    // not the one that last answered at that host, and remembers it.
+    void checkTcpPeer(const Device& device, const QString& btpId);
     // Records where `childId`'s hub binding now lives (empty: nowhere) and
     // withdraws it from the hub it was on before, if any.
     void updateHubBinding(const QString& childId, const QString& parentId);
@@ -410,6 +415,9 @@ private:
     void switchDeviceLink(const QString& deviceId, int index);
     // The stored device (DevicesGrid) by id, or nullptr.
     const Device* findDevice(const QVector<Device>& devices, const QString& id) const;
+    // Its name right now, empty when unnamed or gone: what a connection's
+    // long-lived handlers show, since the device may be renamed meanwhile.
+    QString deviceName(const QString& id) const;
     // Resolves a Device's own BTP identity the same way for both a
     // hub-channel device (its persisted target, known even before it ever
     // connects) and anything else (its live-reported btpId) -- shared by
@@ -457,14 +465,28 @@ private:
     // saved device list in order, and nothing guarantees a hub comes before
     // the devices that ride it. Cheap enough to just re-run after any device
     // add/remove/update rather than tracking which children a change could
-    // possibly have affected.
+    // possibly have affected. Skips a child that was switched off.
     void reattachHubChildren();
     void onDeviceAdded(const Device& device);
     void onDeviceRemoved(const QString& id);
     void onDeviceUpdated(const Device& device);
     void onDeviceLiveStateChanged(const Device& device);
-    // Shared body of the two above; `userEdit` = false for live state.
+    // Shared body of the two above; `userEdit` = false for live state, which
+    // does not dial.
     void applyDeviceChange(const Device& device, bool userEdit);
+    // Makes the device's engine run the script the project has for it; an
+    // unchanged script is left alone.
+    void syncDeviceScript(const QString& deviceId);
+    void onDeviceScriptStateChanged(const QString& deviceId);
+    // Devices whose script came with the project and waits to be accepted.
+    QVector<Device> heldScriptDevices() const;
+    // Starts every held script that is one of `scripts`. `remember`: also on
+    // later launches.
+    void runHeldScripts(const QStringList& scripts, bool remember);
+    // One question for all the held scripts of the project just opened,
+    // non-modal; nothing when there are none.
+    void askAboutHeldScripts();
+    QPointer<QDialog> m_scriptQuestion;
     // Mirrors a DeviceConnection's real state back into DevicesGrid's own
     // Device::connected (DeviceCard's status dot reads that field).
     void onDeviceConnectionStateChanged(const QString& deviceId, bool connected);
@@ -555,6 +577,13 @@ private:
     // at the wrong tab). Only ever called before either handler has touched
     // the ribbon for this close event.
     void onOtaTabCloseRequested(int index);
+    // A firmware install running in the OTA tab or a TraceKit panel, and the
+    // question asked before closing what it runs in.
+    bool installRunning() const;
+    // otaAddressFor(), with the endpoint the device last announced: it is
+    // gone from the Device once it restarts into the recovery.
+    QString otaAddressOf(const Device& device) const;
+    bool confirmStopInstall(QWidget* parent);
     // File > "BTP Traffic Monitor..." -- opens the singleton BTP monitor tab
     // (creating it on first use) or switches to it. Same singleton-closable-tab
     // lifecycle as onOpenOtaTab()/onOtaTabCloseRequested().
@@ -595,6 +624,9 @@ private:
     // dialog or recent-files bookkeeping. False (ProjectStore::lastError()
     // says why) leaves the current dashboard untouched.
     bool loadProjectFile(const QString& path);
+    // Shown after opening a file of a newer TraceView
+    // (ProjectStore::isFromNewerVersion()).
+    static QString newerProjectWarning();
     // Opens the gallery's default dashboard, falling back to the built-in
     // example -- run once at startup, after the window is first shown so the
     // breakpoint is picked against its real size.
@@ -635,7 +667,7 @@ private:
     // release has nothing installable for this platform (or no
     // SHA256SUMS.txt to verify it against), opens the release page instead.
     void startUpdateDownload(const UpdateInfo& info);
-    void onUpdateDownloadFinished(const QString& filePath);
+    void onUpdateDownloadFinished(const QString& filePath, const QString& sha256);
     // Hands a verified download to UpdateInstaller (quits on desktop; on
     // Android the system installer takes over).
     void installDownloadedUpdate(const QString& filePath);
@@ -702,6 +734,9 @@ private:
     // Device id -> the last connection error posted for it, so a retry that
     // fails the same way again is not re-posted -- see createDeviceConnection().
     QHash<QString, QString> m_lastLinkError;
+    // Same for the errors its protocol reports while no session comes up (a
+    // robot that accepts and never answers).
+    QHash<QString, QString> m_lastSessionError;
     // Device id -> link index -> the probe dialing it -- see
     // updateLinkProbes(). `target` is the resolved link it dials, so an
     // automatic link that resolves elsewhere gets a fresh probe.
@@ -717,6 +752,8 @@ private:
     // every connect/disconnect too, and only a real change to the links may
     // send the device back to its primary one.
     QHash<QString, QByteArray> m_deviceLinkSignatures;
+    // Device id -> last reportedOtaEndpoint(), see otaAddressOf().
+    QHash<QString, QString> m_lastOtaEndpoints;
     // Per device with an automatic link in use: the link as applyDeviceTarget()
     // last resolved it. Present = dialed and still wanted (an empty target
     // means "still looking for the robot"); removed when the user
@@ -946,10 +983,9 @@ private:
 
     // What AI assistants can do here (core/agentapptools.cpp) and the local
     // socket they reach it through (see docs/MCP.md). The bridge only exists
-    // while it's on; m_agentBridgeForced is a run started with --agent-bridge.
+    // while it's on.
     ToolRegistry* m_agentTools = nullptr;
     AgentBridgeServer* m_agentBridge = nullptr;
-    bool m_agentBridgeForced = false;
     // Whether the user agreed, while the bridge has been on, to an assistant
     // connecting devices and sending them commands (AgentAppTools::
     // allowHardware()). Cleared when the bridge stops.

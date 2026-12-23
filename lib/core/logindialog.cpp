@@ -21,7 +21,9 @@ LoginDialog::LoginDialog(QWidget* parent) : QDialog(parent) {
     setMinimumWidth(320);
 
     auto* header = new DialogHeader(tr("Enter Developer Mode"),
-                                    tr("Enter your developer username and password."), this);
+                                    tr("Enter your developer username and password. This only locks the "
+                                       "editing tools: it does not protect your files, your "
+                                       "settings or the robot."), this);
 
     m_usernameEdit = new QLineEdit(this);
     m_passwordEdit = new QLineEdit(this);

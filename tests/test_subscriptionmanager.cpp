@@ -3,6 +3,7 @@
 
 #include "protocol/btpframe.h"
 #include "protocol/btpsession.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/protocolrouter.h"
 #include "protocol/statusreport.h"
 #include "protocol/subscriptionmanager.h"
@@ -10,6 +11,7 @@
 
 using traceview::BtpFrame;
 using traceview::BtpSession;
+using traceview::MonotonicClock;
 using traceview::ProtocolRouter;
 using traceview::StatusTopicRecord;
 using traceview::SubscriptionManager;
@@ -52,7 +54,7 @@ quint32 readLe32(const QByteArray& data, int offset) {
 // sequence and payload as they'd appear on the wire) instead of on a mock.
 class Harness {
 public:
-    explicit Harness(bool bootIdKnown = true) {
+    explicit Harness(bool bootIdKnown = true, bool sessionUp = true) {
         if (bootIdKnown) {
             // What ManifestClient records from MANIFEST_DATA; SUBSCRIBE needs
             // it for target_boot_id (commands.md section 4).
@@ -61,6 +63,9 @@ public:
         QObject::connect(&outbound, &BtpSession::bytesToWrite, &loopback, &BtpSession::feedBytes);
         QObject::connect(&loopback, &BtpSession::frameReceived, &loopback,
                          [this](const BtpFrame& frame) { sent.append(frame); });
+        if (sessionUp) {
+            manager.onSessionEstablished();
+        }
     }
 
     // Feeds an inbound CONTROL message, exactly as ProtocolRouter would after
@@ -119,6 +124,11 @@ private slots:
     void limitedEffectiveRateIsReportedNotAssumed();
     void limitedEffectiveRateIsNotReNotifiedOnRenewal();
     void rejectedSubscribeIsReportedAndLeavesNoGrant();
+    void nothingIsSentWhileTheSessionIsDown();
+    void busySourceIsAskedAgainWithBackoff();
+    void aFreedSlotIsUsedAtOnce();
+    void aTopicTheSourceDoesNotKnowIsNotAskedAgain();
+    void aStaleBootAsksForTheNewOneAndSubscribesAgain();
     void subscribeWaitsForTheSourceBootIdFromTheManifest();
     void reconnectResubscribesEveryLiveConsumer();
     void peerRebootResubscribesOnlyThatSourceAgainstTheNewBoot();
@@ -271,7 +281,7 @@ void TestSubscriptionManager::limitedEffectiveRateIsNotReNotifiedOnRenewal() {
     // must not re-post the notification -- otherwise it would repeat every
     // renewInterval (half the granted lease) for as long as the topic stays
     // limited, which is indefinitely for a fixed override/schema pairing.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     h.manager.renewDueSubscriptions(now + 1500);  // past half the 2000 ms lease
     QCOMPARE(h.sent.size(), 2);
     h.grantSubscribe(h.lastSent(), /*subscriptionId=*/61, /*effectiveRateMillihz=*/50000,
@@ -303,9 +313,107 @@ void TestSubscriptionManager::rejectedSubscribeIsReportedAndLeavesNoGrant() {
     QCOMPARE(state.subscriptionId, quint32(0));
     QCOMPARE(state.effectiveRateMillihz, quint32(0));
     QVERIFY(!state.rateLimited());
-    // Nothing is retried on its own: an identical request would only be
-    // rejected again.
+    // Not asked again right away, which would only be rejected again.
     QCOMPARE(h.sent.size(), 1);
+}
+
+// "No free slot" passes when another subscriber leaves, so it is asked again,
+// more and more slowly, and reported once.
+void TestSubscriptionManager::busySourceIsAskedAgainWithBackoff() {
+    Harness h;
+    QSignalSpy rejectedSpy(&h.manager, &SubscriptionManager::subscriptionRejected);
+    const auto reject = [&] { h.grantSubscribe(h.lastSent(), 0, 0, 0, 0x06, 0x0005); };
+
+    h.manager.addSubscriber(kSourceId, kTopicId, 50000);
+    reject();
+    const qint64 now = MonotonicClock::nowMs();
+    h.manager.renewDueSubscriptions(now + 1000);
+    QCOMPARE(h.sent.size(), 1);
+    h.manager.renewDueSubscriptions(now + 5500);
+    QCOMPARE(h.sent.size(), 2);
+    reject();
+    h.manager.renewDueSubscriptions(now + 5500);
+    QCOMPARE(h.sent.size(), 2);  // the second wait is longer
+    h.manager.renewDueSubscriptions(now + 11000);
+    QCOMPARE(h.sent.size(), 3);
+    QCOMPARE(rejectedSpy.size(), 1);
+
+    h.grantSubscribe(h.lastSent(), /*subscriptionId=*/91, /*effectiveRateMillihz=*/50000);
+    QCOMPARE(h.manager.subscriptions().at(0).subscriptionId, quint32(91));
+}
+
+void TestSubscriptionManager::aFreedSlotIsUsedAtOnce() {
+    Harness h;
+    const quint64 first = h.manager.addSubscriber(kSourceId, kTopicId, 10000);
+    h.grantSubscribe(h.lastSent(), /*subscriptionId=*/92, /*effectiveRateMillihz=*/10000);
+    h.manager.addSubscriber(kSourceId, kOtherTopicId, 10000);
+    h.grantSubscribe(h.lastSent(), 0, 0, 0, 0x06, 0x0005);
+    h.manager.removeSubscriber(first);
+    QCOMPARE(h.sent.size(), 3);  // SUBSCRIBE, SUBSCRIBE, UNSUBSCRIBE
+
+    const BtpFrame unsubscribe = h.lastSent();
+    QByteArray payload;
+    appendLe(payload, unsubscribe.sourceId, 4);
+    appendLe(payload, unsubscribe.bootId, 4);
+    appendLe(payload, unsubscribe.sequence, 4);
+    appendLe(payload, 0, 4);  // SUCCESS
+    h.deliverControl(0x0008, payload);
+
+    QCOMPARE(h.sent.size(), 4);
+    QCOMPARE(h.lastSent().objectId, kControlSubscribe);
+    QCOMPARE(readLe16(h.lastSent().payload, 8), kOtherTopicId);
+}
+
+// "No such topic" does not pass by waiting.
+void TestSubscriptionManager::aTopicTheSourceDoesNotKnowIsNotAskedAgain() {
+    Harness h;
+    h.manager.addSubscriber(kSourceId, kTopicId, 50000);
+    h.grantSubscribe(h.lastSent(), 0, 0, 0, 0x01 /*REJECTED*/, 0x000B /*NOT_FOUND*/);
+    h.manager.renewDueSubscriptions(MonotonicClock::nowMs() + 600000);
+    QCOMPARE(h.sent.size(), 1);
+}
+
+// The source restarted without this side noticing: its new boot has to be
+// asked for, and the subscription follows as soon as it is known.
+void TestSubscriptionManager::aStaleBootAsksForTheNewOneAndSubscribesAgain() {
+    constexpr quint32 kNewBootId = 0x00FEDCBA;
+    Harness h;
+    QSignalSpy staleSpy(&h.manager, &SubscriptionManager::staleBootReported);
+    h.manager.addSubscriber(kSourceId, kTopicId, 50000);
+    h.grantSubscribe(h.lastSent(), 0, 0, 0, 0x01 /*REJECTED*/, 0x0009 /*STALE_TARGET_BOOT*/);
+    QCOMPARE(staleSpy.size(), 1);
+    QCOMPARE(staleSpy.at(0).at(0).toUInt(), kSourceId);
+
+    h.manager.onCatalogUpdated();  // about something else: same boot as before
+    QCOMPARE(h.sent.size(), 1);
+    h.catalog.registerSourceBootId(kSourceId, kNewBootId);
+    h.manager.onCatalogUpdated();
+    QCOMPARE(h.sent.size(), 2);
+    QCOMPARE(readLe32(h.lastSent().payload, 4), kNewBootId);
+}
+
+// A write on a dead link is reported as an error and restarts the recovery,
+// so opening a workspace while disconnected must stay silent.
+void TestSubscriptionManager::nothingIsSentWhileTheSessionIsDown() {
+    Harness h(/*bootIdKnown=*/true, /*sessionUp=*/false);
+    h.manager.addSubscriber(kSourceId, kTopicId, 10000);
+    h.manager.renewDueSubscriptions(MonotonicClock::nowMs() + 60000);
+    h.manager.onCatalogUpdated();
+    h.manager.onPeerReconnected(kSourceId);
+    QCOMPARE(h.sent.size(), 0);
+
+    h.manager.onSessionEstablished();
+    QCOMPARE(h.sent.size(), 1);
+    h.grantSubscribe(h.lastSent(), /*subscriptionId=*/81, /*effectiveRateMillihz=*/10000);
+
+    h.manager.onSessionLost();
+    const quint64 late = h.manager.addSubscriber(kSourceId, kOtherTopicId, 10000);
+    h.manager.renewDueSubscriptions(MonotonicClock::nowMs() + 60000);
+    h.manager.removeSubscriber(late);
+    QCOMPARE(h.sent.size(), 1);
+
+    h.manager.onSessionEstablished();
+    QCOMPARE(h.sent.size(), 2);  // only the consumer that is still open
 }
 
 void TestSubscriptionManager::subscribeWaitsForTheSourceBootIdFromTheManifest() {
@@ -404,7 +512,7 @@ void TestSubscriptionManager::leaseIsRenewedWhileAConsumerExists() {
                      /*grantedLeaseMs=*/2000);
     QCOMPARE(h.sent.size(), 1);
 
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     h.manager.renewDueSubscriptions(now + 500);  // well inside the lease
     QCOMPARE(h.sent.size(), 1);
 

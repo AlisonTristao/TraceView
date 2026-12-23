@@ -7,6 +7,7 @@
 #include <QtGlobal>
 #include <functional>
 
+#include "backend/controlcommand.h"
 #include "backend/statusseverity.h"
 #include "telemetry/catalogtopicinfo.h"
 #include "telemetry/deviceinforecord.h"
@@ -67,6 +68,17 @@ public slots:
     virtual void sendCommand(const QByteArray& text) = 0;
 
 public:
+    // A command from the dashboard control `controlId`, delivered as its
+    // `kind` asks (controlcommand.h). False when it was refused: it neither
+    // went out nor waits to. The default sends it like any other command.
+    virtual bool sendControlCommand(const QString& controlId, const QByteArray& text,
+                                    ControlCommandKind kind) {
+        Q_UNUSED(controlId);
+        if (kind != ControlCommandKind::ValueSettled) {
+            sendCommand(text);
+        }
+        return true;
+    }
     // A command whose output code needs (TraceKit's "cfg -json 0"): `done`
     // runs once with the output or the failure; nothing reaches the status
     // bar. The default answers "not supported". Not a slot (callback).

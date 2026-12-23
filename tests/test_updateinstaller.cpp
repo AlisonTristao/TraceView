@@ -4,6 +4,7 @@
 #include <QProcess>
 #include <QTemporaryDir>
 
+#include "updater/updatedownloader.h"
 #include "updater/updateinstaller.h"
 
 using namespace traceview;
@@ -20,7 +21,34 @@ private slots:
 #if defined(Q_OS_WIN)
     void rejectsMissingInstaller() {
         QString reason;
-        QVERIFY(!UpdateInstaller::install(QStringLiteral("missing.exe"), &reason));
+        QVERIFY(!UpdateInstaller::install(QStringLiteral("missing.exe"), QString(), &reason));
+        QVERIFY(!reason.isEmpty());
+    }
+
+    // Changed between the download's check and the click on "Install Now".
+    void rejectsFileChangedAfterTheCheck() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString installer = dir.filePath("TraceView-setup.exe");
+        QFile file(installer);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("not a program");
+        file.close();
+        const QString published = fileSha256(installer);
+        QVERIFY(file.open(QIODevice::Append));
+        file.write("!");
+        file.close();
+        // If it were accepted, the update script would open this program again:
+        // make that copy quit instead of running the tests once more, forever.
+        qputenv("TRACEVIEW_TEST_REOPENED_MARKER", dir.filePath("reopened").toUtf8());
+        qputenv("TRACEVIEW_UPDATE_LOG", dir.filePath("update.log").toUtf8());
+        QString reason;
+        const bool changedAccepted = UpdateInstaller::install(installer, published, &reason);
+        const bool noHashAccepted = UpdateInstaller::install(installer, QString(), nullptr);
+        qunsetenv("TRACEVIEW_TEST_REOPENED_MARKER");
+        qunsetenv("TRACEVIEW_UPDATE_LOG");
+        QVERIFY(!changedAccepted);
+        QVERIFY(!noHashAccepted);
         QVERIFY(!reason.isEmpty());
     }
 
@@ -79,7 +107,7 @@ private slots:
     void rejectsOutsideAppImage() {
         qunsetenv("APPIMAGE");
         QString reason;
-        QVERIFY(!UpdateInstaller::install(QStringLiteral("missing.AppImage"), &reason));
+        QVERIFY(!UpdateInstaller::install(QStringLiteral("missing.AppImage"), QString(), &reason));
         QVERIFY(!reason.isEmpty());
     }
 
@@ -96,7 +124,32 @@ private slots:
         download.close();
         qputenv("APPIMAGE", old.fileName().toUtf8());
         QString reason;
-        QVERIFY(!UpdateInstaller::install(download.fileName(), &reason));
+        QVERIFY(!UpdateInstaller::install(download.fileName(), fileSha256(download.fileName()), &reason));
+        QVERIFY(!reason.isEmpty());
+        QVERIFY(old.open(QIODevice::ReadOnly));
+        QCOMPARE(old.readAll(), QByteArray("original"));
+        qunsetenv("APPIMAGE");
+    }
+
+    // Changed between the download's check and the click on "Install Now".
+    void rejectsFileChangedAfterTheCheck() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile old(dir.filePath("old.AppImage"));
+        QVERIFY(old.open(QIODevice::WriteOnly));
+        old.write("original");
+        old.close();
+        QFile download(dir.filePath("download"));
+        QVERIFY(download.open(QIODevice::WriteOnly));
+        download.write(QByteArray::fromHex("7f454c4602010100414902") + "new version");
+        download.close();
+        const QString published = fileSha256(download.fileName());
+        QVERIFY(download.open(QIODevice::Append));
+        download.write("!");
+        download.close();
+        qputenv("APPIMAGE", old.fileName().toUtf8());
+        QString reason;
+        QVERIFY(!UpdateInstaller::install(download.fileName(), published, &reason));
         QVERIFY(!reason.isEmpty());
         QVERIFY(old.open(QIODevice::ReadOnly));
         QCOMPARE(old.readAll(), QByteArray("original"));
@@ -146,7 +199,8 @@ int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     if (app.arguments().contains("--apply")) {
         QString reason;
-        if (!UpdateInstaller::install(app.arguments().last(), &reason)) {
+        const QString file = app.arguments().last();
+        if (!UpdateInstaller::install(file, fileSha256(file), &reason)) {
             qWarning() << reason;
             return 1;
         }

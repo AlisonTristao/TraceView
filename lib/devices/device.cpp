@@ -113,6 +113,21 @@ Device effectiveDevice(const Device& device) {
     return deviceWithLink(device, device.extraLinks.at(device.activeLink - 1));
 }
 
+void copyLiveState(Device& target, const Device& source) {
+    target.connected = source.connected;
+    target.keyRejected = source.keyRejected;
+    target.recoveryAddress = source.recoveryAddress;
+    target.btpVersion = source.btpVersion;
+    target.btpId = source.btpId;
+    target.reportedInfo = source.reportedInfo;
+    target.peerOnline = source.peerOnline;
+    target.peerPresenceKnown = source.peerPresenceKnown;
+    target.peerBootId = source.peerBootId;
+    target.peerRssi = source.peerRssi;
+    target.peerRttMs = source.peerRttMs;
+    target.activeLink = source.activeLink;
+}
+
 QByteArray deviceLinksSignature(const Device& device) {
     QJsonArray links;
     // Automatic links are reached through the name, so renaming the robot is
@@ -152,6 +167,22 @@ bool deviceLinkUsable(const Device& device, const DeviceLink& link) {
         return false;
     }
     return link.autoTarget ? !device.robotName.trimmed().isEmpty() : deviceLinkConfigured(link);
+}
+
+QString tcpHostFor(const QString& robotName, const DeviceLink& link) {
+    if (!link.autoTarget) {
+        return link.tcpHost.trimmed();
+    }
+    const QString host = mdnsHostFromName(robotName);
+    return host.isEmpty() ? QString() : host + QStringLiteral(".local");
+}
+
+bool sameTcpHost(const QString& a, const QString& b) {
+    return a.trimmed().compare(b.trimmed(), Qt::CaseInsensitive) == 0;
+}
+
+QString tcpFallbackFor(const Device& device, const QString& host) {
+    return sameTcpHost(device.tcpFallbackOwner, host) ? device.tcpFallbackHost : QString();
 }
 
 QString mdnsHostFromName(const QString& name) {
@@ -218,11 +249,9 @@ DeviceLink resolveLinkByName(const QString& robotName, const DeviceLink& link,
             }
             break;
         }
-        case TransportType::Tcp: {
-            const QString host = mdnsHostFromName(name);
-            out.tcpHost = host.isEmpty() ? QString() : host + QStringLiteral(".local");
+        case TransportType::Tcp:
+            out.tcpHost = tcpHostFor(name, link);
             break;
-        }
         case TransportType::Ble:
             out.bleAddress = name;
             break;
@@ -330,6 +359,11 @@ QJsonObject deviceToJson(const Device& device) {
     object["tcpPort"] = device.tcpPort;
     if (!device.tcpFallbackHost.isEmpty()) {
         object["tcpFallbackHost"] = device.tcpFallbackHost;
+        object["tcpFallbackOwner"] = device.tcpFallbackOwner;
+    }
+    if (!device.tcpPeerId.isEmpty()) {
+        object["tcpPeerId"] = device.tcpPeerId;
+        object["tcpPeerHost"] = device.tcpPeerHost;
     }
     object["bleAddress"] = device.bleAddress;
     object["blePeerUuid"] = device.blePeerUuid;
@@ -408,6 +442,20 @@ Device deviceFromJson(const QJsonObject& object, bool* ok) {
     const QJsonArray links = object.value("extraLinks").toArray();
     for (const QJsonValue& value : links) {
         device.extraLinks.append(linkFromJson(value.toObject()));
+    }
+    device.tcpPeerId = object.value("tcpPeerId").toString();
+    device.tcpPeerHost = object.value("tcpPeerHost").toString();
+    if (object.contains("tcpFallbackOwner")) {
+        device.tcpFallbackOwner = object.value("tcpFallbackOwner").toString();
+    } else if (!device.tcpFallbackHost.isEmpty()) {
+        // Saved without its owner: it belongs to the host saved next to it.
+        for (int i = 0; i < deviceLinkCount(device); ++i) {
+            const DeviceLink link = deviceLinkAt(device, i);
+            if (link.transportType == TransportType::Tcp) {
+                device.tcpFallbackOwner = tcpHostFor(device.robotName, link);
+                break;
+            }
+        }
     }
 
     *ok = !device.id.isEmpty();

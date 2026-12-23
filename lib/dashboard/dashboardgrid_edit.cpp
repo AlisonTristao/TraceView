@@ -69,6 +69,22 @@ void DashboardGrid::pasteItem() {
     item.key.clear();
     item.groupId.clear();
 
+    // The canvas here can be shorter than the one it was copied from: no
+    // layout may put it, or let it reach, past its own.
+    for (int i = 0; i < kDashboardBreakpointCount; ++i) {
+        const DashboardBreakpoint breakpoint = DashboardBreakpoint(i);
+        const GridSpec& layout = gridSpec(breakpoint);
+        DashboardItem::Geometry& geometry = item.geometry(breakpoint);
+        geometry.width = qBound(1.0 / layout.columns, geometry.width, 1.0);
+        geometry.height =
+            qBound(1.0 / layout.rowsPerPage, geometry.height, canvasPages(breakpoint));
+        if (!isPlacementValidIn(item, breakpoint) &&
+            !findFreeSlot(breakpoint, geometry.width, geometry.height, &geometry.x, &geometry.y)) {
+            geometry.x = 0.0;
+            geometry.y = 0.0;
+        }
+    }
+
     // One cell down-right of the original, else the first free cell. Only
     // the current breakpoint is placed; the others copy the original.
     const GridSpec& spec = gridSpec(m_breakpoint);
@@ -94,6 +110,7 @@ void DashboardGrid::pasteItem() {
 }
 
 void DashboardGrid::removeItem(const QString& itemId) {
+    retireCell(itemId);
     if (DashboardCell* cell = m_cells.take(itemId)) {
         cell->deleteLater();
     }
@@ -224,11 +241,15 @@ void DashboardGrid::ungroupSelected() {
     m_undoStack->push(new UngroupItemsCommand(this, previousGroupIds));
 }
 
-void DashboardGrid::applyInsertItem(const DashboardItem& inserted) {
+void DashboardGrid::applyInsertItem(const DashboardItem& inserted, int index) {
     DashboardItem item = inserted;
     item.config = resolvedConfig(item.config);
-    m_items.append(item);
+    const bool onTop = index < 0 || index >= m_items.size();
+    m_items.insert(onTop ? m_items.size() : index, item);
     createCell(item);
+    if (!onTop) {
+        restackCells();  // a new cell starts over all the others
+    }
     updateGeometry();
     update();
     emit itemsChanged();
@@ -281,13 +302,16 @@ void DashboardGrid::applyTypeChange(const QString& itemId, const QString& typeId
     if (!item) {
         return;
     }
+    retireCell(itemId);
     item->typeId = typeId;
     if (DashboardCell* oldCell = m_cells.take(itemId)) {
         oldCell->deleteLater();
     }
     if (DashboardCell* newCell = createCell(*item)) {
+        restackCells();  // a new cell starts over all the others
         if (m_selectedItemIds.contains(itemId)) {
             newCell->setSelected(true);
+            newCell->raise();
         }
     }
     emit itemsChanged();

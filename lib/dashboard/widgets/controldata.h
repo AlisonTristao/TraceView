@@ -28,6 +28,9 @@ struct PushButtonCommandConfig {
     int longPressThresholdMs = 600;
     QString longPressCommand;
     int debounceMs = 150;
+    // Ask before sending. The commands of the whole click (press, long
+    // press, release) then go out together after Yes; nothing repeats.
+    bool confirmBeforeSend = false;
 };
 
 // Parses a PushButtonConfigEditor JSON config; missing fields fall back to
@@ -49,6 +52,8 @@ struct ToggleCommandConfig {
     QString onCommand;
     QString offCommand;
     bool defaultState = false;
+    // Ask before flipping; the switch keeps its position until Yes.
+    bool confirmBeforeToggle = false;
 };
 
 // Parses a ToggleSwitchConfigEditor JSON config; missing fields fall back to
@@ -83,8 +88,12 @@ int sliderTickCount(const SliderCommandConfig& config);
 double sliderIndexToValue(const SliderCommandConfig& config, int index);
 int sliderValueToIndex(const SliderCommandConfig& config, double value);
 
+// `value` in plain decimal with the digits `step` and `min` can produce, no
+// trailing zeros: never rounded to 6 digits and never in exponent form.
+QString sliderValueText(const SliderCommandConfig& config, double value);
+
 // Substitutes the one placeholder the outbound spec defines -- `{value}` in
-// `commandTemplate`, replaced with `value` (see docs/PROTOCOL.md) -- and
+// `commandTemplate`, replaced with sliderValueText() (see docs/PROTOCOL.md) -- and
 // encodes the result as UTF-8. Returns an empty QByteArray if
 // `commandTemplate` is empty (nothing to send).
 QByteArray buildSliderCommand(const SliderCommandConfig& config, double value);

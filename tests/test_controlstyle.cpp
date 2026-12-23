@@ -33,6 +33,7 @@ private slots:
     void everyControlPaintsInEveryStyle();
     void chartStylesMatchTheControlStyles();
     void gaugeShapesRoundTrip();
+    void rebindingSeedsOnlyTheNewSeries();
     void everyGaugeShapePaintsInEveryChartStyle();
 };
 
@@ -195,6 +196,13 @@ void TestControlStyle::ledWidgetReadsOnlyItsField() {
         {{"deviceId", "dev"}, {"sourceId", "0x00000001"}, {"topicId", "0x0101"}, {"fieldId", 5}});
     QVERIFY(!led.isOn());
 
+    // The same ids on another device are another signal.
+    led.onFieldSample({1, 0x0101, 5, 0}, 0, 1.0);
+    QVERIFY(led.isOn());
+    led.setConfig(
+        {{"deviceId", "two"}, {"sourceId", "0x00000001"}, {"topicId", "0x0101"}, {"fieldId", 5}});
+    QVERIFY(!led.isOn());
+
     led.setConfig({{"deviceId", "dev"},
                    {"sourceId", "0x00000001"},
                    {"topicId", "0x0101"},
@@ -279,6 +287,68 @@ void TestControlStyle::chartStylesMatchTheControlStyles() {
     QVERIFY(chartStyle(ChartStyleId::Retro).barCells);
     QVERIFY(!controlStyleFor(ControlStyleId::Panel).screws);
     QVERIFY(!chartStyle(ChartStyleId::Dashboard).screws);
+}
+
+void TestControlStyle::rebindingSeedsOnlyTheNewSeries() {
+    class Chart : public traceview::DummyLineChartWidget {
+    public:
+        QVector<double> data(int series) const {
+            return m_seriesBuffers[series].values();
+        }
+    };
+    auto config = [](int first, const char* color) {
+        return QJsonObject{{"deviceId", "dev"},
+                           {"sourceId", "0x1"},
+                           {"topicId", "0x0101"},
+                           {"series", QJsonArray{QJsonObject{{"fieldId", first}, {"color", color}},
+                                                 QJsonObject{{"fieldId", 2}}}}};
+    };
+    // What the app retained: field f holds the samples f*10 and f*10+1.
+    QHash<quint16, traceview::TelemetrySeriesBuffer> history;
+    for (quint16 field : {1, 2, 3}) {
+        history[field].append(1, field * 10.0);
+        history[field].append(2, field * 10.0 + 1.0);
+    }
+    const auto lookup = [&history](quint16 field) { return &history[field]; };
+
+    Chart chart;
+    chart.setConfig(config(1, "#ff0000"));
+    chart.seedFromHistory(lookup);
+    QCOMPARE(chart.data(0), (QVector<double>{10.0, 11.0}));
+    chart.appendFieldSample(1, 3, 5.0);
+
+    // A color edit keeps what is on screen, live samples included.
+    chart.setConfig(config(1, "#00ff00"));
+    chart.seedFromHistory(lookup);
+    QCOMPARE(chart.data(0), (QVector<double>{10.0, 11.0, 5.0}));
+
+    // Another field: its own history, never the old field's samples.
+    chart.setConfig(config(3, "#00ff00"));
+    QVERIFY(chart.data(0).isEmpty());
+    chart.appendFieldSample(2, 3, 7.0);
+    chart.seedFromHistory(lookup);
+    QCOMPARE(chart.data(0), (QVector<double>{30.0, 31.0}));
+    QCOMPARE(chart.data(1), (QVector<double>{20.0, 21.0, 7.0}));
+
+    // A gauge re-pointed at a field nobody retained looks like a new one, not
+    // like the old field's last reading.
+    auto picture = [](DummyGaugeWidget& gauge) {
+        gauge.resize(160, 160);
+        return gauge.grab().toImage();
+    };
+    auto ring = [](int field) {
+        return QJsonObject{{"deviceId", "dev"},
+                           {"sourceId", "0x1"},
+                           {"topicId", "0x0101"},
+                           {"series", QJsonArray{QJsonObject{{"fieldId", field}, {"name", "x"}}}}};
+    };
+    DummyGaugeWidget fresh;
+    fresh.setConfig(ring(9));
+    DummyGaugeWidget moved;
+    moved.setConfig(ring(1));
+    moved.appendFieldSample(1, 1, 80.0);
+    moved.setConfig(ring(9));
+    QCOMPARE(picture(moved), picture(fresh));
 }
 
 void TestControlStyle::gaugeShapesRoundTrip() {

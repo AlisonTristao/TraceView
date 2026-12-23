@@ -197,5 +197,10 @@ inline void dropMacro(QUndoStack* stack, int indexBefore, bool rollBack) {
     }
 }
 
+// Whether undoing (or redoing) the next `steps` of a DevicesGrid history
+// gives some device a new script, link or OTA address, i.e. reaches hardware
+// just as setting them does. In agentdevicetools.cpp.
+bool devicesHistoryReachesHardware(const QUndoStack* stack, bool undo, int steps);
+
 }  // namespace agentapptools_detail
 }  // namespace traceview

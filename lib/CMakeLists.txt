@@ -165,6 +165,7 @@ target_link_libraries(traceview_telemetry PUBLIC
 add_library(traceview_backend STATIC
     backend/backend.h
     backend/plaintext.h
+    backend/controlcommand.h
     backend/statusseverity.h
 )
 
@@ -215,6 +216,7 @@ add_library(traceview_protocol STATIC
     protocol/manifestclient.h
     protocol/manifeststore.cpp
     protocol/manifeststore.h
+    protocol/monotonicclock.h
     protocol/protocolrouter.cpp
     protocol/protocolrouter.h
     protocol/statusreport.cpp
@@ -585,6 +587,12 @@ add_library(traceview_diagram STATIC
     diagram/diagramscriptruntime.h
     diagram/diagramblockconfigdialog.cpp
     diagram/diagramblockconfigdialog.h
+    diagram/scriptreviewdialog.cpp
+    diagram/scriptreviewdialog.h
+    diagram/scripttrust.cpp
+    diagram/scripttrust.h
+    diagram/scriptwatchdog.cpp
+    diagram/scriptwatchdog.h
 )
 
 target_include_directories(traceview_diagram PUBLIC
@@ -1009,6 +1017,12 @@ target_link_libraries(traceview_ui
         traceview_agent
 )
 
+if(TRACEVIEW_ENABLE_SERIAL)
+    target_sources(traceview_ui PRIVATE
+        core/serialportlist.cpp
+        core/serialportlist.h
+    )
+endif()
 if(TRACEVIEW_ENABLE_SERIAL AND NOT ANDROID)
     target_link_libraries(traceview_ui PUBLIC Qt6::SerialPort)
 endif()

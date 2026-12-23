@@ -15,9 +15,11 @@ namespace traceview {
 // Android: opens the system installer; do not quit, Android stops the app.
 class UpdateInstaller {
 public:
+    // `sha256` is the published hash the download matched; a file that no
+    // longer matches it is refused.
     // False, with `reason`, if the update could not start. On true quit at
     // once (except on Android).
-    static bool install(const QString& downloadedFilePath, QString* reason);
+    static bool install(const QString& downloadedFilePath, const QString& sha256, QString* reason);
 };
 
 }  // namespace traceview

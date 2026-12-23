@@ -41,7 +41,12 @@ Nobody has to type it. `otaAddressFor()` takes, in order:
    fixed IP);
 2. the `ota_endpoint` the device announced in its manifest (`source_info`) —
    TraceKit announces `<name>.local`;
-3. the TCP host the device is connected through.
+3. the TCP host the device is connected through;
+4. where a refused TCP connection already found its recovery answering.
+
+The announced `ota_endpoint` goes away with the connection, which is what
+restarting into the recovery ends. The tab and the Firmware page keep the last
+one for the session, and an upload uses the address it started with.
 
 The status poll runs at 1 Hz and only while the tab is visible
 (`OtaTab::setActive`), plus while an upload waits for its device to reach the
@@ -65,8 +70,10 @@ the tab says so.
 
 Before sending, `OtaClient` checks that the file starts with the ESP image
 magic byte (`0xE9`, so a merged or bootloader `.bin` is refused here, not by
-the device) and that it fits the partition (`max_size` in `/status`). Uploads
-get no transfer timeout; the progress bar shows they are still moving. The
+the device) and that it fits the partition (`max_size` in `/status`). An
+upload fails after 30 s without a byte moving (`OtaClient::setUploadTimeout`),
+so a device that loses power or its Wi-Fi does not hold the row forever.
+**Cancel** stops one at any point, the wait for the recovery included. The
 recovery's reply ("OK. Rebooting into sensor 1.3.0.") goes to the status bar;
 a refusal opens a warning with the device's own reason.
 

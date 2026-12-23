@@ -4,7 +4,12 @@
 <context>
     <name>AgentAppTools</name>
     <message>
-        <location filename="../lib/core/agentapptools.cpp" line="+68"/>
+        <location filename="../lib/core/agentapptools.cpp" line="+56"/>
+        <source>&quot;Yes to All&quot; allows everything from now on without asking again, firmware updates, deletions and device scripts included. You can take it back in Settings &gt; Connections &gt; AI assistants.</source>
+        <translation>„Ja zu allen“ erlaubt ab jetzt alles ohne erneute Rückfrage, auch Firmware-Updates, Löschvorgänge und Geräteskripte. Zurücknehmen lässt sich das unter Einstellungen &gt; Verbindungen &gt; KI-Assistenten.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>AI Assistant</source>
         <translation>KI-Assistent</translation>
     </message>
@@ -18,7 +23,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff für KI-Assistenten ausgeschaltet oder TraceView geschlossen wird?</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+93"/>
+        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+91"/>
         <source>An AI assistant created workspace &quot;%1&quot;.</source>
         <translation>Ein KI-Assistent hat den Arbeitsbereich „%1“ erstellt.</translation>
     </message>
@@ -43,6 +48,11 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Widget bearbeiten (KI-Assistent)</translation>
     </message>
     <message>
+        <location line="+74"/>
+        <source>bring back how a device is reached, or its script</source>
+        <translation>die Verbindungsart eines Geräts oder sein Skript wiederherstellen</translation>
+    </message>
+    <message>
         <location filename="../lib/core/agentapptools_project.cpp" line="+66"/>
         <source>New Project</source>
         <translation>Neues Projekt</translation>
@@ -63,7 +73,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Ein KI-Assistent möchte „%1“ öffnen. Nicht gespeicherte Änderungen am aktuellen Projekt gehen verloren.</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+103"/>
         <source>Add to Gallery</source>
         <translation>Zur Galerie hinzufügen</translation>
     </message>
@@ -83,7 +93,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Ein KI-Assistent möchte das Galerie-Dashboard „%1“ löschen. Dies kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <source>Export Dashboard</source>
         <translation>Dashboard exportieren</translation>
     </message>
@@ -94,35 +104,47 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
     </message>
     <message>
         <location line="+67"/>
+        <source>Save Project</source>
+        <translation>Projekt speichern</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>An AI assistant wants to overwrite &quot;%1&quot; with the open project.</source>
+        <translation>Ein KI-Assistent möchte „%1“ mit dem geöffneten Projekt überschreiben.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>An AI assistant saved the project to %1.</source>
         <translation>Ein KI-Assistent hat das Projekt unter %1 gespeichert.</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentdevicetools.cpp" line="+188"/>
-        <location line="+49"/>
+        <location filename="../lib/core/agentdevicetools.cpp" line="+248"/>
+        <location line="+59"/>
         <source>set up how a device is reached</source>
         <translation>einrichten, wie ein Gerät erreicht wird</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+80"/>
         <source>connect a device</source>
         <translation>ein Gerät verbinden</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+151"/>
         <location line="+41"/>
-        <location line="+351"/>
-        <location line="+59"/>
+        <location line="+356"/>
+        <location line="+64"/>
         <source>send commands to a device</source>
         <translation>Befehle an ein Gerät senden</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-729"/>
+        <location line="+57"/>
+        <location line="+430"/>
         <source>run a script that controls a device</source>
         <translation>ein Skript ausführen, das ein Gerät steuert</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+110"/>
         <source>Firmware Update</source>
         <translation>Firmware-Update</translation>
     </message>
@@ -137,7 +159,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Firmware wird auf %1 übertragen: %2%</translation>
     </message>
     <message>
-        <location line="+338"/>
+        <location line="+339"/>
         <source>Remove a network</source>
         <translation>Netz entfernen</translation>
     </message>
@@ -177,7 +199,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Ein KI-Assistent möchte die Palette „%1“ löschen.</translation>
     </message>
     <message>
-        <location line="+318"/>
+        <location line="+324"/>
         <source>Export Captured Frames</source>
         <translation>Erfasste Frames exportieren</translation>
     </message>
@@ -368,7 +390,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
     </message>
     <message>
         <location filename="../lib/dashboard/widgets/barchartwidget.cpp" line="+116"/>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+31"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+32"/>
         <location filename="../lib/dashboard/widgets/gaugepainting_p.h" line="+230"/>
         <source>--</source>
         <translation>--</translation>
@@ -385,12 +407,12 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>%1  %2</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+80"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+77"/>
         <source>Fig. %1</source>
         <translation>Abb. %1</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+578"/>
+        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+558"/>
         <source>A-B %1 s</source>
         <translation>A-B %1 s</translation>
     </message>
@@ -400,7 +422,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>A-B %1 Samples</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>min %1</source>
         <translation>min %1</translation>
     </message>
@@ -435,7 +457,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>eff %1</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-61"/>
         <source>%1 Hz</source>
         <translation>%1 Hz</translation>
     </message>
@@ -450,7 +472,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>%1 s</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-41"/>
         <source>paused</source>
         <translation>pausiert</translation>
     </message>
@@ -523,7 +545,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Beim Loslassen</translation>
     </message>
     <message>
-        <location line="+421"/>
+        <location line="+428"/>
         <source>Red</source>
         <translation>Rot</translation>
     </message>
@@ -604,12 +626,12 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Widget entfernen</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Remove Widgets</source>
         <translation>Widgets entfernen</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+25"/>
         <source>Move Widget</source>
         <translation>Widget verschieben</translation>
     </message>
@@ -619,7 +641,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Widgetgröße ändern</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+33"/>
         <source>Rename Widget</source>
         <translation>Widget umbenennen</translation>
     </message>
@@ -648,11 +670,17 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <source>Ungroup Widgets</source>
         <translation>Gruppierung der Widgets aufheben</translation>
     </message>
+    <message>
+        <location filename="../lib/core/agentapptools_view.cpp" line="+254"/>
+        <location filename="../lib/dashboard/dashboardcommands.cpp" line="-117"/>
+        <source>Resize Canvas</source>
+        <translation>Arbeitsfläche ändern</translation>
+    </message>
 </context>
 <context>
     <name>DashboardGallery</name>
     <message>
-        <location filename="../lib/project/dashboardgallery.cpp" line="+98"/>
+        <location filename="../lib/project/dashboardgallery.cpp" line="+111"/>
         <source>The name can&apos;t be empty.</source>
         <translation>Der Name darf nicht leer sein.</translation>
     </message>
@@ -672,24 +700,25 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Der Name ist zu lang (höchstens 100 Zeichen).</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+73"/>
         <source>The built-in example can&apos;t be changed.</source>
         <translation>Das integrierte Beispiel kann nicht geändert werden.</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+5"/>
+        <location line="+96"/>
         <source>Couldn&apos;t read the dashboard file.</source>
         <translation>Die Dashboard-Datei konnte nicht gelesen werden.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-80"/>
         <location line="+4"/>
         <source>Couldn&apos;t write the dashboard file.</source>
         <translation>Die Dashboard-Datei konnte nicht geschrieben werden.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>A dashboard with that name already exists.</source>
         <translation>Ein Dashboard mit diesem Namen existiert bereits.</translation>
     </message>
@@ -702,6 +731,11 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <location line="+14"/>
         <source>Couldn&apos;t delete the dashboard file.</source>
         <translation>Die Dashboard-Datei konnte nicht gelöscht werden.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>That is the dashboard&apos;s own file. Choose another place.</source>
+        <translation>Das ist die Datei des Dashboards selbst. Wählen Sie einen anderen Ort.</translation>
     </message>
 </context>
 <context>
@@ -732,7 +766,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>BLE</translation>
     </message>
     <message>
-        <location filename="../lib/devices/device.cpp" line="+292"/>
+        <location filename="../lib/devices/device.cpp" line="+321"/>
         <source>auto</source>
         <translation>auto</translation>
     </message>
@@ -758,7 +792,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
 <context>
     <name>DialogPresenter</name>
     <message>
-        <location filename="../lib/theme/dialogpresenter.cpp" line="+95"/>
+        <location filename="../lib/theme/dialogpresenter.cpp" line="+97"/>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
@@ -959,7 +993,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>   jitter --</translation>
     </message>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+94"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+96"/>
         <source>Decode failure: %1</source>
         <translation>Dekodierung fehlgeschlagen: %1</translation>
     </message>
@@ -1074,34 +1108,39 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+26"/>
+        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+29"/>
         <source>&lt;b&gt;JavaScript&lt;/b&gt;, run live against this device&apos;s real traffic.&lt;br&gt;&lt;br&gt;&lt;b&gt;Define to react to traffic:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- called for a telemetry value already subscribed elsewhere (e.g. a Dashboard chart). &lt;code&gt;sample&lt;/code&gt; has &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- called for each chunk of text this device&apos;s console/serial channel sends back.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- called when this device connects or disconnects.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- called for a one-off status update (session established/failed, a subscription rejected, a sendCommand() result, ...) -- the same text the status bar shows. &lt;code&gt;severity&lt;/code&gt; is one of &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- called when this device reports its info block (firmware version, chip, partition, ...). &lt;code&gt;info&lt;/code&gt; is an array of &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Call any time:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- write to the output pane.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- send a command to this device.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- send text over its console channel.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; every &lt;code&gt;ms&lt;/code&gt; milliseconds until cancelled.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; once, &lt;code&gt;ms&lt;/code&gt; milliseconds from now.</source>
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;, live auf dem echten Datenverkehr dieses Geräts ausgeführt.&lt;br&gt;&lt;br&gt;&lt;b&gt;Definieren, um auf Datenverkehr zu reagieren:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- wird für einen Telemetriewert aufgerufen, der bereits anderswo abonniert ist (z. B. ein Dashboard-Diagramm). &lt;code&gt;sample&lt;/code&gt; enthält &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- wird für jeden Textblock aufgerufen, den der Konsolen-/Seriellkanal dieses Geräts zurücksendet.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- wird aufgerufen, wenn dieses Gerät sich verbindet oder trennt.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- wird für eine einmalige Statusmeldung aufgerufen (Sitzung aufgebaut/fehlgeschlagen, Abonnement abgelehnt, ein sendCommand()-Ergebnis, ...) -- derselbe Text, den die Statusleiste zeigt. &lt;code&gt;severity&lt;/code&gt; ist einer von &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- wird aufgerufen, wenn dieses Gerät seinen Infoblock meldet (Firmware-Version, Chip, Partition, ...). &lt;code&gt;info&lt;/code&gt; ist ein Array aus &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Jederzeit aufrufbar:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- schreibt in den Ausgabebereich.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- sendet einen Befehl an dieses Gerät.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- sendet Text über seinen Konsolenkanal.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- führt &lt;code&gt;fn&lt;/code&gt; alle &lt;code&gt;ms&lt;/code&gt; Millisekunden aus, bis es abgebrochen wird.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- führt &lt;code&gt;fn&lt;/code&gt; einmal aus, in &lt;code&gt;ms&lt;/code&gt; Millisekunden.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+53"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+69"/>
         <source>No published releases found.</source>
         <translation>Keine veröffentlichten Versionen gefunden.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+29"/>
         <source>Couldn&apos;t parse the latest release&apos;s version.</source>
         <translation>Die Version des neuesten Releases konnte nicht gelesen werden.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+26"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+31"/>
+        <source>The downloaded update changed after it was checked, so it was not installed. Check for updates again.</source>
+        <translation>Das heruntergeladene Update hat sich nach der Prüfung geändert und wurde deshalb nicht installiert. Suchen Sie erneut nach Updates.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Updates werden von Flatpak verwaltet. Verwenden Sie &apos;flatpak update&apos;.</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+90"/>
-        <location line="+115"/>
+        <location line="+17"/>
+        <location line="+99"/>
+        <location line="+128"/>
         <source>Downloaded installer not found: %1</source>
         <translation>Heruntergeladenes Installationsprogramm nicht gefunden: %1</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-219"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>Der Android-Paketinstaller konnte nicht gestartet werden.</translation>
@@ -1112,7 +1151,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Die heruntergeladene APK konnte nicht an den Paketinstaller übergeben werden.</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+93"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>Das Update-Skript konnte nicht geschrieben werden.</translation>
     </message>
@@ -1122,7 +1161,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Das Update-Skript konnte nicht gestartet werden.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>Die automatische Installation setzt voraus, dass ein AppImage ausgeführt wird. Laden Sie das AppImage von der Release-Seite herunter.</translation>
     </message>
@@ -1142,12 +1181,12 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Die heruntergeladene Datei ist kein unterstütztes AppImage.</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+43"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>Das Update wurde installiert, aber der Neustart ist fehlgeschlagen. Schließen Sie TraceView und öffnen Sie das AppImage erneut.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+23"/>
         <source>Couldn&apos;t open the downloaded disk image: %1</source>
         <translation>Das heruntergeladene Disk-Image konnte nicht geöffnet werden: %1</translation>
     </message>
@@ -1156,11 +1195,16 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <source>Automatic install isn&apos;t supported on this platform.</source>
         <translation>Die automatische Installation wird auf dieser Plattform nicht unterstützt.</translation>
     </message>
+    <message>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+43"/>
+        <source>the server stopped responding</source>
+        <translation>der Server antwortet nicht mehr</translation>
+    </message>
 </context>
 <context>
     <name>SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+564"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+581"/>
         <source>Scene</source>
         <translation>Szene</translation>
     </message>
@@ -1302,7 +1346,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
 <context>
     <name>WorkspaceManager</name>
     <message>
-        <location filename="../lib/project/workspacemanager.cpp" line="+203"/>
+        <location filename="../lib/project/workspacemanager.cpp" line="+219"/>
         <source>Default</source>
         <translation>Standard</translation>
     </message>
@@ -1409,7 +1453,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Die USB-Berechtigung für %1 wurde verweigert; Gerät aus- und wieder einstecken, um erneut gefragt zu werden</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+96"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 Baud setzt den ESP32-S3 in seinen Bootloader zurück; verwende 115200</translation>
     </message>
@@ -1652,7 +1696,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
 <context>
     <name>traceview::AudioStreamWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+170"/>
+        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+171"/>
         <source>Play audio</source>
         <translation>Audio abspielen</translation>
     </message>
@@ -1687,7 +1731,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>stumm</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+183"/>
         <source>Pick a stream topic in the properties</source>
         <translation>Wählen Sie ein Stream-Topic in den Eigenschaften</translation>
     </message>
@@ -1806,7 +1850,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
 <context>
     <name>traceview::BtpBackend</name>
     <message>
-        <location filename="../lib/protocol/btpbackend.cpp" line="+290"/>
+        <location filename="../lib/protocol/btpbackend.cpp" line="+303"/>
         <source>Robot 0x%1 is online but its catalog has not arrived — check the hub (hub -manifest)</source>
         <translation>Roboter 0x%1 ist online, aber sein Katalog ist nicht angekommen — prüfen Sie den Hub (hub -manifest)</translation>
     </message>
@@ -1831,7 +1875,12 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>SUBSCRIBE für %1 abgelehnt (Status 0x%2, Fehler 0x%3)</translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+114"/>
+        <source>The device&apos;s topic list could not be saved for offline use (%1)</source>
+        <translation>Die Topic-Liste des Geräts konnte nicht für die Offline-Nutzung gespeichert werden (%1)</translation>
+    </message>
+    <message>
+        <location line="+61"/>
         <source>HELLO rejected</source>
         <translation>HELLO abgelehnt</translation>
     </message>
@@ -1861,17 +1910,17 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>BTP-Sitzung hergestellt (HELLO_RESULT=SUCCESS)</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+46"/>
         <source>BTP/%1</source>
         <translation>BTP/%1</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+23"/>
         <source>device returned to console (BTP/1 CONSOLE)</source>
         <translation>Gerät ist zur Konsole zurückgekehrt (BTP/1 CONSOLE)</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+210"/>
         <source>Dropped an unsealed frame on a sealed direct session (check the robot&apos;s channel-B password)</source>
         <translation>Unversiegelter Frame in einer versiegelten Direktsitzung verworfen (prüfen Sie das Kanal-B-Passwort des Roboters)</translation>
     </message>
@@ -1881,27 +1930,27 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Unversiegelter Frame auf einem versiegelten Hub-Kanal verworfen (prüfen Sie das Kanal-B-Passwort des Roboters)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+21"/>
         <source>the device encrypts its messages, and no password is set for it</source>
         <translation>das Gerät verschlüsselt seine Nachrichten, aber dafür ist kein Passwort festgelegt</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+22"/>
         <source>its messages do not open with the password set (wrong password?)</source>
         <translation>seine Nachrichten lassen sich mit dem festgelegten Passwort nicht öffnen (falsches Passwort?)</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <source>Can&apos;t read the device: %1</source>
         <translation>Gerät kann nicht gelesen werden: %1</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+73"/>
         <source>transport rejected an outbound BTP frame: %1</source>
         <translation>der Transport hat einen ausgehenden BTP-Frame abgelehnt: %1</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>terminal input not sent: endpoint key not configured</source>
         <translation>Terminaleingabe nicht gesendet: Endpunktschlüssel nicht konfiguriert</translation>
     </message>
@@ -1911,7 +1960,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Terminaleingabe nicht gesendet: Versiegeln fehlgeschlagen</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-465"/>
         <source>BTP handshake failed: %1</source>
         <translation>BTP-Handshake fehlgeschlagen: %1</translation>
     </message>
@@ -1919,7 +1968,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
 <context>
     <name>traceview::BtpMonitorTab</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+243"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+244"/>
         <location line="+85"/>
         <source>Pause</source>
         <translation>Pause</translation>
@@ -2034,13 +2083,19 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
     </message>
     <message>
         <location line="+8"/>
+        <location line="+11"/>
         <source>Export Captured Frames</source>
         <translation>Erfasste Frames exportieren</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-10"/>
         <source>JSON Lines (*.jsonl);;CSV (*.csv)</source>
         <translation>JSON Lines (*.jsonl);;CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Couldn&apos;t write %1: %2</source>
+        <translation>%1 konnte nicht geschrieben werden: %2</translation>
     </message>
 </context>
 <context>
@@ -2096,7 +2151,7 @@ Ihm erlauben, Geräte zu verbinden und ihnen Befehle zu senden, bis der Zugriff 
         <translation>Zeit zwischen Abtastwerten (Ts), nicht der Ankunftszeitpunkt eines Frames — die verstrichene Zeit für N Abtastwerte ist Ts * N.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <location line="+436"/>
         <source> pts</source>
         <translation> pts</translation>
@@ -2387,7 +2442,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::ClockSync</name>
     <message>
-        <location filename="../lib/protocol/clocksync.cpp" line="+164"/>
+        <location filename="../lib/protocol/clocksync.cpp" line="+165"/>
         <source>clock sync failed: %1 [RTT %2ms]</source>
         <translation>Uhrsynchronisation fehlgeschlagen: %1 [RTT %2ms]</translation>
     </message>
@@ -2400,7 +2455,12 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::CommandClient</name>
     <message>
-        <location filename="../lib/protocol/commandclient.cpp" line="+49"/>
+        <location filename="../lib/protocol/commandclient.cpp" line="+52"/>
+        <source>the connection was closed</source>
+        <translation>die Verbindung wurde geschlossen</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>not connected to a device that takes commands</source>
         <translation>nicht mit einem Gerät verbunden, das Befehle annimmt</translation>
     </message>
@@ -2421,6 +2481,7 @@ Erlaubt: %1</translation>
     </message>
     <message numerus="yes">
         <location line="+1"/>
+        <location line="+131"/>
         <source>command not sent: %n command(s) still waiting for a result</source>
         <translation>
             <numerusform>Befehl nicht gesendet: %n Befehl wartet noch auf ein Ergebnis</numerusform>
@@ -2428,12 +2489,32 @@ Erlaubt: %1</translation>
         </translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="-22"/>
+        <source>%1: no connection, it goes out as soon as the robot is back</source>
+        <translation>%1: keine Verbindung, wird gesendet, sobald der Roboter zurück ist</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>command not sent: no connection to the robot</source>
+        <translation>Befehl nicht gesendet: keine Verbindung zum Roboter</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>%1: not sent, the robot restarted meanwhile</source>
+        <translation>%1: nicht gesendet, der Roboter wurde inzwischen neu gestartet</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>connection lost: the commands still waiting were discarded</source>
+        <translation>Verbindung verloren: die noch wartenden Befehle wurden verworfen</translation>
+    </message>
+    <message>
+        <location line="+94"/>
         <source>no result within 5 s</source>
         <translation>kein Ergebnis innerhalb von 5 s</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+9"/>
         <source>%1: no result within 5 s (it may still be running)</source>
         <translation>%1: kein Ergebnis innerhalb von 5 s (läuft eventuell noch)</translation>
     </message>
@@ -2443,7 +2524,7 @@ Erlaubt: %1</translation>
         <translation>%1: kein Ergebnis innerhalb von 5 s; läuft eventuell noch</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+25"/>
         <source>command failed (status 0x%1, error 0x%2): %3</source>
         <translation>Befehl fehlgeschlagen (Status 0x%1, Fehler 0x%2): %3</translation>
     </message>
@@ -2541,7 +2622,7 @@ Erlaubt: %1</translation>
         <translation>Protokoll (letzte %1 Zeilen)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+14"/>
         <source>Copy report</source>
         <translation>Bericht kopieren</translation>
     </message>
@@ -2596,7 +2677,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::DashboardCell</name>
     <message>
-        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+514"/>
+        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+512"/>
         <source>Sample rate</source>
         <translation>Abtastrate</translation>
     </message>
@@ -2869,7 +2950,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::DashboardGalleryDialog</name>
     <message>
-        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+28"/>
+        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+27"/>
         <source>Dashboard Gallery</source>
         <translation>Dashboard-Galerie</translation>
     </message>
@@ -2937,17 +3018,17 @@ Erlaubt: %1</translation>
     </message>
     <message>
         <location line="+26"/>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Export Dashboard</source>
         <translation>Dashboard exportieren</translation>
     </message>
     <message>
-        <location line="-9"/>
+        <location line="-6"/>
         <source>TraceView Project (*.tvproj)</source>
         <translation>TraceView-Projekt (*.tvproj)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Couldn&apos;t write &quot;%1&quot;.</source>
         <translation>&quot;%1&quot; konnte nicht geschrieben werden.</translation>
     </message>
@@ -2955,7 +3036,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::DashboardGrid</name>
     <message>
-        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+151"/>
+        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+168"/>
         <source>Bring to Front</source>
         <translation>In den Vordergrund</translation>
     </message>
@@ -3042,7 +3123,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::DeviceCard</name>
     <message>
-        <location filename="../lib/devices/devicecard.cpp" line="+287"/>
+        <location filename="../lib/devices/devicecard.cpp" line="+295"/>
         <source>%1 dBm</source>
         <translation>%1 dBm</translation>
     </message>
@@ -3095,6 +3176,11 @@ Erlaubt: %1</translation>
         <location line="+11"/>
         <source>saved from the last connection</source>
         <translation>von der letzten Verbindung gespeichert</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>script off</source>
+        <translation>Skript aus</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -3191,12 +3277,12 @@ Erlaubt: %1</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+238"/>
+        <location line="+244"/>
         <source>e.g. robot1.local</source>
         <translation>z. B. robot1.local</translation>
     </message>
     <message>
-        <location line="-231"/>
+        <location line="-237"/>
         <source>Use reported</source>
         <translation>Gemeldete übernehmen</translation>
     </message>
@@ -3222,25 +3308,25 @@ Erlaubt: %1</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+225"/>
         <source>Connected</source>
         <translation>Verbunden</translation>
     </message>
     <message>
-        <location line="-219"/>
-        <location line="+219"/>
+        <location line="-225"/>
+        <location line="+225"/>
         <source>Disconnected</source>
         <translation>Getrennt</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-222"/>
         <location line="+3"/>
-        <location line="+132"/>
+        <location line="+134"/>
         <source>(not connected yet)</source>
         <translation>(noch nicht verbunden)</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-127"/>
         <source>Status:</source>
         <translation>Status:</translation>
     </message>
@@ -3275,7 +3361,7 @@ Erlaubt: %1</translation>
         <translation>Die obigen Einstellungen anwenden und jetzt (neu) verbinden, ohne diesen Dialog zu schließen.</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>%1 (last connection)</source>
         <translation>%1 (letzte Verbindung)</translation>
     </message>
@@ -3286,7 +3372,7 @@ Erlaubt: %1</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>(saved from the last connection)</source>
         <translation>(von der letzten Verbindung gespeichert)</translation>
     </message>
@@ -3301,7 +3387,7 @@ Erlaubt: %1</translation>
         <translation>Gerät meldet: %1</translation>
     </message>
     <message>
-        <location line="-215"/>
+        <location line="-221"/>
         <source>Reported by device</source>
         <translation>Vom Gerät gemeldet</translation>
     </message>
@@ -3309,7 +3395,12 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::DeviceConnection</name>
     <message>
-        <location filename="../lib/core/deviceconnection.cpp" line="+171"/>
+        <location filename="../lib/core/deviceconnection.cpp" line="+130"/>
+        <source>This version of TraceView has no support for this kind of connection</source>
+        <translation>Diese TraceView-Version unterstützt diese Verbindungsart nicht</translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>transport rejected %1 bytes</source>
         <translation>der Transport hat %1 Bytes abgelehnt</translation>
     </message>
@@ -3317,7 +3408,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::DeviceLinksTable</name>
     <message>
-        <location filename="../lib/devices/devicelinkstable.cpp" line="+91"/>
+        <location filename="../lib/devices/devicelinkstable.cpp" line="+93"/>
         <source>On</source>
         <translation>An</translation>
     </message>
@@ -3526,7 +3617,7 @@ Erlaubt: %1</translation>
         <translation>// Skript für diesen Block</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>No log output yet</source>
         <translation>Noch keine Log-Ausgabe</translation>
     </message>
@@ -3535,20 +3626,44 @@ Erlaubt: %1</translation>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
     </message>
+    <message>
+        <location line="+8"/>
+        <source>Run script</source>
+        <translation>Skript ausführen</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>This script came with the project file and is off. Read it before running it: it can send commands to the device.</source>
+        <translation>Dieses Skript kam mit der Projektdatei und ist aus. Lesen Sie es vor dem Ausführen: Es kann Befehle an das Gerät senden.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This script was stopped because one of its calls took too long.</source>
+        <translation>Dieses Skript wurde angehalten, weil einer seiner Aufrufe zu lange dauerte.</translation>
+    </message>
 </context>
 <context>
     <name>traceview::DiagramScriptRuntime</name>
     <message>
-        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+40"/>
-        <location line="+99"/>
+        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+54"/>
+        <location line="+152"/>
         <source>Line %1: %2</source>
         <translation>Zeile %1: %2</translation>
     </message>
     <message>
-        <location line="-96"/>
-        <location line="+99"/>
+        <location line="-116"/>
         <source>Error: %1</source>
         <translation>Fehler: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>The script was stopped: one call ran for more than %1 s.</source>
+        <translation>Das Skript wurde angehalten: Ein Aufruf lief länger als %1 s.</translation>
+    </message>
+    <message>
+        <location line="+109"/>
+        <source>Too many timers: only %1 can run at once.</source>
+        <translation>Zu viele Timer: Nur %1 können gleichzeitig laufen.</translation>
     </message>
 </context>
 <context>
@@ -3578,7 +3693,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::FrameTableModel</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-354"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-366"/>
         <source>decode error</source>
         <translation>Dekodierfehler</translation>
     </message>
@@ -3754,7 +3869,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::HomePage</name>
     <message>
-        <location filename="../lib/core/homepage.cpp" line="+291"/>
+        <location filename="../lib/core/homepage.cpp" line="+293"/>
         <source>The deep scan found nothing new.</source>
         <translation>Der Tiefenscan hat nichts Neues gefunden.</translation>
     </message>
@@ -3861,7 +3976,7 @@ Erlaubt: %1</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+16"/>
+        <location line="+18"/>
         <location line="+114"/>
         <source>%n widget(s)</source>
         <translation>
@@ -4275,11 +4390,11 @@ Erlaubt: %1</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Enter your developer username and password.</source>
-        <translation>Geben Sie Ihren Entwickler-Benutzernamen und Ihr Passwort ein.</translation>
+        <source>Enter your developer username and password. This only locks the editing tools: it does not protect your files, your settings or the robot.</source>
+        <translation>Geben Sie Ihren Entwickler-Benutzernamen und Ihr Passwort ein. Das sperrt nur die Bearbeitungswerkzeuge: Ihre Dateien, Ihre Einstellungen und der Roboter sind dadurch nicht geschützt.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Username:</source>
         <translation>Benutzername:</translation>
     </message>
@@ -4302,7 +4417,7 @@ Erlaubt: %1</translation>
 <context>
     <name>traceview::MainWindow</name>
     <message numerus="yes">
-        <location filename="../lib/core/mainwindow.cpp" line="+248"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+249"/>
         <source>This device carries %n other device(s) (%1). Remove or repoint them first.</source>
         <translation>
             <numerusform>Dieses Gerät trägt %n weiteres Gerät (%1). Entfernen oder umleiten Sie es zuerst.</numerusform>
@@ -4315,7 +4430,7 @@ Erlaubt: %1</translation>
         <translation>, </translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+344"/>
         <source>Script bridge is off.</source>
         <translation>Die Skript-Brücke ist aus.</translation>
     </message>
@@ -4366,7 +4481,7 @@ Erlaubt: %1</translation>
         <translation>KI-Assistent getrennt: %1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+409"/>
+        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+430"/>
         <source>Pending</source>
         <translation>Ausstehend</translation>
     </message>
@@ -4511,7 +4626,7 @@ Verluste: %2</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+269"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+277"/>
         <source>Later</source>
         <translation>Später</translation>
     </message>
@@ -4647,7 +4762,7 @@ Verluste: %2</translation>
         <translation>Gruppierung aufheben</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+303"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
@@ -4689,12 +4804,12 @@ Verluste: %2</translation>
         <translation>Arbeitsfläche verkleinern</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Grow the canvas</source>
         <translation>Arbeitsfläche vergrößern</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <source>Grid 1× (standard)</source>
         <translation>Raster 1× (Standard)</translation>
     </message>
@@ -4752,12 +4867,12 @@ Verluste: %2</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+62"/>
+        <location line="+70"/>
         <source>Delete Palette</source>
         <translation>Palette löschen</translation>
     </message>
     <message>
-        <location line="-56"/>
+        <location line="-64"/>
         <source>&amp;Workspace Appearance</source>
         <translation>Darstellung des &amp;Arbeitsbereichs</translation>
     </message>
@@ -4767,7 +4882,7 @@ Verluste: %2</translation>
         <translation>Aktuelle Darstellung an diesen Arbeitsbereich heften</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+29"/>
         <source>Save Appearance Preset</source>
         <translation>Darstellungsvorlage speichern</translation>
     </message>
@@ -4792,7 +4907,7 @@ Verluste: %2</translation>
         <translation>Palette „%1“ löschen?</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+43"/>
         <source>This workspace now keeps its own appearance.</source>
         <translation>Dieser Arbeitsbereich hat jetzt eine eigene Darstellung.</translation>
     </message>
@@ -4826,17 +4941,17 @@ Verluste: %2</translation>
 %3</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-322"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-332"/>
         <source>Notifications</source>
         <translation>Benachrichtigungen</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+140"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_links.cpp" line="+245"/>
+        <location filename="../lib/core/mainwindow_links.cpp" line="+237"/>
         <source>%1: found at %2</source>
         <translation>%1: gefunden unter %2</translation>
     </message>
@@ -4846,26 +4961,26 @@ Verluste: %2</translation>
         <translation>%1: versuche %2</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="+108"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="+109"/>
         <source>The current project has unsaved changes. Save them first?</source>
         <translation>Das aktuelle Projekt hat ungespeicherte Änderungen. Zuerst speichern?</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <location line="+8"/>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+8"/>
         <location line="+12"/>
         <source>Add to Gallery</source>
         <translation>Zur Galerie hinzufügen</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-34"/>
         <source>Dashboard name:</source>
         <translation>Dashboard-Name:</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>The gallery already has a dashboard named &quot;%1&quot;. Replace it?</source>
         <translation>Die Galerie enthält bereits ein Dashboard namens &quot;%1&quot;. Ersetzen?</translation>
     </message>
@@ -4898,6 +5013,11 @@ Verluste: %2</translation>
         <location line="+2"/>
         <source>Saved &quot;%1&quot; to the gallery.</source>
         <translation>&quot;%1&quot; in der Galerie gespeichert.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>This project was saved by a newer version of TraceView. Parts of it may be missing here, so Save asks for a new file instead of replacing this one.</source>
+        <translation>Dieses Projekt wurde mit einer neueren TraceView-Version gespeichert. Teile davon können hier fehlen, daher fragt Speichern nach einer neuen Datei, statt diese zu ersetzen.</translation>
     </message>
     <message>
         <location filename="../lib/core/mainwindow_home.cpp" line="+153"/>
@@ -4948,7 +5068,7 @@ Verluste: %2</translation>
         <translation>„%1“ wurde dem Projekt hinzugefügt.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="+313"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="+345"/>
         <source>not connected</source>
         <translation>nicht verbunden</translation>
     </message>
@@ -4958,12 +5078,12 @@ Verluste: %2</translation>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-176"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-184"/>
         <source>Update available: v%1</source>
         <translation>Update verfügbar: v%1</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+45"/>
         <source>Up to date (v%1)</source>
         <translation>Aktuell (v%1)</translation>
     </message>
@@ -4981,12 +5101,12 @@ Verluste: %2</translation>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+27"/>
+        <location line="+33"/>
         <source>Update</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
-        <location line="-43"/>
+        <location line="-49"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>Die automatische Installation setzt voraus, dass ein AppImage ausgeführt wird. Laden Sie das AppImage von der Release-Seite herunter.</translation>
     </message>
@@ -5001,13 +5121,13 @@ Verluste: %2</translation>
         <translation>Dieses Release hat keine SHA256SUMS.txt zur Überprüfung des Downloads und kann daher nicht automatisch installiert werden. Stattdessen wird die Release-Seite geöffnet.</translation>
     </message>
     <message>
-        <location line="-61"/>
-        <location line="+66"/>
+        <location line="-63"/>
+        <location line="+68"/>
         <source>Downloading TraceView %1...</source>
         <translation>TraceView %1 wird heruntergeladen...</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+42"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>Bestätigen Sie die Installation im Android-Installer.</translation>
     </message>
@@ -5036,7 +5156,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>App schließen</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+74"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+79"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="-49"/>
         <source>Devices</source>
         <translation>Geräte</translation>
@@ -5058,12 +5178,12 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-852"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-882"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="-395"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="-401"/>
         <source>&amp;Help</source>
         <translation>&amp;Hilfe</translation>
     </message>
@@ -5098,7 +5218,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Arbeitsbereich „%1“ erstellt.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Delete Workspace</source>
         <translation>Arbeitsbereich löschen</translation>
     </message>
@@ -5108,12 +5228,12 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Arbeitsbereich „%1“ löschen? Dies kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Deleted workspace &quot;%1&quot;.</source>
         <translation>Arbeitsbereich „%1“ gelöscht.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+840"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+870"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>Widget hinzufügen</translation>
@@ -5215,7 +5335,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Ebenen-/Eigenschaften-Panels anzeigen</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+77"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+80"/>
         <source>New Device</source>
         <translation>Neues Gerät</translation>
     </message>
@@ -5239,6 +5359,16 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <location filename="../lib/core/mainwindow_hub.cpp" line="-2"/>
         <source>(unnamed)</source>
         <translation>(unbenannt)</translation>
+    </message>
+    <message>
+        <location line="+270"/>
+        <source>%1: a different robot now answers at %2 (expected %3, got %4)</source>
+        <translation>%1: Unter %2 antwortet jetzt ein anderer Roboter (erwartet %3, erhalten %4)</translation>
+    </message>
+    <message>
+        <location line="+165"/>
+        <source>The script of &quot;%1&quot; was stopped: it froze the app for too long.</source>
+        <translation>Das Skript von „%1“ wurde angehalten: Es hat die App zu lange blockiert.</translation>
     </message>
     <message>
         <location filename="../lib/core/appearancecatalog.cpp" line="-183"/>
@@ -5296,7 +5426,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Dashboard</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+137"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="-292"/>
         <source>%1: this BLE address now answers as a different robot (expected %2, got %3)</source>
         <translation>%1: diese BLE-Adresse antwortet jetzt als anderer Roboter (erwartet %2, erhalten %3)</translation>
     </message>
@@ -5306,17 +5436,17 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Der Schlüssel „%1“ wird bereits von einem anderen Widget verwendet.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="-180"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="-217"/>
         <source>New Project</source>
         <translation>Neues Projekt</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+77"/>
         <source>Started a new project.</source>
         <translation>Neues Projekt gestartet.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <location line="+17"/>
         <source>Save Project</source>
         <translation>Projekt speichern</translation>
@@ -5328,13 +5458,14 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     </message>
     <message>
         <location line="+15"/>
-        <location line="+72"/>
+        <location line="+73"/>
         <location line="+4"/>
+        <location line="+5"/>
         <source>Open Project</source>
         <translation>Projekt öffnen</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="-285"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="-316"/>
         <source>Open Log File</source>
         <translation>Protokolldatei öffnen</translation>
     </message>
@@ -5349,7 +5480,27 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>OTA-Update</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+20"/>
+        <source>Firmware Upload</source>
+        <translation>Firmware-Upload</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A firmware is being installed. Closing now stops it, and the device stays in its recovery until it receives a whole image.</source>
+        <translation>Eine Firmware wird gerade installiert. Schließen bricht das ab, und das Gerät bleibt in seiner Recovery, bis es ein vollständiges Image erhält.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop and close</source>
+        <translation>Abbrechen und schließen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep installing</source>
+        <translation>Weiter installieren</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>BTP Traffic</source>
         <translation>BTP-Verkehr</translation>
     </message>
@@ -5360,7 +5511,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="+377"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="+383"/>
         <source>(No Recent Projects)</source>
         <translation>(Keine zuletzt geöffneten Projekte)</translation>
     </message>
@@ -5524,12 +5675,12 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     <name>traceview::ManageUsersDialog</name>
     <message>
         <location filename="../lib/core/manageusersdialog.cpp" line="+18"/>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Manage Developer Users</source>
         <translation>Entwickler-Benutzer verwalten</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-14"/>
         <source>Add...</source>
         <translation>Hinzufügen...</translation>
     </message>
@@ -5544,7 +5695,12 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Passwort ändern...</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+13"/>
+        <source>These accounts only lock the editing tools. They do not protect your files, your settings or the robot from someone using this computer.</source>
+        <translation>Diese Konten sperren nur die Bearbeitungswerkzeuge. Sie schützen Ihre Dateien, Ihre Einstellungen und den Roboter nicht vor Personen, die diesen Computer benutzen.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <location line="+5"/>
         <location line="+6"/>
         <source>Add User</source>
@@ -5779,7 +5935,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::OtaClient</name>
     <message>
-        <location filename="../lib/ota/otaclient.cpp" line="+153"/>
+        <location filename="../lib/ota/otaclient.cpp" line="+161"/>
         <source>Something answered at this address, but not a TraceKit recovery.</source>
         <translation>An dieser Adresse hat etwas geantwortet, aber keine TraceKit-Recovery.</translation>
     </message>
@@ -5789,43 +5945,53 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Keine Adresse für dieses Gerät: Verbinden Sie es über TCP oder legen Sie seine OTA-Adresse in den Geräteeinstellungen fest.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
+        <source>Upload cancelled. A device already in its recovery stays there until it receives a whole image.</source>
+        <translation>Upload abgebrochen. Ein Gerät, das bereits in seiner Recovery ist, bleibt dort, bis es ein vollständiges Image erhält.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <location line="+110"/>
         <source>No address for this device.</source>
         <translation>Keine Adresse für dieses Gerät.</translation>
     </message>
     <message>
-        <location line="-103"/>
+        <location line="-104"/>
         <source>Couldn&apos;t open %1</source>
         <translation>%1 konnte nicht geöffnet werden</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>%1 is not an ESP application image (use the firmware.bin of the build, not the merged or bootloader one).</source>
         <translation>%1 ist kein ESP-Anwendungsimage (verwenden Sie die firmware.bin des Builds, nicht die zusammengeführte oder die des Bootloaders).</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+31"/>
         <source>The recovery is already writing another upload.</source>
         <translation>Die Recovery schreibt bereits einen anderen Upload.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>The image has %1 KB; the app partition holds %2 KB.</source>
         <translation>Das Image hat %1 KB; die App-Partition fasst %2 KB.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>No device password to sign the upload with.</source>
         <translation>Kein Gerätepasswort, um den Upload zu signieren.</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
         <source>The device refused the signature: wrong password (the device&apos;s password E). %1</source>
         <translation>Das Gerät hat die Signatur abgelehnt: falsches Passwort (Passwort E des Geräts). %1</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+4"/>
+        <source>The device stopped answering during the upload. If it had received the whole image, it may still start it.</source>
+        <translation>Das Gerät hat während des Uploads aufgehört zu antworten. Falls es das vollständige Image schon hatte, startet es dieses womöglich noch.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>No device password to sign with.</source>
         <translation>Kein Gerätepasswort zum Signieren.</translation>
     </message>
@@ -5853,7 +6019,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Keine gültige Anwendung, oder der Bootvorgang hat sie gewählt.</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Cannot read the file: %1</source>
         <translation>Datei kann nicht gelesen werden: %1</translation>
     </message>
@@ -5863,12 +6029,12 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Kein ESP-Anwendungsimage (es muss mit 0xE9 beginnen). Verwenden Sie die Anwendungs-.bin aus build/, nicht die zusammengeführte.</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+166"/>
         <source>Installed</source>
         <translation>Installiert</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
@@ -5889,13 +6055,13 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     </message>
     <message>
         <location line="+19"/>
-        <location line="+126"/>
-        <location line="+365"/>
+        <location line="+129"/>
+        <location line="+395"/>
         <source>Choose file…</source>
         <translation>Datei auswählen…</translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-536"/>
         <source>New firmware</source>
         <translation>Neue Firmware</translation>
     </message>
@@ -5916,36 +6082,36 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     </message>
     <message>
         <location line="+6"/>
-        <location line="+79"/>
+        <location line="+82"/>
         <source>Back to the application</source>
         <translation>Zurück zur Anwendung</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-81"/>
         <source>Leave the recovery for the application already installed.</source>
         <translation>Recovery verlassen und die bereits installierte Anwendung starten.</translation>
     </message>
     <message>
         <location line="-9"/>
-        <location line="+87"/>
-        <location line="+501"/>
+        <location line="+90"/>
+        <location line="+531"/>
         <source>Install</source>
         <translation>Installieren</translation>
     </message>
     <message>
-        <location line="-501"/>
-        <location line="+365"/>
+        <location line="-531"/>
+        <location line="+395"/>
         <source>Change…</source>
         <translation>Ändern…</translation>
     </message>
     <message>
-        <location line="-364"/>
-        <location line="+500"/>
+        <location line="-394"/>
+        <location line="+530"/>
         <source>Restart and install</source>
         <translation>Neu starten und installieren</translation>
     </message>
     <message>
-        <location line="-468"/>
+        <location line="-498"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer reaches? Without a known network the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 hat in %2 s nicht als Recovery geantwortet. Ist es in einem WLAN-Netz, das dieser Computer erreicht? Ohne bekanntes Netz öffnet die Recovery ein eigenes (&quot;btp-&lt;name&gt;&quot;).</translation>
     </message>
@@ -5960,7 +6126,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Die Recovery hat das Image angenommen und gestartet. Verbinden Sie das Gerät, um es laufen zu sehen.</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>%1 is running %2.</source>
         <translation>%1 läuft mit %2.</translation>
     </message>
@@ -5970,13 +6136,13 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>%1: läuft mit %2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+22"/>
+        <location line="+15"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+49"/>
         <source>Select Firmware</source>
         <translation>Firmware auswählen</translation>
     </message>
@@ -5987,17 +6153,17 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     </message>
     <message>
         <location line="+20"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Install Firmware</source>
         <translation>Firmware installieren</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
         <source>Password of %1 (the one its key was provisioned with). It stays on this computer: the upload is signed with it.</source>
         <translation>Passwort von %1 (das, mit dem sein Schlüssel eingerichtet wurde). Es bleibt auf diesem Computer: Der Upload wird damit signiert.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>This image was built for %1, and %2 is an %3. Install it anyway?</source>
         <translation>Dieses Image wurde für %1 erstellt, und %2 ist ein %3. Trotzdem installieren?</translation>
     </message>
@@ -6007,17 +6173,23 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Trotzdem installieren</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-312"/>
+        <location line="+312"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+35"/>
+        <source>Cancelled before anything was sent.</source>
+        <translation>Abgebrochen, bevor etwas gesendet wurde.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Leaving the recovery…</source>
         <translation>Recovery wird verlassen…</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+53"/>
         <source>In the recovery</source>
         <translation>In der Recovery</translation>
     </message>
@@ -6200,7 +6372,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Name</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+85"/>
         <source>Checking…</source>
         <translation>Wird geprüft…</translation>
     </message>
@@ -6210,17 +6382,17 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Hochladen…</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+264"/>
         <source>Uploading… %p%</source>
         <translation>Hochladen… %p%</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>Offline</source>
         <translation>Offline</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-284"/>
         <source>asked for (btp -recovery)</source>
         <translation>angefordert (btp -recovery)</translation>
     </message>
@@ -6260,14 +6432,14 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Recovery</translation>
     </message>
     <message>
-        <location line="+62"/>
-        <location line="+70"/>
         <location line="+75"/>
+        <location line="+77"/>
+        <location line="+91"/>
         <source>(none)</source>
         <translation>(keine)</translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-165"/>
         <source>Connect the device over TCP (or once, so it reports its address), or set its OTA address in Device Settings.</source>
         <translation>Verbinden Sie das Gerät über TCP (oder einmal, damit es seine Adresse meldet), oder legen Sie seine OTA-Adresse in den Geräteeinstellungen fest.</translation>
     </message>
@@ -6297,18 +6469,18 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Recovery verlassen und die vorhandene Anwendung starten.</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+192"/>
+        <location line="+22"/>
+        <location line="+218"/>
         <source>Restarting…</source>
         <translation>Neustart…</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-151"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer can reach? Without a known network, the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 hat in %2 s nicht als Recovery geantwortet. Ist es in einem WLAN-Netz, das dieser Computer erreichen kann? Ohne bekanntes Netz öffnet die Recovery ein eigenes (&quot;btp-&lt;name&gt;&quot;).</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+39"/>
         <source>In recovery</source>
         <translation>In der Recovery</translation>
     </message>
@@ -6348,7 +6520,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Nicht erreichbar</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+73"/>
         <source>%1 will restart into its recovery and receive %2. Then it starts the new firmware by itself.</source>
         <translation>%1 startet in seine Recovery neu und empfängt %2. Danach startet es die neue Firmware selbst.</translation>
     </message>
@@ -6358,30 +6530,37 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Neu starten und hochladen</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-228"/>
+        <location line="+228"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+67"/>
+        <source>%1: upload cancelled.</source>
+        <translation>%1: Upload abgebrochen.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+4"/>
         <location line="+6"/>
-        <location line="+9"/>
-        <location line="+2"/>
+        <location line="+10"/>
+        <location line="+3"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="-197"/>
-        <location line="+61"/>
-        <location line="+22"/>
-        <location line="+25"/>
-        <location line="+78"/>
-        <location line="+11"/>
+        <location line="-254"/>
+        <location line="+85"/>
+        <location line="+20"/>
+        <location line="+35"/>
+        <location line="+101"/>
+        <location line="+13"/>
         <source>Firmware Upload</source>
         <translation>Firmware-Upload</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-182"/>
         <source>Reported by the running application.</source>
         <translation>Von der laufenden Anwendung gemeldet.</translation>
     </message>
@@ -6391,7 +6570,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Passwort E von %1 (das, mit dem sein Schlüssel eingerichtet wurde). Es bleibt auf diesem Computer: Der Upload wird damit signiert.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+20"/>
         <source>%1 is not in the recovery, and TraceView is not connected to it to restart it there. Connect it, or send &quot;btp -recovery&quot; from its terminal.</source>
         <translation>%1 ist nicht in der Recovery, und TraceView ist nicht damit verbunden, um es dorthin neu zu starten. Verbinden Sie es oder senden Sie &quot;btp -recovery&quot; von seinem Terminal.</translation>
     </message>
@@ -6588,7 +6767,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::PushButtonConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-743"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-750"/>
         <source>Which device this button&apos;s commands are sent to.</source>
         <translation>An welches Gerät die Befehle dieser Schaltfläche gesendet werden.</translation>
     </message>
@@ -6699,14 +6878,34 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <source>Debounce</source>
         <translation>Entprellung</translation>
     </message>
+    <message>
+        <location line="+88"/>
+        <source>Only for Pulse buttons: a Momentary button acts while it is held, which a question would interrupt.</source>
+        <translation>Nur für Impuls-Tasten: Eine Momenttaste wirkt, solange sie gehalten wird, und eine Frage würde das unterbrechen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Asks before the command goes out.</source>
+        <translation>Fragt nach, bevor der Befehl gesendet wird.</translation>
+    </message>
 </context>
 <context>
     <name>traceview::PushButtonWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+227"/>
-        <location line="+34"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+270"/>
+        <location line="+44"/>
         <source>Push Button</source>
         <translation>Taster</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Send command</source>
+        <translation>Befehl senden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>Dies an das Gerät senden?</translation>
     </message>
 </context>
 <context>
@@ -6798,7 +6997,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Wird verwendet, wenn mDNS für den .local-Namen des Roboters nicht antwortet. Wird mit der zuletzt gefundenen Adresse gefüllt; bearbeiten, um eine von Hand festzulegen.</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+109"/>
         <location line="+11"/>
         <source>Automatic (%1)</source>
         <translation>Automatisch (%1)</translation>
@@ -6960,15 +7159,51 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-206"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-211"/>
         <source>Unknown scene &quot;%1&quot;</source>
         <translation>Unbekannte Szene „%1“</translation>
     </message>
 </context>
 <context>
+    <name>traceview::ScriptReviewDialog</name>
+    <message>
+        <location filename="../lib/diagram/scriptreviewdialog.cpp" line="+20"/>
+        <source>Run this project&apos;s scripts?</source>
+        <translation>Die Skripte dieses Projekts ausführen?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>These devices have a script that came with the project file and was not accepted on this computer yet. A running script can send commands to the device.</source>
+        <translation>Diese Geräte haben ein Skript, das mit der Projektdatei kam und auf diesem Computer noch nicht akzeptiert wurde. Ein laufendes Skript kann Befehle an das Gerät senden.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>and %n more</source>
+        <translation>
+            <numerusform>und %n weiterer</numerusform>
+            <numerusform>und %n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>To read a script or turn it on later, click the script icon on the device&apos;s card.</source>
+        <translation>Um ein Skript zu lesen oder später einzuschalten, klicken Sie auf das Skriptsymbol auf der Karte des Geräts.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Run scripts</source>
+        <translation>Skripte ausführen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep off</source>
+        <translation>Aus lassen</translation>
+    </message>
+</context>
+<context>
     <name>traceview::SerialManager</name>
     <message>
-        <location filename="../lib/core/serialmanager.cpp" line="+119"/>
+        <location filename="../lib/core/serialmanager.cpp" line="+132"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 Baud setzt den ESP32-S3 in seinen Bootloader zurück; verwende 115200</translation>
     </message>
@@ -7063,19 +7298,19 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     </message>
     <message>
         <location line="-217"/>
-        <location line="+383"/>
+        <location line="+390"/>
         <source>Diagnostics</source>
         <translation>Diagnose</translation>
     </message>
     <message>
-        <location line="-382"/>
-        <location line="+478"/>
+        <location line="-389"/>
+        <location line="+484"/>
         <location line="+5"/>
         <source>Updates</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location line="-458"/>
+        <location line="-464"/>
         <source>Project and startup preferences shared by the application.</source>
         <translation>Projekt- und Starteinstellungen der Anwendung.</translation>
     </message>
@@ -7364,7 +7599,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>KI-Assistenten wie Claude die Steuerung von TraceView erlauben</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>An assistant connected over MCP can then create workspaces and widgets, read telemetry and take screenshots of this window. Its dashboard edits can be undone.</source>
         <translation>Ein über MCP verbundener Assistent kann dann Arbeitsbereiche und Widgets anlegen, Telemetrie lesen und Bildschirmfotos dieses Fensters machen. Seine Änderungen am Dashboard lassen sich rückgängig machen.</translation>
     </message>
@@ -7374,12 +7609,12 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Alles ohne Nachfrage erlauben</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>The assistant can then connect devices, send them commands, flash firmware, delete things and overwrite files without a confirmation each time. Only for assistants you trust.</source>
         <translation>Der Assistent kann dann Geräte verbinden, ihnen Befehle senden, Firmware flashen, Dinge löschen und Dateien überschreiben, ohne jedes Mal nachzufragen. Nur für Assistenten, denen Sie vertrauen.</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+52"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
@@ -7474,7 +7709,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation> s</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Each notification is deleted this many seconds after it arrived.</source>
         <translation>Jede Benachrichtigung wird so viele Sekunden nach ihrem Eintreffen gelöscht.</translation>
     </message>
@@ -7559,8 +7794,8 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Zuletzt geprüft</translation>
     </message>
     <message>
-        <location line="-92"/>
-        <location line="+98"/>
+        <location line="-91"/>
+        <location line="+97"/>
         <source>Never</source>
         <translation>Nie</translation>
     </message>
@@ -7570,7 +7805,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Jetzt prüfen</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
         <source>Close app</source>
         <translation>App schließen</translation>
     </message>
@@ -7617,7 +7852,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::SliderConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+199"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+116"/>
         <source>Which device this slider&apos;s commands are sent to.</source>
         <translation>An welches Gerät die Befehle dieses Schiebereglers gesendet werden.</translation>
     </message>
@@ -7741,7 +7976,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::TcpTransport</name>
     <message>
-        <location filename="../lib/core/tcptransport.cpp" line="+169"/>
+        <location filename="../lib/core/tcptransport.cpp" line="+183"/>
         <source>TCP connection timed out</source>
         <translation>Zeitüberschreitung bei der TCP-Verbindung</translation>
     </message>
@@ -7885,7 +8120,17 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::ToggleSwitchWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+222"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+191"/>
+        <source>Send command</source>
+        <translation>Befehl senden</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>Dies an das Gerät senden?</translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>off</source>
         <translation>aus</translation>
     </message>
@@ -7898,7 +8143,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::TraceKitDialog</name>
     <message>
-        <location filename="../lib/devices/tracekitdialog.cpp" line="+74"/>
+        <location filename="../lib/devices/tracekitdialog.cpp" line="+81"/>
         <source>%1 — TraceKit</source>
         <translation>%1 — TraceKit</translation>
     </message>
@@ -7918,7 +8163,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Aktionen</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+71"/>
         <source>Firmware %1</source>
         <translation>Firmware %1</translation>
     </message>
@@ -7959,18 +8204,18 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
     </message>
     <message>
         <location line="+0"/>
-        <location line="+130"/>
+        <location line="+132"/>
         <source>Default</source>
         <translation>Standard</translation>
     </message>
     <message>
-        <location line="-121"/>
-        <location line="+201"/>
+        <location line="-123"/>
+        <location line="+216"/>
         <source>Reload</source>
         <translation>Neu laden</translation>
     </message>
     <message>
-        <location line="-199"/>
+        <location line="-214"/>
         <source>Apply</source>
         <translation>Anwenden</translation>
     </message>
@@ -7980,7 +8225,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Speichert jeden geänderten Wert auf dem Gerät (cfg -set).</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Reading the settings…</source>
         <translation>Einstellungen werden gelesen…</translation>
     </message>
@@ -8023,17 +8268,17 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Bereich %1 bis %2</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Back to the default, now (cfg -reset).</source>
         <translation>Jetzt auf den Standard zurücksetzen (cfg -reset).</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+39"/>
         <source>Nothing changed.</source>
         <translation>Nichts geändert.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+49"/>
         <source>Add…</source>
         <translation>Hinzufügen…</translation>
     </message>
@@ -8287,7 +8532,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+49"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+48"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Updates werden von Flatpak verwaltet. Verwenden Sie &apos;flatpak update&apos;.</translation>
     </message>
@@ -8295,27 +8540,27 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+44"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+17"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Updates werden von Flatpak verwaltet. Verwenden Sie &apos;flatpak update&apos;.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+21"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>SHA256SUMS.txt konnte nicht heruntergeladen werden: %1</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+73"/>
         <source>Couldn&apos;t download %1: %2</source>
         <translation>%1 konnte nicht heruntergeladen werden: %2</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-67"/>
         <source>%1 is not listed in SHA256SUMS.txt.</source>
         <translation>%1 ist nicht in SHA256SUMS.txt aufgeführt.</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+79"/>
         <source>Checksum mismatch for %1 -- the download may be corrupted.</source>
         <translation>Prüfsumme für %1 stimmt nicht -- der Download ist möglicherweise beschädigt.</translation>
     </message>
@@ -8363,7 +8608,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>HID-Gerät konnte nicht geöffnet werden: %1</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+128"/>
         <source>HID device disconnected</source>
         <translation>HID-Gerät getrennt</translation>
     </message>
@@ -8371,7 +8616,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
 <context>
     <name>traceview::WorkspaceStrip</name>
     <message>
-        <location filename="../lib/core/workspacestrip.cpp" line="+204"/>
+        <location filename="../lib/core/workspacestrip.cpp" line="+205"/>
         <source>New Workspace…</source>
         <translation>Neuer Arbeitsbereich…</translation>
     </message>

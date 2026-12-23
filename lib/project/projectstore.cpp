@@ -44,20 +44,39 @@ bool ProjectStore::saveAs(const QString& filePath) {
     meta["formatVersion"] = kFormatVersion;
     m_root["traceview"] = meta;
 
-    QSaveFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        m_lastError = file.errorString();
-        return false;
-    }
-
-    file.write(QJsonDocument(m_root).toJson(QJsonDocument::Indented));
-    if (!file.commit()) {
-        m_lastError = file.errorString();
+    if (!writeFile(filePath, QJsonDocument(m_root).toJson(QJsonDocument::Indented),
+                   QIODevice::Text, &m_lastError)) {
         return false;
     }
 
     m_currentPath = filePath;
+    m_fromNewerVersion = false;
     return true;
+}
+
+bool ProjectStore::writesInPlace(const QString& filePath) {
+    return filePath.startsWith(QLatin1String("content:"), Qt::CaseInsensitive);
+}
+
+bool ProjectStore::writeFile(const QString& filePath, const QByteArray& data,
+                             QIODevice::OpenMode extraMode, QString* error) {
+    QSaveFile file(filePath);
+    QIODevice::OpenMode mode = QIODevice::WriteOnly | extraMode;
+    if (writesInPlace(filePath)) {
+        file.setDirectWriteFallback(true);
+        // Written over the old content, not beside it: without this a
+        // shorter file would keep the tail of the longer one it replaces.
+        mode |= QIODevice::Truncate;
+    }
+    bool ok = file.open(mode);
+    if (ok) {
+        file.write(data);
+        ok = file.commit();
+    }
+    if (!ok && error != nullptr) {
+        *error = file.errorString();
+    }
+    return ok;
 }
 
 bool ProjectStore::load(const QString& filePath) {
@@ -76,12 +95,16 @@ bool ProjectStore::load(const QString& filePath) {
 
     m_root = doc.object();
     m_currentPath = filePath;
+    // Files from before the version was written count as the first one.
+    m_fromNewerVersion =
+        section("traceview").value("formatVersion").toInt(kFormatVersion) > kFormatVersion;
     return true;
 }
 
 void ProjectStore::reset() {
     m_root = QJsonObject();
     m_currentPath.clear();
+    m_fromNewerVersion = false;
     m_lastError.clear();
 }
 

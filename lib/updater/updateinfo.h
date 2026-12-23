@@ -17,6 +17,7 @@ struct UpdateInfo {
     qint64 assetSize = 0;
     QUrl checksumsUrl;      // browser_download_url of SHA256SUMS.txt
     bool prerelease = false;
+    QString sha256;         // of the downloaded asset, once it matched SHA256SUMS.txt
 };
 
 }  // namespace traceview

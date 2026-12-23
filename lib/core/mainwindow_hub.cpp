@@ -3,7 +3,6 @@
 
 #include "mainwindow.h"
 
-#include <QDateTime>
 #include <algorithm>
 
 #if defined(Q_OS_WIN)
@@ -22,6 +21,7 @@
 #include "diagnostics/notificationlog.h"
 #include "ota/otadevicepanel.h"
 #include "protocol/btpbackend.h"
+#include "protocol/monotonicclock.h"
 #include "traceview/version.h"
 #include "crash/sessionmarker.h"
 #ifdef TRACEVIEW_ENABLE_USB_HID
@@ -133,7 +133,7 @@ QVector<HubPeer> MainWindow::hubPeersFor(const QString& parentDeviceId) {
     // has no name here yet: ask the hub for that robot's manifest (answered
     // from the dongle's own cache) and label it on a later poll.
     constexpr qint64 kNameRequestCooldownMs = 5000;
-    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    const qint64 nowMs = MonotonicClock::nowMs();
     const QHash<quint32, QString> names = m_hubPeerNames.value(parentDeviceId);
     auto* btp = qobject_cast<BtpBackend*>(m_deviceConnections.value(parentDeviceId)->backend());
     QVector<HubPeer> peers = m_hubPeerWatches[parentDeviceId].accumulator.peers();
@@ -176,7 +176,7 @@ void MainWindow::reconcileHubChildPresence() {
 
     syncHubPeerWatches();
 
-    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    const qint64 nowMs = MonotonicClock::nowMs();
     bool anyChanged = false;
     const QVector<Device> devices = m_devicesGrid->devices();
     for (const Device& stored : devices) {
@@ -195,7 +195,7 @@ void MainWindow::reconcileHubChildPresence() {
         qint64 lastPeerFrameMs = 0;
         if (DeviceConnection* c = m_deviceConnections.value(device.id)) {
             if (auto* btp = qobject_cast<BtpBackend*>(c->backend())) {
-                lastPeerFrameMs = btp->lastPeerDataFrameMsSinceEpoch();
+                lastPeerFrameMs = btp->lastPeerDataFrameMs();
             }
         }
         const bool dataFlowing = lastPeerFrameMs != 0 && nowMs - lastPeerFrameMs < kPeerFrameLiveMs;

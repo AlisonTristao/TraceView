@@ -174,7 +174,7 @@ void TestBindingResolver::gridBindsWidgetByNameToTheNewIds() {
     // (the same appendFieldSample() bookkeeping the widget's own
     // onFieldSample() runs once the source/topic match).
     const traceview::ChartConfig& parsed = chart->config();
-    QVector<traceview::TelemetrySeriesBuffer> buffers = traceview::resizeChartBuffers({}, parsed);
+    QVector<traceview::TelemetrySeriesBuffer> buffers = traceview::resizeChartBuffers({}, {}, parsed);
     traceview::appendFieldSample(buffers, parsed, 4, 1000, 1.5);
     traceview::appendFieldSample(buffers, parsed, 3, 1000, -2.0);
     traceview::appendFieldSample(buffers, parsed, 1, 2000, 99.0);  // the old "ax" id

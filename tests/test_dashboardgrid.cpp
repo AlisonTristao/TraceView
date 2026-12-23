@@ -1,8 +1,12 @@
+#include <QAction>
+#include <QApplication>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPainter>
+#include <QPointer>
 #include <QSignalSpy>
 #include <QStringList>
+#include <QTimer>
 #include <QtTest>
 
 #include "dashboard/dashboardcell.h"
@@ -10,6 +14,7 @@
 #include "dashboard/dashboarditem.h"
 #include "dashboard/dashboardwidget.h"
 #include "dashboard/widgets/chartwidgets.h"
+#include "dashboard/widgets/controlwidgets.h"
 #include "traceview/framestyle.h"
 #include "traceview/thememanager.h"
 
@@ -72,6 +77,7 @@ class TestDashboardGrid : public QObject {
 
 private slots:
     void addItemPushesUndoableCommand();
+    void ledGoesOutWhenItsDeviceDrops();
     void removeSelectedPushesUndoableCommand();
     void renameSelectedUpdatesDisplayName();
     void setSelectedKeyRejectsDuplicateKeys();
@@ -107,7 +113,45 @@ private slots:
     void insertItemRejectsUnknownTypeAndTakenKey();
     void itemAddressedEditsAreUndoableAndLeaveSelectionAlone();
     void setItemGeometryRejectsOffCanvas();
+    void widgetsOfUnknownTypesSurviveLoadAndSave();
+    void openGearMenuSurvivesItsWidgetGoingAway();
+    void gearMenuAppliesOptionsAndGoesAwayWhenClosed();
+    void undoingARemoveRestoresTheLayer();
+    void changingATypeKeepsTheLayerOnScreen();
+    void undoNeverLeavesAWidgetBelowTheCanvas();
+    void pasteStaysInsideEveryLayoutsCanvas();
+    void repeatedItemIdsAreToldApart();
 };
+
+void TestDashboardGrid::ledGoesOutWhenItsDeviceDrops() {
+    DashboardGrid grid;
+    grid.fromJson({{"items", QJsonArray{QJsonObject{{"id", "led"},
+                                                    {"type", "led"},
+                                                    {"key", "led"},
+                                                    {"x", 0.0},
+                                                    {"y", 0.0},
+                                                    {"width", 0.5},
+                                                    {"height", 0.5},
+                                                    {"config", QJsonObject{{"deviceId", "dev"},
+                                                                           {"sourceId", "0x1"},
+                                                                           {"topicId", "0x0101"},
+                                                                           {"fieldId", 2}}}}}}});
+    auto* led = dynamic_cast<traceview::LedWidget*>(grid.keyedWidgets().value("led"));
+    QVERIFY(led);
+    grid.setDeviceConnected("dev", true);
+    led->onFieldSample({1, 0x0101, 2, 0}, 0, 1.0);
+    QVERIFY(led->isOn());
+
+    grid.setDeviceConnected("other", true);
+    grid.setDeviceConnected("other", false);
+    QVERIFY(led->isOn());
+    grid.setDeviceConnected("dev", false);
+    QVERIFY(!led->isOn());
+
+    // Back, it waits for a new reading.
+    grid.setDeviceConnected("dev", true);
+    QVERIFY(!led->isOn());
+}
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
     DashboardGrid grid;
@@ -1175,6 +1219,293 @@ void TestDashboardGrid::setItemGeometryRejectsOffCanvas() {
     QCOMPARE(grid.findItem(id)->geometry(DashboardBreakpoint::Large).x, 0.5);
     QCOMPARE(grid.undoStack()->count(), 1);
     QCOMPARE(DashboardGrid::gridColumns(DashboardBreakpoint::Large), 60);
+}
+
+// A project from a newer TraceView can hold widget types this one doesn't
+// have: they aren't shown, but saving must not lose them.
+void TestDashboardGrid::widgetsOfUnknownTypesSurviveLoadAndSave() {
+    const auto known = [](const QString& id) {
+        return QJsonObject{{"id", id}, {"type", "dummy_line"}, {"x", 0.0},
+                           {"y", 0.0}, {"width", 0.5},         {"height", 0.5}};
+    };
+    const auto unknown = [](const QString& id) {
+        return QJsonObject{{"id", id},
+                           {"type", "hologram"},
+                           {"config", QJsonObject{{"depth", 3}}},
+                           {"fromTheFuture", QJsonArray{1, 2}},
+                           {"layouts", QJsonObject{{"huge", QJsonObject{{"x", 0.123}}}}}};
+    };
+    const auto ids = [](const QJsonObject& json) {
+        QStringList result;
+        for (const QJsonValue& item : json.value("items").toArray()) {
+            result << item.toObject().value("id").toString();
+        }
+        return result;
+    };
+
+    DashboardGrid grid;
+    grid.fromJson({{"verticalUnit", "page"},
+                   {"items", QJsonArray{unknown("u1"), known("a"), unknown("u2"), unknown("u3"),
+                                        known("b"), unknown("u4")}}});
+    QCOMPARE(grid.items().size(), 2);  // only what can be shown
+    QJsonObject saved = grid.toJson();
+    QCOMPARE(ids(saved), QStringList({"u1", "a", "u2", "u3", "b", "u4"}));
+    QCOMPARE(saved.value("items").toArray().at(2).toObject(), unknown("u2"));
+
+    // Through another load, and with the known ones edited around them.
+    DashboardGrid again;
+    again.fromJson(saved);
+    QCOMPARE(again.toJson(), saved);
+    QCOMPARE(again.removeItems({"a", "b"}), 2);
+    QCOMPARE(ids(again.toJson()), QStringList({"u1", "u2", "u3", "u4"}));
+    again.undoStack()->undo();
+    QCOMPARE(ids(again.toJson()).size(), 6);
+
+    // They belong to the dashboard they came with.
+    again.fromJson({});
+    QVERIFY(ids(again.toJson()).isEmpty());
+}
+
+namespace {
+// Presses the header gear of the grid's only cell (Run mode).
+void pressGear(DashboardGrid& grid) {
+    auto* cell = grid.findChild<DashboardCell*>();
+    QVERIFY(cell);
+    const int header = ThemeManager::instance().currentDensity().headerHeight;
+    QTest::mouseClick(cell, Qt::LeftButton, {}, QPoint(cell->width() - 13, header / 2));
+}
+}  // namespace
+
+// The dashboard can be replaced while a gear menu is open (the AI assistant
+// switching workspace, for one): the menu goes with its cell.
+void TestDashboardGrid::openGearMenuSurvivesItsWidgetGoingAway() {
+    DashboardGrid grid;
+    grid.resize(1000, 700);
+    grid.addItem("dummy_line");
+    grid.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&grid));
+
+    bool wasOpen = false;
+    QTimer::singleShot(100, &grid, [&] {
+        wasOpen = QApplication::activePopupWidget() != nullptr;
+        grid.fromJson({});
+    });
+    pressGear(grid);
+    QTest::qWait(250);
+    QVERIFY(wasOpen);
+    QVERIFY(!QApplication::activePopupWidget());
+    QVERIFY(grid.items().isEmpty());
+}
+
+void TestDashboardGrid::gearMenuAppliesOptionsAndGoesAwayWhenClosed() {
+    DashboardGrid grid;
+    grid.resize(1000, 700);
+    grid.addItem("dummy_line");
+    const QString id = grid.items().first().id;
+    grid.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&grid));
+
+    QPointer<QWidget> menu;
+    bool checkedAfter = false;
+    bool stillOpen = false;
+    QTimer::singleShot(100, &grid, [&] {
+        menu = QApplication::activePopupWidget();
+        if (!menu) {
+            return;
+        }
+        for (QAction* action : menu->actions()) {
+            if (action->isCheckable()) {
+                const bool before = action->isChecked();
+                action->trigger();
+                checkedAfter = action->isChecked() != before;
+                break;
+            }
+        }
+        stillOpen = menu && menu->isVisible();
+        menu->close();
+    });
+    pressGear(grid);
+    QTest::qWait(250);
+    QVERIFY(checkedAfter);
+    QVERIFY(stillOpen);
+    QVERIFY(grid.findItem(id)->config.contains("view"));
+    QCOMPARE(grid.undoStack()->undoText(), QString("Set Widget Config"));
+    QVERIFY(!menu);
+}
+
+namespace {
+// The cells' order on screen, back to front (Qt keeps siblings in that order).
+QStringList stackedIds(const DashboardGrid& grid) {
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // replaced cells
+    QStringList ids;
+    for (QObject* child : grid.children()) {
+        auto* cell = qobject_cast<DashboardCell*>(child);
+        if (cell && !cell->isHidden() && grid.findItem(cell->itemId())) {
+            ids << cell->itemId();
+        }
+    }
+    return ids;
+}
+}  // namespace
+
+void TestDashboardGrid::undoingARemoveRestoresTheLayer() {
+    DashboardGrid grid;
+    for (const char* type : {"dummy_gauge", "led", "dummy_bar", "slider"}) {
+        grid.addItem(type);
+    }
+    grid.selectItem({});
+    const QStringList original = layerIds(grid);
+    const QString a = original[0];
+    const QString b = original[1];
+    grid.undoStack()->clear();
+
+    // One widget from the back: behind the others again, not over them.
+    grid.removeItems({a});
+    grid.undoStack()->undo();
+    grid.selectItem({});
+    QCOMPARE(layerIds(grid), original);
+    QCOMPARE(stackedIds(grid), original);
+
+    // Several at once, not neighbours.
+    grid.removeItems({a, original[2]});
+    grid.undoStack()->undo();
+    grid.selectItem({});
+    QCOMPARE(layerIds(grid), original);
+    QCOMPARE(stackedIds(grid), original);
+    grid.undoStack()->redo();
+    QCOMPARE(layerIds(grid), QStringList({b, original[3]}));
+    grid.undoStack()->undo();
+    grid.undoStack()->clear();
+
+    // The layer commands before it find the order they were recorded in.
+    grid.selectItem(a);
+    grid.bringSelectedToFront();
+    grid.removeItems({b});
+    grid.undoStack()->undo();
+    grid.undoStack()->undo();
+    QCOMPARE(layerIds(grid), original);
+}
+
+void TestDashboardGrid::changingATypeKeepsTheLayerOnScreen() {
+    DashboardGrid grid;
+    for (const char* type : {"dummy_gauge", "led", "slider"}) {
+        grid.addItem(type);
+    }
+    grid.selectItem({});
+    const QStringList original = layerIds(grid);
+    QVERIFY(grid.changeItemType(original[0], "dummy_bar"));
+    QCOMPARE(stackedIds(grid), original);
+    grid.undoStack()->undo();
+    QCOMPARE(stackedIds(grid), original);
+}
+
+void TestDashboardGrid::undoNeverLeavesAWidgetBelowTheCanvas() {
+    constexpr DashboardBreakpoint kSmall = DashboardBreakpoint::Small;
+    DashboardGrid grid;
+    grid.setBreakpoint(kSmall);
+    grid.addItem("led");
+    const QString id = grid.items().first().id;
+    for (int i = 0; i < 5; ++i) {
+        grid.growCanvasHeight();
+    }
+    QVERIFY(grid.setItemGeometry(id, kSmall, QRectF(0, 1.5, 0.5, 0.25)));
+    QVERIFY(grid.setItemGeometry(id, kSmall, QRectF(0, 0, 0.5, 0.25)));
+    while (grid.canvasHeightMultiplier(kSmall) > 0.0) {
+        grid.shrinkCanvasHeight();
+    }
+    // Undone from another layout too: the canvas is the recorded one's.
+    grid.setBreakpoint(DashboardBreakpoint::Medium);
+
+    const auto fits = [&] {
+        const DashboardItem* item = grid.findItem(id);
+        return !item || item->geometry(kSmall).y + item->geometry(kSmall).height <=
+                            grid.canvasPages(kSmall) + 1e-6;
+    };
+    while (grid.undoStack()->canUndo()) {
+        grid.undoStack()->undo();
+        QVERIFY(fits());
+    }
+    while (grid.undoStack()->canRedo()) {
+        grid.undoStack()->redo();
+        QVERIFY(fits());
+    }
+    QCOMPARE(grid.canvasHeightMultiplier(kSmall), 0.0);
+    QCOMPARE(grid.canvasHeightMultiplier(DashboardBreakpoint::Medium), 0.0);
+}
+
+void TestDashboardGrid::pasteStaysInsideEveryLayoutsCanvas() {
+    // A widget on the third page of a tall phone canvas, and one taller than
+    // a page, pasted into a workspace whose canvas is one page.
+    for (const QRectF& small : {QRectF(0, 1.5, 0.5, 0.25), QRectF(0, 0, 1.0, 1.6)}) {
+        DashboardGrid source;
+        source.setBreakpoint(DashboardBreakpoint::Small);
+        source.addItem("led");
+        const QString id = source.items().first().id;
+        for (int i = 0; i < 5; ++i) {
+            source.growCanvasHeight();
+        }
+        QVERIFY(source.setItemGeometry(id, DashboardBreakpoint::Small, small));
+        source.selectItem(id);
+        source.copySelected();
+
+        for (const DashboardBreakpoint shown :
+             {DashboardBreakpoint::Large, DashboardBreakpoint::Small}) {
+            DashboardGrid target;
+            target.setBreakpoint(shown);
+            target.pasteItem();
+            QCOMPARE(target.items().size(), 1);
+            for (const DashboardBreakpoint breakpoint :
+                 {DashboardBreakpoint::Small, DashboardBreakpoint::Medium,
+                  DashboardBreakpoint::Large}) {
+                const DashboardItem::Geometry g = target.items().first().geometry(breakpoint);
+                QVERIFY(g.width > 0.0 && g.height > 0.0);
+                QVERIFY(g.x >= 0.0 && g.x + g.width <= 1.0 + 1e-6);
+                QVERIFY(g.y >= 0.0);
+                QVERIFY(g.y + g.height <= target.canvasPages(breakpoint) + 1e-6);
+            }
+            // The same after a save and load: nothing had to be moved back.
+            DashboardGrid reloaded;
+            reloaded.fromJson(target.toJson());
+            const DashboardItem::Geometry saved =
+                target.items().first().geometry(DashboardBreakpoint::Small);
+            const DashboardItem::Geometry loaded =
+                reloaded.items().first().geometry(DashboardBreakpoint::Small);
+            QVERIFY(qAbs(saved.y - loaded.y) < 1e-6);
+            QVERIFY(qAbs(saved.height - loaded.height) < 1e-6);
+        }
+    }
+}
+
+// A hand-merged project can hold the same id twice.
+void TestDashboardGrid::repeatedItemIdsAreToldApart() {
+    const auto item = [](const QString& id, const QString& key, double x) {
+        return QJsonObject{{"id", id}, {"type", "led"}, {"key", key},    {"x", x},
+                           {"y", 0.0}, {"width", 0.25}, {"height", 0.25}};
+    };
+    const QJsonObject json{{"items", QJsonArray{item("a", "k", 0.0), item("b", "", 0.25),
+                                                item("a", "k", 0.5), item("a", "", 0.75)}}};
+    DashboardGrid grid;
+    grid.fromJson(json);
+    const QStringList ids = layerIds(grid);
+    QCOMPARE(ids.size(), 4);
+    QCOMPARE(QSet<QString>(ids.begin(), ids.end()).size(), 4);
+    // The first keeps its id and key, so do the ids nobody repeats.
+    QCOMPARE(ids[0], QString("a"));
+    QCOMPARE(ids[1], QString("b"));
+    QCOMPARE(grid.findItem("a")->key, QString("k"));
+    QVERIFY(grid.findItem(ids[2])->key.isEmpty());
+
+    // Runtime state and subscriptions go by id: loading the same file again
+    // gives the same ones, and so does what it saves.
+    DashboardGrid again;
+    again.fromJson(json);
+    QCOMPARE(layerIds(again), ids);
+    again.fromJson(grid.toJson());
+    QCOMPARE(layerIds(again), ids);
+
+    // No cell is left behind.
+    grid.fromJson({});
+    QVERIFY(grid.findChildren<DashboardCell*>().isEmpty());
 }
 
 QTEST_MAIN(TestDashboardGrid)

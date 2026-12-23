@@ -53,6 +53,9 @@ add_traceview_test(test_scenewidget traceview_dashboard traceview_project)
 add_traceview_test(test_device traceview_devices)
 add_traceview_test(test_deviceconfigdialog traceview_devices)
 add_traceview_test(test_devicesgrid traceview_devices)
+# The TraceKit panel against a fake device behind its Runner: applying settings,
+# a reconnect in the middle of it, value texts, closing.
+add_traceview_test(test_tracekitdialog traceview_devices)
 # hub.peers reassembly -- six parallel variable-length arrays arriving one
 # (field, element) at a time. Only traceview_devices: the accumulator lives
 # below the protocol layer on purpose (see lib/devices/hubpeeraccumulator.h),
@@ -78,6 +81,12 @@ add_traceview_test(test_controldata traceview_dashboard)
 # The control style sheet, the LED widget and a paint smoke test of every
 # control in every style (widgets/controlstyle.h, controlwidgets.h).
 add_traceview_test(test_controlstyle traceview_dashboard)
+# What the controls send and when: a held button always released, questions
+# before sending, positions kept across workspaces, wheel and keyboard on a
+# slider (dashboard/widgets/controlwidgets.h).
+add_traceview_test(test_controlwidgets traceview_dashboard)
+# A control bound to a device that refuses its command (core/serialwidgetbridge.h).
+add_traceview_test(test_serialwidgetbridge traceview_ui)
 # Layout hints and the layout review behind check_layout
 # (dashboard/layoutadvisor.h).
 add_traceview_test(test_layoutadvisor traceview_dashboard)
@@ -107,7 +116,7 @@ add_traceview_test(test_robotlogwidget traceview_dashboard)
 # topico 26: a Device that connects THROUGH another Device. traceview_ui so
 # it can build a real DeviceConnection/BtpBackend pair, which is what the
 # multiplexing test drives -- no port and no hardware are involved.
-add_traceview_test(test_hubtransport traceview_ui traceview_protocol btp::codec)
+add_traceview_test(test_hubtransport traceview_ui traceview_protocol btp::codec Qt6::Network)
 # The three-implementations-one-contract check: this derives the same key
 # octets as bally_OS's provisioner and the hub's console command, against a
 # vector that provisioner actually produced.
@@ -147,10 +156,20 @@ add_traceview_test(test_tcptransport traceview_ui Qt6::Network)
 # hardware in CI" paths: starts disconnected, closes/writes cleanly with
 # nothing open, invalid target fails without crashing).
 add_traceview_test(test_usbhidmanager traceview_ui)
+# The same class over a fake hidapi defined by the test: what reaches the app
+# when a device is closed, reopened or unplugged.
+if(TRACEVIEW_ENABLE_USB_HID)
+    add_traceview_test(test_usbhidsession traceview_ui hidapi::hidapi)
+endif()
 # One device's real connection (Transport + Backend pair, ambient reconnect
 # intent) -- see lib/core/deviceconnection.h. traceview_ui so it can
 # construct a BtpBackend the same way DeviceConnection itself does.
-add_traceview_test(test_deviceconnection traceview_ui Qt6::Network)
+add_traceview_test(test_deviceconnection traceview_ui Qt6::Network btp::node btp::codec)
+# MainWindow, DevicesGrid and DeviceConnection wired as in the app, against a
+# robot on 127.0.0.1 (fakerobot.h, a real btp::Node behind a QTcpServer).
+add_traceview_test(test_devicelifecycle traceview_ui Qt6::Network btp::node btp::codec)
+target_sources(test_devicelifecycle PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
+set_target_properties(test_devicelifecycle PROPERTIES AUTORCC ON)
 # Developer/User access mode (lib/core/usermodemanager.h): default "admin"
 # account seeding on first run, login/logout, and the account-management
 # mutators' Developer-mode gating (refusing to touch accounts, or to drop
@@ -159,14 +178,39 @@ add_traceview_test(test_deviceconnection traceview_ui Qt6::Network)
 # directory (see the test's own initTestCase()) so it neither reads nor
 # leaves behind the real TraceView account list.
 add_traceview_test(test_usermodemanager traceview_ui)
+# Accounts stored by earlier versions, and resuming the login on a new launch.
+add_traceview_test(test_usermodelegacy traceview_ui)
 add_traceview_test(test_mainwindowchrome traceview_ui)
+# Closing the window, or a TraceKit panel in it, with an install running.
+add_traceview_test(test_mainwindowclose traceview_ui traceview_ota)
+# A device's script (lib/diagram): the engine itself, then the app keeping the
+# running script in step with the project.
+add_traceview_test(test_scriptruntime traceview_diagram Qt6::Qml)
+add_traceview_test(test_devicescripts traceview_ui Qt6::Qml)
+target_sources(test_devicescripts PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
+set_target_properties(test_devicescripts PROPERTIES AUTORCC ON)
+# What the MCP tools ask the user, and that access can be taken back.
+add_traceview_test(test_agenttools traceview_ui Qt6::Qml)
+target_sources(test_agenttools PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
+set_target_properties(test_agenttools PROPERTIES AUTORCC ON)
+# Live samples reach the charts of the open dashboard, for their topic only.
+add_traceview_test(test_widgetsubscriptions traceview_ui)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.
 target_sources(test_startupbreakpoint PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc)
 set_target_properties(test_startupbreakpoint PROPERTIES AUTORCC ON)
+# The app-wide look against the looks pinned to workspaces, and number fields
+# of the Settings page that apply once typed.
+add_traceview_test(test_workspaceappearance traceview_ui)
+# Opening and saving a file of a newer TraceView through the MCP tools.
+add_traceview_test(test_newerproject traceview_ui)
 # Status messages as floating translucent cards over the dashboard.
 add_traceview_test(test_notificationtoasts traceview_ui)
+
+# Names and messages from a device or the network are never read as markup:
+# labels, message dialogs and tooltips (theme/dialogchrome.h).
+add_traceview_test(test_untrustedtext traceview_ui)
 
 # Generic telemetry value types (lib/telemetry) -- no BTP dependency at all
 # (traceview_telemetry links just Qt6::Core; see lib/CMakeLists.txt).
@@ -196,6 +240,9 @@ add_traceview_test(test_sessionclose traceview_protocol btp::codec)
 # (a full 512-byte line fits), the result back into the serial monitor, and
 # a second command while the first is still pending.
 add_traceview_test(test_serialrobotcommand traceview_protocol btp::codec btp::messages)
+# The catalog across sessions, against a real BTP node in the same process
+# (btppeer.h): lost manifest, reflash, another robot, restarted dongle.
+add_traceview_test(test_btpcatalogsession traceview_protocol btp::codec btp::messages)
 add_traceview_test(test_telemetryfieldrouter traceview_protocol)
 # topico 17 (assinaturas e controle de taxa): the STATUS v1/v2 payload parser
 # and the reference-counted SUBSCRIBE/UNSUBSCRIBE aggregation, both pure
@@ -214,6 +261,9 @@ add_traceview_test(test_logfilereader traceview_protocol)
 # allowed 4 seconds to answer (against TEST-NET-1, RFC 5737, unroutable), and
 # a signed upload/reboot against a fake recovery on a local QTcpServer.
 add_traceview_test(test_otaclient traceview_ota)
+# The two places an upload is started from (OtaTab, OtaDevicePanel): restart
+# into the recovery, upload, cancel, dialogs left open while devices change.
+add_traceview_test(test_otainstall traceview_ota)
 # Robot text made fit to show as plain text (backend/plaintext.h): ANSI
 # colours from TinyShell and ESP-IDF removed, cut sequences too.
 add_traceview_test(test_plaintext traceview_backend)

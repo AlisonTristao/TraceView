@@ -9,6 +9,18 @@ Settings > Connections > Scripts: turn it on and pick the port (default
 5170). It is off by default; on means reading **and** controlling. Only
 `127.0.0.1` is ever listened on.
 
+## Who can connect
+
+There is no password: while the bridge is on, **any program running on this
+computer** can connect, read the telemetry and send commands, including
+programs of another user logged in to the same computer. Turn it on only on a
+computer you trust, and off when you are done.
+
+Other computers cannot connect. A web page open in a browser on this computer
+can reach the port, so the first line of a connection must be a JSON object:
+otherwise the connection is closed and nothing after that line is read. An
+HTTP request is closed without an answer, anything else gets one error line.
+
 Code: `lib/agent/scriptbridgeserver.h` (protocol), `lib/core/scriptbridgehost.h`
 (devices, subscriptions, commands).
 
@@ -22,7 +34,8 @@ delayed ACKs can hold a small write for tens of milliseconds.
 ## Framing
 
 JSON Lines both ways: one JSON object per line, ended by `\n`, UTF-8. A
-line longer than 64 KB is discarded with an error.
+line longer than 64 KB is discarded with an error. A bad first line closes
+the connection (see "Who can connect"); a bad line later only gets an error.
 
 ## Messages
 
@@ -64,7 +77,9 @@ decoded:
 that sample are left out; of an array field only the first element is sent.
 
 A client that falls more than 1 MB behind loses stream lines until it
-catches up, then gets `{"dropped":N}` once.
+catches up, then gets `{"dropped":N}` once. Answers are never skipped: a
+client that keeps asking without reading is disconnected at 8 MB waiting. At
+most 32 clients are served at a time.
 
 ### Commands
 

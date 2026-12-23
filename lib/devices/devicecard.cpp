@@ -175,6 +175,14 @@ void DeviceCard::setCachedInfo(const QVector<DeviceInfoRecord>& info) {
     update();
 }
 
+void DeviceCard::setScriptOff(bool off) {
+    if (m_scriptOff == off) {
+        return;
+    }
+    m_scriptOff = off;
+    update();
+}
+
 void DeviceCard::setSelected(bool selected) {
     if (m_selected == selected) {
         return;
@@ -270,7 +278,7 @@ void DeviceCard::paintEvent(QPaintEvent*) {
     if (hasTools()) {
         drawToolsIcon(painter, toolsButtonRect(), headerFg);
     }
-    drawScriptIcon(painter, scriptButtonRect(), headerFg);
+    drawScriptIcon(painter, scriptButtonRect(), m_scriptOff ? palette.warning : headerFg);
     drawGearIcon(painter, gearButtonRect(), headerFg);
 
     // Signal: hub child links only, once the robot is confirmed online (an
@@ -358,6 +366,13 @@ void DeviceCard::paintEvent(QPaintEvent*) {
         const QString saved = tr("saved from the last connection");
         reportedLine =
             reportedLine.isEmpty() ? saved : saved + QString::fromUtf8(" \xC2\xB7 ") + reportedLine;
+    }
+    // First, so it is never the part that gets elided; the script icon opens
+    // the editor, which offers to run it.
+    if (m_scriptOff && !inRecovery) {
+        const QString off = tr("script off");
+        reportedLine =
+            reportedLine.isEmpty() ? off : off + QString::fromUtf8(" \xC2\xB7 ") + reportedLine;
     }
     const int reportedHeight = reportedLine.isEmpty() ? 0 : kBodyLineHeight + 4;
 

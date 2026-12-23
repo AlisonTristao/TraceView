@@ -2,6 +2,7 @@
 #include <QJsonObject>
 #include <QtMath>
 #include <QtTest>
+#include <algorithm>
 
 #include "dashboard/widgets/chartdata.h"
 
@@ -16,6 +17,7 @@ using traceview::ChartYAxisMode;
 using traceview::GaugeConfig;
 using traceview::parseChartConfig;
 using traceview::parseGaugeConfig;
+using traceview::denseColumnSamples;
 using traceview::resizeChartBuffers;
 using traceview::SeriesStatistics;
 using traceview::seriesStatistics;
@@ -73,6 +75,7 @@ private slots:
     void appendFieldSampleFeedsMultipleSeriesWithSameFieldId();
 
     void resizeCarriesOverByPositionAndTrims();
+    void resizeKeepsDataOnlyForTheSameField();
 
     void chartAxisGroupsGroupsSeriesByUnitInFirstAppearanceOrder();
     void chartAxisGroupsTreatsMissingUnitAsItsOwnGroup();
@@ -86,6 +89,8 @@ private slots:
     void statisticsOverTheWholeSeries();
     void statisticsOverASpanAndAnEmptyOne();
     void medianOfUnsortedDataAndSkippedMedian();
+    void statisticsSkipNonFiniteSamples();
+    void denseColumnsKeepExtremesNextToGaps();
 };
 
 void TestChartData::parsesDefaultsFromEmptyConfig() {
@@ -248,7 +253,7 @@ void TestChartData::resizeCarriesOverByPositionAndTrims() {
     previous[1].append(1, 9.0);
     // previous[2] stays empty
 
-    QVector<TelemetrySeriesBuffer> resized = resizeChartBuffers(previous, config);
+    QVector<TelemetrySeriesBuffer> resized = resizeChartBuffers(previous, config, config);
     QCOMPARE(resized.size(), 3);
     QCOMPARE(resized[0].values(), (QVector<double>{1.0, 2.0, 3.0}));
     QCOMPARE(resized[1].values(), (QVector<double>{9.0}));
@@ -256,8 +261,31 @@ void TestChartData::resizeCarriesOverByPositionAndTrims() {
 
     // Shrinking capacity trims from the front (oldest first).
     config.xLimit = 2;
-    resized = resizeChartBuffers(previous, config);
+    resized = resizeChartBuffers(previous, config, config);
     QCOMPARE(resized[0].values(), (QVector<double>{2.0, 3.0}));
+}
+
+void TestChartData::resizeKeepsDataOnlyForTheSameField() {
+    const ChartConfig before = configWithFields({1, 2, 3});
+    QVector<TelemetrySeriesBuffer> previous(3);
+    for (int i = 0; i < 3; ++i) {
+        previous[i].append(1, double(i + 1));
+    }
+
+    // Row 0 re-pointed, the others swapped: data follows its field.
+    const ChartConfig after = configWithFields({7, 3, 2});
+    const QVector<TelemetrySeriesBuffer> resized = resizeChartBuffers(previous, before, after);
+    QVERIFY(resized[0].samples().isEmpty());
+    QCOMPARE(resized[1].values(), (QVector<double>{3.0}));
+    QCOMPARE(resized[2].values(), (QVector<double>{2.0}));
+
+    // The same field ids of another topic, source or device are other fields.
+    ChartConfig otherTopic = before;
+    otherTopic.topicId = 9;
+    QVERIFY(resizeChartBuffers(previous, before, otherTopic)[0].samples().isEmpty());
+    ChartConfig otherDevice = before;
+    otherDevice.deviceId = QStringLiteral("other");
+    QVERIFY(resizeChartBuffers(previous, before, otherDevice)[0].samples().isEmpty());
 }
 
 void TestChartData::chartAxisGroupsGroupsSeriesByUnitInFirstAppearanceOrder() {
@@ -396,6 +424,38 @@ void TestChartData::medianOfUnsortedDataAndSkippedMedian() {
     QCOMPARE(noMedian.max, 9.0);
     QCOMPARE(noMedian.mean, 31.0 / 6.0);
     QCOMPARE(noMedian.median, 0.0);
+}
+
+void TestChartData::statisticsSkipNonFiniteSamples() {
+    const QVector<double> values = {qQNaN(), 3.0, -4.0, qInf(), 1.0, 2.0, qQNaN()};
+    const SeriesStatistics stats = seriesStatistics(values, 0, values.size() - 1);
+    QCOMPARE(stats.count, 4);
+    QCOMPARE(stats.min, -4.0);
+    QCOMPARE(stats.max, 3.0);
+    QCOMPARE(stats.mean, 0.5);
+    QCOMPARE(stats.median, 1.5);
+    QCOMPARE(stats.rms, std::sqrt(30.0 / 4.0));
+    QCOMPARE(seriesStatistics({qQNaN(), qInf()}, 0, 1).count, 0);
+}
+
+void TestChartData::denseColumnsKeepExtremesNextToGaps() {
+    // Ten samples per pixel column. The second column starts with a gap and
+    // peaks inside it: the peak must survive the reduction.
+    constexpr int kSamples = 40;
+    QVector<double> values(kSamples, 0.0);
+    values[10] = qQNaN();
+    values[14] = 9.0;
+    values[17] = -9.0;
+    // step 0.1, the newest sample at x = 3.95: columns 0..3.
+    const QVector<int> kept = denseColumnSamples(values, 3.95, 0.1);
+    QVERIFY(!kept.isEmpty());
+    QVERIFY(kept.contains(14));
+    QVERIFY(kept.contains(17));
+    QVERIFY(kept.contains(10));  // the gap itself still breaks the line
+    QVERIFY(std::is_sorted(kept.cbegin(), kept.cend()));
+
+    // Sparse series are drawn whole.
+    QVERIFY(denseColumnSamples(values, 400.0, 10.0).isEmpty());
 }
 
 }  // namespace

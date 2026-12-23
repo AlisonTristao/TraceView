@@ -118,13 +118,24 @@ void DevicesGrid::setDeviceRecovery(const QString& id, const QString& address) {
     emit deviceLiveStateChanged(m_devices[idx]);
 }
 
-void DevicesGrid::setDeviceTcpFallbackHost(const QString& id, const QString& address) {
+void DevicesGrid::setDeviceTcpFallbackHost(const QString& id, const QString& host,
+                                           const QString& address) {
     const int idx = indexOfDevice(id);
-    if (idx < 0 || address.isEmpty() || m_devices[idx].tcpFallbackHost == address) {
+    if (idx < 0 || address.isEmpty() || tcpFallbackFor(m_devices[idx], host) == address) {
         return;
     }
     m_devices[idx].tcpFallbackHost = address;
+    m_devices[idx].tcpFallbackOwner = host;
     emit deviceLiveStateChanged(m_devices[idx]);
+}
+
+void DevicesGrid::setDeviceTcpPeer(const QString& id, const QString& host, const QString& peerId) {
+    const int idx = indexOfDevice(id);
+    if (idx < 0) {
+        return;
+    }
+    m_devices[idx].tcpPeerHost = host;
+    m_devices[idx].tcpPeerId = peerId;
 }
 
 void DevicesGrid::setDeviceIdentity(const QString& id, const QString& btpVersion,
@@ -218,13 +229,23 @@ void DevicesGrid::refreshCard(int idx) {
     m_cards[idx]->setDevice(device);
 }
 
+void DevicesGrid::setDeviceScriptOff(const QString& id, bool off) {
+    const int idx = indexOfDevice(id);
+    if (idx >= 0) {
+        m_cards[idx]->setScriptOff(off);
+    }
+}
+
 void DevicesGrid::notifyCatalogChanged(const QString& id) {
     emit deviceCatalogChanged(id);
 }
 
 void DevicesGrid::applyInsertDevice(const Device& device, int index) {
     const int clampedIndex = qBound(0, index, m_devices.size());
-    m_devices.insert(clampedIndex, device);
+    // Nothing is connected yet, whatever the snapshot of a removed device says.
+    Device inserted = device;
+    copyLiveState(inserted, Device{});
+    m_devices.insert(clampedIndex, inserted);
 
     auto* card = new DeviceCard(this);
     connect(card, &DeviceCard::configRequested, this, &DevicesGrid::handleConfigRequested);
@@ -237,7 +258,7 @@ void DevicesGrid::applyInsertDevice(const Device& device, int index) {
     refreshCard(clampedIndex);
 
     relayout();
-    emit deviceAdded(device);
+    emit deviceAdded(inserted);
 }
 
 void DevicesGrid::applyRemoveDeviceById(const QString& id) {
@@ -259,14 +280,27 @@ void DevicesGrid::applyRemoveDeviceById(const QString& id) {
     emit deviceRemoved(id);
 }
 
-void DevicesGrid::applyUpdateDevice(const Device& device) {
+void DevicesGrid::applyUpdateDevice(const Device& device, const Device& replaced) {
     const int idx = indexOfDevice(device.id);
     if (idx < 0) {
         return;
     }
-    m_devices[idx] = device;
+    const Device current = m_devices.at(idx);
+    Device updated = device;
+    copyLiveState(updated, current);
+    if (device.tcpFallbackHost == replaced.tcpFallbackHost &&
+        device.tcpFallbackOwner == replaced.tcpFallbackOwner) {
+        updated.tcpFallbackHost = current.tcpFallbackHost;
+        updated.tcpFallbackOwner = current.tcpFallbackOwner;
+    }
+    updated.tcpPeerId = current.tcpPeerId;
+    updated.tcpPeerHost = current.tcpPeerHost;
+    if (device.blePeerUuid == replaced.blePeerUuid) {
+        updated.blePeerUuid = current.blePeerUuid;
+    }
+    m_devices[idx] = updated;
     refreshCard(idx);
-    emit deviceUpdated(device);
+    emit deviceUpdated(updated);
 }
 
 void DevicesGrid::resizeEvent(QResizeEvent* event) {
@@ -385,6 +419,7 @@ void DevicesGrid::handleConfigRequested(const QString& deviceId) {
         dialog.setConnectionStatus(device.connected);
         dialog.setReportedIdentity(device.btpVersion, device.btpId);
         dialog.setReportedInfo(device.reportedInfo);
+        dialog.setTcpFallback(device.tcpFallbackHost, device.tcpFallbackOwner);
         if (m_topicCatalogProvider) {
             dialog.setCatalogTopics(m_topicCatalogProvider(deviceId));
         }

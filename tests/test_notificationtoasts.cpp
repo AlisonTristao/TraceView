@@ -17,7 +17,21 @@ private slots:
     void aRepeatRefreshesTheNewestCard();
     void staysOutOfTheMouseAndInTheCorner();
     void hidesOnceEveryCardExpires();
+    void repaintsOnlyWhileFading();
 };
+
+namespace {
+class PaintCounter : public QObject {
+public:
+    int paints = 0;
+
+protected:
+    bool eventFilter(QObject*, QEvent* event) override {
+        paints += event->type() == QEvent::Paint ? 1 : 0;
+        return false;
+    }
+};
+}  // namespace
 
 void TestNotificationToasts::cardsStackUpToTheLimit() {
     QWidget host;
@@ -80,6 +94,26 @@ void TestNotificationToasts::hidesOnceEveryCardExpires() {
     QVERIFY(toasts.isVisible());
     QTRY_VERIFY_WITH_TIMEOUT(!toasts.isVisible(), 5000);
     QCOMPARE(toasts.cardCount(), 0);
+}
+
+void TestNotificationToasts::repaintsOnlyWhileFading() {
+    QWidget host;
+    host.resize(800, 600);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    NotificationToasts toasts(&host);
+    toasts.setArea(QRect(0, 0, 800, 600));
+    PaintCounter counter;
+    toasts.installEventFilter(&counter);
+    toasts.post(QStringLiteral("steady"), 2500, StatusSeverity::Info);
+    QTest::qWait(600);
+    QVERIFY(counter.paints > 2);  // fading in
+    counter.paints = 0;
+    QTest::qWait(1000);
+    QVERIFY2(counter.paints <= 1, qPrintable(QString::number(counter.paints)));
+    counter.paints = 0;
+    QTRY_VERIFY_WITH_TIMEOUT(!toasts.isVisible(), 5000);
+    QVERIFY(counter.paints > 2);  // fading out
 }
 
 QTEST_MAIN(TestNotificationToasts)

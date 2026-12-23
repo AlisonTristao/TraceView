@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QStringList>
+#include <QTimer>
 #include <algorithm>
 
 #if defined(Q_OS_WIN)
@@ -119,6 +120,7 @@ bool MainWindow::confirmDiscardChanges(const QString& title) {
 }
 
 void MainWindow::startNewProject() {
+    delete m_scriptQuestion;
     ProjectStore::instance().reset();
     WorkspaceManager::instance().reset();
     applyWorkspaceAppearance();  // a fresh workspace follows the app-wide look
@@ -150,7 +152,8 @@ void MainWindow::onSaveProject() {
     }
 
     syncProjectSections();
-    if (path.isEmpty()) {
+    // A newer version's file is not replaced by a plain Save.
+    if (path.isEmpty() || ProjectStore::instance().isFromNewerVersion()) {
         onSaveProjectAs();
         return;
     }
@@ -205,7 +208,8 @@ void MainWindow::onAddToGallery() {
         DialogPresenter::warning(this, tr("Add to Gallery"), error);
         return;
     }
-    if (name != current && DashboardGallery::contains(name) &&
+    if ((name != current || ProjectStore::instance().isFromNewerVersion()) &&
+        DashboardGallery::contains(name) &&
         DialogPresenter::question(
             this, tr("Add to Gallery"),
             tr("The gallery already has a dashboard named \"%1\". Replace it?").arg(name)) !=
@@ -262,6 +266,14 @@ void MainWindow::openRecentFile(const QString& path) {
         return;
     }
     addRecentFile(path);
+    if (ProjectStore::instance().isFromNewerVersion()) {
+        DialogPresenter::warning(this, tr("Open Project"), newerProjectWarning());
+    }
+}
+
+QString MainWindow::newerProjectWarning() {
+    return tr("This project was saved by a newer version of TraceView. Parts of it may be "
+              "missing here, so Save asks for a new file instead of replacing this one.");
 }
 
 bool MainWindow::loadProjectFile(const QString& path) {
@@ -279,6 +291,8 @@ bool MainWindow::loadProjectFile(const QString& path) {
     } else {
         WorkspaceManager::instance().fromJson(workspacesSection);
     }
+
+    delete m_scriptQuestion;  // about the project that was open
 
     // Devices first: a widget resolves its device when created and never
     // retries. Old projects have no devices section; fromJson() of an empty
@@ -301,6 +315,10 @@ bool MainWindow::loadProjectFile(const QString& path) {
     refreshLayersPanel();
     refreshWorkspaceStrip();
     markProjectClean();
+    // Later, so it never holds up the load -- nor asks when an assistant
+    // allowed to do everything opened the project (its tool has started the
+    // scripts by then).
+    QTimer::singleShot(0, this, &MainWindow::askAboutHeldScripts);
     return true;
 }
 
