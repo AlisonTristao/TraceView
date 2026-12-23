@@ -7,10 +7,12 @@
 
 #include "devices/device.h"
 
+class QPushButton;
+
 namespace traceview {
 
 // Every card's fixed size.
-inline const QSize kDeviceCardSize(260, 180);
+inline const QSize kDeviceCardSize(260, 212);
 
 // One device's card, painted like DashboardCell's header but fixed in size
 // and place. Clicks only emit signals; DevicesGrid handles selection and
@@ -50,6 +52,14 @@ public:
         return m_selected;
     }
 
+    // Whether the app is keeping this device online or trying to: a device in
+    // a retry loop is offline and still wanted, and its button must stop it.
+    // Kept apart from Device, which carries no connection intent.
+    void setConnectionWanted(bool wanted);
+    bool isConnectionWanted() const {
+        return m_connectionWanted;
+    }
+
 signals:
     void configRequested(const QString& deviceId);
     // Emitted on a click on the script icon, just left of the gear -- opens
@@ -63,7 +73,8 @@ signals:
     // Emitted on a plain click anywhere on the card except the gear button.
     // DevicesGrid owns turning this into an actual selection change.
     void selectRequested(const QString& deviceId);
-    // A click on the status dot. The dot itself follows setDevice().
+    // A click on the Connect/Stop/Disconnect button or on the status dot.
+    // Both follow setDevice() and setConnectionWanted(), never the click.
     void connectToggleRequested(const QString& deviceId);
 
 protected:
@@ -82,9 +93,13 @@ private:
     // Fixed geometry (doesn't depend on paint-time text layout) so both
     // paintEvent() and mousePressEvent() share one source of truth.
     QRect statusDotRect() const;
+    // Label, enabled state and place (bottom right) of m_connectButton.
+    void refreshConnectButton();
 
     Device m_device;
     QVector<DeviceInfoRecord> m_cachedInfo;
+    QPushButton* m_connectButton;
+    bool m_connectionWanted = false;
     bool m_selected = false;
     bool m_scriptOff = false;
 };

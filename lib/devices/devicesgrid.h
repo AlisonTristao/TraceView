@@ -53,6 +53,9 @@ public:
     // Live mirror, not undoable. Emits deviceLiveStateChanged(), not
     // deviceUpdated().
     void setDeviceConnected(const QString& id, bool connected);
+    // Connection intent, for the card's button (DeviceCard::
+    // setConnectionWanted()). Emits nothing.
+    void setDeviceConnectionWanted(const QString& id, bool wanted);
     // Device::keyRejected, live state like setDeviceConnected().
     void setDeviceKeyRejected(const QString& id, bool rejected);
     // Device::recoveryAddress, live state like setDeviceKeyRejected().

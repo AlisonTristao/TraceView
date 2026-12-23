@@ -127,6 +127,10 @@ quint32 MainWindow::deviceSelfSourceId(const Device& device) const {
 }
 
 void MainWindow::refreshDeviceStatusLabel() {
+    // The cards' connect buttons change at the same moments as this label.
+    for (const Device& device : m_devicesGrid->devices()) {
+        m_devicesGrid->setDeviceConnectionWanted(device.id, deviceConnectionWanted(device.id));
+    }
     if (!m_deviceStatusLabel) {
         return;
     }
@@ -679,15 +683,26 @@ void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
     refreshOtaTabDevices();
 }
 
+bool MainWindow::deviceConnectionWanted(const QString& deviceId) const {
+    const DeviceConnection* connection = m_deviceConnections.value(deviceId);
+    if (connection == nullptr) {
+        return false;
+    }
+    const auto resolved = m_autoResolvedLinks.constFind(deviceId);
+    return connection->wantsConnection() ||
+           (resolved != m_autoResolvedLinks.constEnd() && !deviceLinkConfigured(*resolved));
+}
+
 void MainWindow::onDeviceConnectToggleRequested(const QString& deviceId) {
     DeviceConnection* connection = m_deviceConnections.value(deviceId);
     if (!connection) {
         return;
     }
-    if (connection->wantsConnection()) {
+    if (deviceConnectionWanted(deviceId)) {
         m_autoResolvedLinks.remove(deviceId);  // stop looking for it, too
         dropLinkProbes(deviceId);
         connection->disconnectFrom();
+        refreshDeviceStatusLabel();
         return;
     }
     const QVector<Device> devices = m_devicesGrid->devices();
@@ -703,6 +718,7 @@ void MainWindow::onDeviceConnectToggleRequested(const QString& deviceId) {
         return;
     }
     applyDeviceTarget(connection, *device);
+    refreshDeviceStatusLabel();
 }
 
 void MainWindow::onDeviceConnectionStateChanged(const QString& deviceId, bool connected) {

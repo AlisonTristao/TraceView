@@ -490,7 +490,10 @@ private:
     // Mirrors a DeviceConnection's real state back into DevicesGrid's own
     // Device::connected (DeviceCard's status dot reads that field).
     void onDeviceConnectionStateChanged(const QString& deviceId, bool connected);
-    // DeviceCard's status-dot click (DevicesGrid::connectToggleRequested) --
+    // The user wants this device online: its connection is up or being
+    // retried, or an automatic link is still looking for the robot.
+    bool deviceConnectionWanted(const QString& deviceId) const;
+    // DeviceCard's connect button or status dot (DevicesGrid::connectToggleRequested) --
     // flips the matching DeviceConnection's intent (DeviceConnection::
     // wantsConnection()), not just its current connectedness, so this also
     // works to silence a device that's stuck retrying.

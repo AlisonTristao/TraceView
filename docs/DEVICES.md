@@ -218,7 +218,7 @@ from an unplug/replug, with no user action needed either time. A device with
 an empty target (`portName` for Serial, `usbPath` for UsbHid,
 `parentDeviceId`/`peerSourceId` for HubChannel) is simply "not configured"
 and never attempts to open.
-`disconnectFrom()` (or the status dot's connect-toggle click, see below) is
+`disconnectFrom()` (the card's Disconnect button or its status dot) is
 the only thing that turns the intent back off.
 
 **Per-widget device targeting**: every dashboard widget kind that talks to a

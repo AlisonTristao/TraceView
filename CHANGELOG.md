@@ -24,6 +24,10 @@ release flow.
 - Device scripts that arrive in a project file stay off until you accept
   them. Opening the project asks once and names the devices. Your own
   existing projects ask once after this update.
+- **Disconnect button** on every device card: Connect, Stop (while it keeps
+  retrying) or Disconnect. The status dot still works as a shortcut.
+- **AI assistants**: `connect_device` also reports whether TraceView is still
+  trying (`connecting`), and disconnecting never asks for permission.
 
 ### Changed
 

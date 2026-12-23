@@ -195,6 +195,8 @@ target_sources(test_agenttools PRIVATE ${CMAKE_SOURCE_DIR}/resources/projects/pr
 set_target_properties(test_agenttools PROPERTIES AUTORCC ON)
 # Live samples reach the charts of the open dashboard, for their topic only.
 add_traceview_test(test_widgetsubscriptions traceview_ui)
+# Disconnecting from the card or by the assistant tool, in the real window.
+add_traceview_test(test_devicedisconnect traceview_ui Qt6::Network btp::node btp::codec)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.
