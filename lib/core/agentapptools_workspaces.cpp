@@ -6,13 +6,11 @@
 #include "core/agentapptools.h"
 #include <QCoreApplication>
 #include <QJsonArray>
-#include <QMessageBox>
 #include <cmath>
 #include "agent/toolregistry.h"
 #include "core/mainwindow.h"
 #include "project/dashboardgallery.h"
 #include "project/workspacemanager.h"
-#include "theme/dialogpresenter.h"
 
 #include "agentapptools_p.h"
 
@@ -170,13 +168,12 @@ void AgentAppTools::registerWorkspaceTools(MainWindow* window, ToolRegistry* reg
             reply(AgentToolResult::error(QStringLiteral("The last workspace can't be deleted.")));
             return;
         }
-        if (DialogPresenter::question(
+        if (!confirm(
                 window, QCoreApplication::translate("AgentAppTools", "Delete Workspace"),
                 QCoreApplication::translate(
                     "AgentAppTools",
                     "An AI assistant wants to delete workspace \"%1\". This cannot be undone.")
-                    .arg(name),
-                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+                    .arg(name))) {
             reply(AgentToolResult::error(QStringLiteral("The user declined.")));
             return;
         }
