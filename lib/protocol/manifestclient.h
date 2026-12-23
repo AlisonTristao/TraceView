@@ -121,6 +121,11 @@ signals:
     // so its card's reported identity comes from here.
     void sourceDescribed(quint32 sourceId, quint32 bootId, quint32 configRevision);
 
+    // A NOT_MODIFIED carried another name or source_info than the cached
+    // manifest: `payload` is that one brought up to date, to be stored. The
+    // topics are the cached ones.
+    void cachedManifestOutdated(quint32 sourceId, const QByteArray& payload);
+
     // The source_info block (commands.md 3.12) of a SUCCESS for `sourceId`,
     // when it carried entries. Rides NOT_MODIFIED too (not covered by
     // config_revision).

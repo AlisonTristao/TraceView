@@ -21,6 +21,8 @@ private slots:
     void anotherRobotOnTheSameLinkReplacesTheList();
     void aRestartedDongleIsSubscribedWithItsNewBoot();
     void aRobotThatCannotSendItsCatalogStaysConnected();
+    void aNewFirmwareVersionReachesTheCacheWithTheSameTopics();
+    void aCacheThatCannotBeWrittenIsReportedOnce();
 
 private:
     static QStringList topicNames(const BtpBackend& backend) {
@@ -129,6 +131,66 @@ void TestBtpCatalogSession::aRobotThatCannotSendItsCatalogStaysConnected() {
     backend.onTransportConnectionChanged(true);
     QTest::qWait(6500);  // past the 5 s session watchdog
     QCOMPARE(lost.count(), 0);
+}
+
+// The topics are the same, so the robot answers NOT_MODIFIED, but the version
+// and name shown while it is offline come from the cache.
+void TestBtpCatalogSession::aNewFirmwareVersionReachesTheCacheWithTheSameTopics() {
+    BtpBackend backend(btp::kSerialTransport, BtpBackend::SessionStartMode::DirectBtp);
+    BtpPeer::Spec spec;
+    BtpPeer robot(backend, spec);
+    const auto cachedVersion = [&] {
+        QVector<CatalogTopicInfo> topics;
+        QVector<DeviceInfoRecord> info;
+        if (!BtpBackend::cachedDescription(spec.source, &topics, &info) || topics.size() != 2) {
+            return QString();
+        }
+        return info.value(0).value;
+    };
+    backend.onTransportConnectionChanged(true);
+    QTRY_COMPARE(cachedVersion(), QStringLiteral("1.0"));
+
+    backend.onTransportConnectionChanged(false);
+    spec.boot = 2;
+    spec.firmware = "2.0";
+    robot.powerOn(spec);
+    const int sent = robot.manifestsSent;
+    backend.onTransportConnectionChanged(true);
+    QTRY_COMPARE(cachedVersion(), QStringLiteral("2.0"));
+    QCOMPARE(robot.manifestsSent, sent);  // no whole catalog for it
+
+    ManifestStore::instance().setDirectory(m_dir.path());  // forgets the copy in memory
+    QCOMPARE(cachedVersion(), QStringLiteral("2.0"));
+}
+
+void TestBtpCatalogSession::aCacheThatCannotBeWrittenIsReportedOnce() {
+    QFile blocker(m_dir.filePath(QStringLiteral("not-a-folder")));
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    blocker.close();
+    ManifestStore::instance().setDirectory(blocker.fileName() + QStringLiteral("/manifests"));
+
+    BtpBackend backend(btp::kSerialTransport, BtpBackend::SessionStartMode::DirectBtp);
+    BtpPeer::Spec spec;
+    BtpPeer robot(backend, spec);
+    QSignalSpy status(&backend, &Backend::statusMessage);
+    const auto reports = [&] {
+        int count = 0;
+        for (const QList<QVariant>& call : status) {
+            count += call.at(0).toString().contains(QStringLiteral("not-a-folder")) ? 1 : 0;
+        }
+        return count;
+    };
+    backend.onTransportConnectionChanged(true);
+    QTRY_COMPARE(topicNames(backend).size(), 2);
+    QCOMPARE(reports(), 1);
+
+    backend.onTransportConnectionChanged(false);
+    spec.topics = 3;
+    robot.powerOn(spec);
+    backend.onTransportConnectionChanged(true);
+    QTRY_COMPARE(topicNames(backend).size(), 3);
+    QCOMPARE(reports(), 1);
+    ManifestStore::instance().setDirectory(m_dir.path());
 }
 
 QTEST_MAIN(TestBtpCatalogSession)

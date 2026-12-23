@@ -60,7 +60,10 @@ public:
     // valid until the next store()/evict()/clear()/setDirectory() -- which is
     // what NodeConfig::manifest_load()'s view contract needs.
     const QByteArray* find(quint32 sourceId, Origin origin = Origin::Direct);
-    void store(quint32 sourceId, const QByteArray& payload, Origin origin = Origin::Direct);
+    // Kept in memory either way; false, with `error` set, when it could not be
+    // written to disk.
+    bool store(quint32 sourceId, const QByteArray& payload, Origin origin = Origin::Direct,
+               QString* error = nullptr);
     // Origin::Relayed leaves a direct one in place.
     void evict(quint32 sourceId, Origin origin = Origin::Direct);
 

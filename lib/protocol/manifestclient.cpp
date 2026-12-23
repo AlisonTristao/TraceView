@@ -5,6 +5,7 @@
 #include <btp/node.hpp>
 
 #include <cstdint>
+#include <cstring>
 
 #include "protocol/manifeststore.h"
 #include "protocol/telemetrycatalog.h"
@@ -120,6 +121,58 @@ bool parseTopics(const btp::ByteView& payload, QVector<TelemetryTopicSchema>* ou
     *out = topics;
     *complete = true;
     return true;
+}
+
+// `cached` with the source name, boot and source_info of `live`, a NOT_MODIFIED
+// about the same revision. Empty when nothing differs or it cannot be built.
+QByteArray withLiveSourceInfo(const btp::ByteView& cached, const btp::ByteView& live) {
+    btp::ManifestHeader header{};
+    btp::ManifestHeader liveHeader{};
+    btp::ByteView info{};
+    btp::ByteView liveInfo{};
+    btp::ByteView topics{};
+    btp::ByteView actions{};
+    btp::ManifestReader infoReader(cached.data, cached.size);
+    btp::ManifestReader recordReader(cached.data, cached.size);
+    btp::ManifestReader liveReader(live.data, live.size);
+    if (infoReader.header(&header) != btp::MessageError::Ok ||
+        infoReader.raw_source_info(&info) != btp::MessageError::Ok ||
+        recordReader.header(&header) != btp::MessageError::Ok ||
+        recordReader.raw_records(&topics, &actions) != btp::MessageError::Ok ||
+        liveReader.header(&liveHeader) != btp::MessageError::Ok ||
+        liveReader.raw_source_info(&liveInfo) != btp::MessageError::Ok || liveInfo.size < 2) {
+        return {};
+    }
+    const auto same = [](const btp::ByteView& a, const btp::ByteView& b) {
+        return a.size == b.size && (a.size == 0 || std::memcmp(a.data, b.data, a.size) == 0);
+    };
+    if (same(info, liveInfo) && same(header.source_name, liveHeader.source_name)) {
+        return {};
+    }
+
+    const quint16 topicCount = header.topic_count;
+    const quint16 actionCount = header.action_count;
+    header.source_name = liveHeader.source_name;
+    header.described_boot_id = liveHeader.described_boot_id;
+    // Format 1 has no source_info; 2 only adds it.
+    header.manifest_format_version = qMax<quint16>(header.manifest_format_version, 2);
+    QByteArray out(static_cast<int>(cached.size + live.size), char(0));
+    btp::ManifestWriter writer(reinterpret_cast<std::uint8_t*>(out.data()),
+                               static_cast<std::size_t>(out.size()));
+    std::size_t written = 0;
+    if (writer.begin(header) != btp::MessageError::Ok ||
+        writer.put_raw_source_info(liveInfo) != btp::MessageError::Ok ||
+        writer.put_raw_records(topics, actions) != btp::MessageError::Ok ||
+        writer.finish(&written) != btp::MessageError::Ok) {
+        return {};
+    }
+    out.resize(static_cast<int>(written));
+    btp::ManifestReader check(reinterpret_cast<const std::uint8_t*>(out.constData()), written);
+    if (check.header(&header) != btp::MessageError::Ok || header.topic_count != topicCount ||
+        header.action_count != actionCount) {
+        return {};
+    }
+    return out;
 }
 
 void manifestThunk(void* ctx, btp::Node& /*node*/, const btp::NodeManifest& manifest) {
@@ -310,8 +363,16 @@ void ManifestClient::applyManifest(const btp::NodeManifest& manifest) {
         m_confirmedRevision = m_awaitedRevision;
         m_awaitedSource = 0;
     }
+    QByteArray updated;
+    if (manifest.from_cache && !manifest.source_info_stale) {
+        updated = withLiveSourceInfo(manifest.topics_payload, manifest.payload);
+    }
     emit sourceDescribed(source, header.described_boot_id, header.config_revision);
     emit catalogUpdated();
+    // Last: storing invalidates manifest.topics_payload.
+    if (!updated.isEmpty()) {
+        emit cachedManifestOutdated(source, updated);
+    }
 }
 
 }  // namespace traceview

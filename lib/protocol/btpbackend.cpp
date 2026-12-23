@@ -243,6 +243,8 @@ BtpBackend::BtpBackend(BtpSession::Framing framing, const btp::TransportLimits& 
     m_manifestClient = new ManifestClient(*m_node, m_telemetryCatalog, this);
     m_manifestClient->setAcceptFilter(
         [this](const btp::ManifestHeader& header) { return acceptsManifest(header); });
+    connect(m_manifestClient, &ManifestClient::cachedManifestOutdated, this,
+            &BtpBackend::storeManifest);
     m_nodeTickTimer = new QTimer(this);
     m_nodeTickTimer->setInterval(kNodeTickIntervalMs);
     connect(m_nodeTickTimer, &QTimer::timeout, this, &BtpBackend::onNodeTick);
@@ -504,9 +506,21 @@ void BtpBackend::manifest_store(std::uint32_t cached_source_id,
     if (!acceptsManifest(header)) {
         return;
     }
-    ManifestStore::instance().store(
-        cached_source_id, QByteArray(reinterpret_cast<const char*>(payload.data), int(payload.size)),
-        manifestOrigin(cached_source_id));
+    storeManifest(cached_source_id, QByteArray(reinterpret_cast<const char*>(payload.data),
+                                               int(payload.size)));
+}
+
+void BtpBackend::storeManifest(quint32 describedSource, const QByteArray& payload) {
+    QString error;
+    if (ManifestStore::instance().store(describedSource, payload, manifestOrigin(describedSource),
+                                        &error)) {
+        m_storeFailureReported = false;
+    } else if (!m_storeFailureReported) {
+        m_storeFailureReported = true;
+        emit statusMessage(
+            tr("The device's topic list could not be saved for offline use (%1)").arg(error), 8000,
+            StatusSeverity::Warning);
+    }
 }
 
 void BtpBackend::manifest_evict(std::uint32_t cached_source_id) {

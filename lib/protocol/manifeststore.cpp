@@ -67,24 +67,32 @@ const QByteArray* ManifestStore::load(quint32 sourceId, Origin origin) {
     return &m_loaded.insert(keyFor(sourceId, origin), bytes).value();
 }
 
-void ManifestStore::store(quint32 sourceId, const QByteArray& payload, Origin origin) {
+bool ManifestStore::store(quint32 sourceId, const QByteArray& payload, Origin origin,
+                          QString* error) {
     if (payload.isEmpty() || payload.size() > kMaxFileBytes) {
-        return;
+        return true;  // not a manifest: nothing was meant to be kept
     }
     if (origin == Origin::Direct) {
         evict(sourceId, Origin::Relayed);
     }
     m_loaded.insert(keyFor(sourceId, origin), payload);
     if (!QDir().mkpath(directory())) {
-        return;  // still served from memory for the rest of this run
+        if (error != nullptr) {
+            *error = directory();
+        }
+        return false;  // still served from memory for the rest of this run
     }
     // All-or-nothing on disk: a crash mid-write leaves the previous file, never
     // a truncated one (which the Node would reject anyway, costing a refetch).
     QSaveFile file(fileFor(sourceId, origin));
-    if (file.open(QIODevice::WriteOnly)) {
-        file.write(payload);
-        file.commit();
+    if (!file.open(QIODevice::WriteOnly) || file.write(payload) != payload.size() ||
+        !file.commit()) {
+        if (error != nullptr) {
+            *error = QStringLiteral("%1: %2").arg(file.fileName(), file.errorString());
+        }
+        return false;
     }
+    return true;
 }
 
 void ManifestStore::evict(quint32 sourceId, Origin origin) {

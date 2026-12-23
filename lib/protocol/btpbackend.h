@@ -254,6 +254,9 @@ private:
     // Whose word a manifest about `describedSource` in the frame being
     // received is: the session peer's own, or a dongle's.
     ManifestStore::Origin manifestOrigin(quint32 describedSource) const;
+    // Reports a failure once, until a write works again.
+    void storeManifest(quint32 describedSource, const QByteArray& payload);
+    bool m_storeFailureReported = false;
     // Between BtpSession and ProtocolRouter: opens ENCRYPTED frames under
     // m_endpointKey (dropped if that fails or there is no key). A keyed hub
     // child also drops unsealed frames: the robot seals everything on channel
