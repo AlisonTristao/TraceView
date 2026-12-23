@@ -163,6 +163,7 @@ target_link_libraries(traceview_telemetry PUBLIC
 add_library(traceview_backend STATIC
     backend/backend.h
     backend/plaintext.h
+    backend/controlcommand.h
     backend/statusseverity.h
 )
 

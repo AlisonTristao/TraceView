@@ -888,8 +888,13 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
     // nothing reaches the terminal or the log panel (a Wi-Fi password
     // included).
     using Done = std::function<void(bool ok, const QString& output)>;
-    const auto run = [window](const QString& id, const QString& line, const AgentToolReply& reply,
-                              Done done) {
+    const auto run = [window = QPointer<MainWindow>(window)](
+                         const QString& id, const QString& line, const AgentToolReply& reply,
+                         Done done) {
+        if (!window) {  // a query failing as the app closes may ask again
+            reply(AgentToolResult::error(QStringLiteral("TraceView is closing.")));
+            return;
+        }
         const QVector<Device> devices = window->m_devicesGrid->devices();
         const Device* device = findDevice(devices, id);
         if (!device) {

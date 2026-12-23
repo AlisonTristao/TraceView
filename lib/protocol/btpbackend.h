@@ -11,6 +11,7 @@
 // Not forward-declarable: BtpSession::Framing appears in the constructor
 // signature below (BtpSession itself is still only held by pointer).
 #include "protocol/btpsession.h"
+#include "protocol/commandclient.h"
 
 class QTimer;
 
@@ -23,7 +24,6 @@ class BtpHandshake;
 class ManifestClient;
 class SubscriptionManager;
 class ClockSync;
-class CommandClient;
 class HubBinder;
 struct BtpFrame;
 
@@ -209,6 +209,8 @@ public slots:
 
 public:
     void runCommand(const QString& commandLine, CommandResultFn done) override;
+    bool sendControlCommand(const QString& controlId, const QByteArray& text,
+                            ControlCommandKind kind) override;
 
 private:
     // Once per link: the device's sealed frames don't open with our key.
@@ -225,7 +227,7 @@ private:
         btp::StaticNode</*Slots=*/2, /*SlotBytes=*/btp::kMaxLogicalManifest, /*SealBytes=*/1024,
                         /*ScratchBytes=*/600, /*CatalogTopics=*/1, /*CatalogFields=*/1,
                         /*CatalogStringBytes=*/16, /*MaxSubscriptions=*/1,
-                        /*MaxCommands=*/4, /*CommandBytes=*/16,
+                        /*MaxCommands=*/CommandClient::kMaxOutstanding, /*CommandBytes=*/16,
                         /*CatalogSourceInfo=*/0>;
     static constexpr std::uint64_t kNodeReassemblyTimeoutMs = 4000U;
     // How long connect() waits for HELLO_RESULT (spec: 2000 ms, plus slack).

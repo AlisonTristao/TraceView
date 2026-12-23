@@ -307,7 +307,13 @@ void MainWindow::onDeviceToolsRequested(const QString& deviceId) {
         }
         auto* dialog = new TraceKitDialog(
             device,
-            [this, deviceId](const QString& line, TraceKitDialog::ResultFn done) {
+            [this, window = QPointer<MainWindow>(this), deviceId](const QString& line,
+                                                                  TraceKitDialog::ResultFn done) {
+                // A query failing as the app closes may ask again.
+                if (!window) {
+                    done(false, QString());
+                    return;
+                }
                 DeviceConnection* target = m_deviceConnections.value(deviceId);
                 if (target == nullptr || !target->isConnected()) {
                     done(false, tr("not connected"));
