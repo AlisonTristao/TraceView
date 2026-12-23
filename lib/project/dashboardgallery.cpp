@@ -286,4 +286,29 @@ bool DashboardGallery::remove(const QString& name, QString* error) {
     return true;
 }
 
+bool DashboardGallery::exportTo(const QString& sourcePath, const QString& target,
+                                QString* error) {
+    auto fail = [error](const QString& text) {
+        if (error != nullptr) {
+            *error = text;
+        }
+        return false;
+    };
+    if (!ProjectStore::writesInPlace(target) && QFileInfo(target) == QFileInfo(sourcePath)) {
+        return fail(translated(QT_TRANSLATE_NOOP(
+            "DashboardGallery", "That is the dashboard's own file. Choose another place.")));
+    }
+    // Read whole before the target is touched.
+    QFile in(sourcePath);
+    if (!in.open(QIODevice::ReadOnly)) {
+        return fail(translated(
+            QT_TRANSLATE_NOOP("DashboardGallery", "Couldn't read the dashboard file.")));
+    }
+    const QByteArray data = in.readAll();
+    if (in.error() != QFileDevice::NoError) {
+        return fail(in.errorString());
+    }
+    return ProjectStore::writeFile(target, data, {}, error);
+}
+
 }  // namespace traceview

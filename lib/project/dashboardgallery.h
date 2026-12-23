@@ -63,6 +63,12 @@ public:
     static bool setIconForPath(const QString& path, const QString& iconId,
                                QString* error = nullptr);
 
+    // Copies a dashboard (a gallery entry's path or the built-in example) to a
+    // file outside the app, replacing it. A failure leaves an existing
+    // target as it was.
+    static bool exportTo(const QString& sourcePath, const QString& target,
+                         QString* error = nullptr);
+
     // Both keep the default pointer in step (renamed along / cleared).
     static bool rename(const QString& oldName, const QString& newName, QString* error = nullptr);
     static bool remove(const QString& name, QString* error = nullptr);

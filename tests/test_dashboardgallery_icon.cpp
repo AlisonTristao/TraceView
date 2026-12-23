@@ -58,6 +58,8 @@ private slots:
     void setIconRoundTripsAndClears();
     void setIconRefusesBuiltInExample();
     void infoReadsAFileAgainOnlyWhenItChanged();
+    void exportReplacesTheTarget();
+    void aFailedExportKeepsTheTarget();
 };
 
 void TestDashboardGalleryIcon::infoCountsAndFallsBackToWorkspaceIcon() {
@@ -147,6 +149,32 @@ void TestDashboardGalleryIcon::infoReadsAFileAgainOnlyWhenItChanged() {
     QCOMPARE(DashboardGallery::infoForPath(path).icon, QStringLiteral("lucide:moon"));
     QVERIFY(QFile::remove(path));
     QVERIFY(DashboardGallery::infoForPath(path).icon.isEmpty());
+}
+
+void TestDashboardGalleryIcon::exportReplacesTheTarget() {
+    QTemporaryDir dir;
+    const QJsonObject project{{"gallery", QJsonObject{{"icon", "lucide:star"}}}};
+    const QString source = writeProject(dir, "source.tvproj", project);
+    const QString target = writeProject(dir, "target.tvproj", {{"old", QString(500, 'x')}});
+    QString error;
+    QVERIFY2(DashboardGallery::exportTo(source, target, &error), qPrintable(error));
+    QCOMPARE(readProject(target), project);
+    QCOMPARE(readProject(source), project);
+}
+
+void TestDashboardGalleryIcon::aFailedExportKeepsTheTarget() {
+    QTemporaryDir dir;
+    const QJsonObject old{{"old", 1}};
+    const QString target = writeProject(dir, "target.tvproj", old);
+    QString error;
+    QVERIFY(!DashboardGallery::exportTo(dir.filePath("missing.tvproj"), target, &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(readProject(target), old);
+    // Onto itself, also through another spelling of the path.
+    error.clear();
+    QVERIFY(!DashboardGallery::exportTo(target, dir.filePath("./target.tvproj"), &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(readProject(target), old);
 }
 
 }  // namespace
