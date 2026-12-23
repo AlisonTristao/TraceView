@@ -225,11 +225,15 @@ void DashboardGrid::ungroupSelected() {
     m_undoStack->push(new UngroupItemsCommand(this, previousGroupIds));
 }
 
-void DashboardGrid::applyInsertItem(const DashboardItem& inserted) {
+void DashboardGrid::applyInsertItem(const DashboardItem& inserted, int index) {
     DashboardItem item = inserted;
     item.config = resolvedConfig(item.config);
-    m_items.append(item);
+    const bool onTop = index < 0 || index >= m_items.size();
+    m_items.insert(onTop ? m_items.size() : index, item);
     createCell(item);
+    if (!onTop) {
+        restackCells();  // a new cell starts over all the others
+    }
     updateGeometry();
     update();
     emit itemsChanged();
@@ -288,8 +292,10 @@ void DashboardGrid::applyTypeChange(const QString& itemId, const QString& typeId
         oldCell->deleteLater();
     }
     if (DashboardCell* newCell = createCell(*item)) {
+        restackCells();  // a new cell starts over all the others
         if (m_selectedItemIds.contains(itemId)) {
             newCell->setSelected(true);
+            newCell->raise();
         }
     }
     emit itemsChanged();

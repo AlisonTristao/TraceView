@@ -114,6 +114,8 @@ private slots:
     void widgetsOfUnknownTypesSurviveLoadAndSave();
     void openGearMenuSurvivesItsWidgetGoingAway();
     void gearMenuAppliesOptionsAndGoesAwayWhenClosed();
+    void undoingARemoveRestoresTheLayer();
+    void changingATypeKeepsTheLayerOnScreen();
 };
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
@@ -1294,6 +1296,72 @@ void TestDashboardGrid::gearMenuAppliesOptionsAndGoesAwayWhenClosed() {
     QVERIFY(grid.findItem(id)->config.contains("view"));
     QCOMPARE(grid.undoStack()->undoText(), QString("Set Widget Config"));
     QVERIFY(!menu);
+}
+
+namespace {
+// The cells' order on screen, back to front (Qt keeps siblings in that order).
+QStringList stackedIds(const DashboardGrid& grid) {
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // replaced cells
+    QStringList ids;
+    for (QObject* child : grid.children()) {
+        auto* cell = qobject_cast<DashboardCell*>(child);
+        if (cell && !cell->isHidden() && grid.findItem(cell->itemId())) {
+            ids << cell->itemId();
+        }
+    }
+    return ids;
+}
+}  // namespace
+
+void TestDashboardGrid::undoingARemoveRestoresTheLayer() {
+    DashboardGrid grid;
+    for (const char* type : {"dummy_gauge", "led", "dummy_bar", "slider"}) {
+        grid.addItem(type);
+    }
+    grid.selectItem({});
+    const QStringList original = layerIds(grid);
+    const QString a = original[0];
+    const QString b = original[1];
+    grid.undoStack()->clear();
+
+    // One widget from the back: behind the others again, not over them.
+    grid.removeItems({a});
+    grid.undoStack()->undo();
+    grid.selectItem({});
+    QCOMPARE(layerIds(grid), original);
+    QCOMPARE(stackedIds(grid), original);
+
+    // Several at once, not neighbours.
+    grid.removeItems({a, original[2]});
+    grid.undoStack()->undo();
+    grid.selectItem({});
+    QCOMPARE(layerIds(grid), original);
+    QCOMPARE(stackedIds(grid), original);
+    grid.undoStack()->redo();
+    QCOMPARE(layerIds(grid), QStringList({b, original[3]}));
+    grid.undoStack()->undo();
+    grid.undoStack()->clear();
+
+    // The layer commands before it find the order they were recorded in.
+    grid.selectItem(a);
+    grid.bringSelectedToFront();
+    grid.removeItems({b});
+    grid.undoStack()->undo();
+    grid.undoStack()->undo();
+    QCOMPARE(layerIds(grid), original);
+}
+
+void TestDashboardGrid::changingATypeKeepsTheLayerOnScreen() {
+    DashboardGrid grid;
+    for (const char* type : {"dummy_gauge", "led", "slider"}) {
+        grid.addItem(type);
+    }
+    grid.selectItem({});
+    const QStringList original = layerIds(grid);
+    QVERIFY(grid.changeItemType(original[0], "dummy_bar"));
+    QCOMPARE(stackedIds(grid), original);
+    grid.undoStack()->undo();
+    QCOMPARE(stackedIds(grid), original);
 }
 
 QTEST_MAIN(TestDashboardGrid)

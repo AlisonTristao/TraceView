@@ -381,7 +381,8 @@ private:
     // to apply/unapply one committed change. DashboardGrid stays the only
     // place that actually touches m_items/m_cells; the commands just decide
     // which direction (redo/undo) to call these with.
-    void applyInsertItem(const DashboardItem& item);
+    // `index` in the back-to-front order; -1 puts it on top.
+    void applyInsertItem(const DashboardItem& item, int index = -1);
     void applyRemoveItemById(const QString& itemId);
     // `breakpoint` is the layout the change was made in; cells re-lay out
     // only when it is the current one.

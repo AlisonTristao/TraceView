@@ -391,19 +391,20 @@ bool DashboardGrid::setItemGeometry(const QString& itemId, DashboardBreakpoint b
 }
 
 int DashboardGrid::removeItems(const QStringList& itemIds) {
-    // Collected in model order (not argument order) so undo reinserts them
-    // in a stable, predictable sequence -- same reasoning as why a single
-    // removed item is simply appended back on undo.
+    // Collected in model order (not argument order), each with its place in
+    // it, so undo puts every item back in its own layer.
     QVector<DashboardItem> items;
-    for (const DashboardItem& item : m_items) {
-        if (itemIds.contains(item.id)) {
-            items.append(item);
+    QVector<int> indexes;
+    for (int i = 0; i < m_items.size(); ++i) {
+        if (itemIds.contains(m_items[i].id)) {
+            items.append(m_items[i]);
+            indexes.append(i);
         }
     }
     if (items.size() == 1) {
-        m_undoStack->push(new RemoveWidgetCommand(this, items.first()));
+        m_undoStack->push(new RemoveWidgetCommand(this, items.first(), indexes.first()));
     } else if (!items.isEmpty()) {
-        m_undoStack->push(new RemoveWidgetsCommand(this, items));
+        m_undoStack->push(new RemoveWidgetsCommand(this, items, indexes));
     }
     return items.size();
 }

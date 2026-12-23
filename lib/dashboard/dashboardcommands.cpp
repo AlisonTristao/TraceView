@@ -23,24 +23,27 @@ void AddWidgetCommand::undo() {
     m_grid->applyRemoveItemById(m_item.id);
 }
 
-RemoveWidgetCommand::RemoveWidgetCommand(DashboardGrid* grid, const DashboardItem& item)
+RemoveWidgetCommand::RemoveWidgetCommand(DashboardGrid* grid, const DashboardItem& item, int index)
     : QUndoCommand(QCoreApplication::translate("DashboardCommands", "Remove Widget")),
       m_grid(grid),
-      m_item(item) {}
+      m_item(item),
+      m_index(index) {}
 
 void RemoveWidgetCommand::redo() {
     m_grid->applyRemoveItemById(m_item.id);
 }
 
 void RemoveWidgetCommand::undo() {
-    m_grid->applyInsertItem(m_item);
+    m_grid->applyInsertItem(m_item, m_index);
     m_grid->selectItem(m_item.id);
 }
 
-RemoveWidgetsCommand::RemoveWidgetsCommand(DashboardGrid* grid, const QVector<DashboardItem>& items)
+RemoveWidgetsCommand::RemoveWidgetsCommand(DashboardGrid* grid, const QVector<DashboardItem>& items,
+                                           const QVector<int>& indexes)
     : QUndoCommand(QCoreApplication::translate("DashboardCommands", "Remove Widgets")),
       m_grid(grid),
-      m_items(items) {}
+      m_items(items),
+      m_indexes(indexes) {}
 
 void RemoveWidgetsCommand::redo() {
     for (const DashboardItem& item : m_items) {
@@ -50,9 +53,10 @@ void RemoveWidgetsCommand::redo() {
 
 void RemoveWidgetsCommand::undo() {
     QSet<QString> ids;
-    for (const DashboardItem& item : m_items) {
-        m_grid->applyInsertItem(item);
-        ids.insert(item.id);
+    // Back to front, so each index is right once the ones below are in.
+    for (int i = 0; i < m_items.size(); ++i) {
+        m_grid->applyInsertItem(m_items[i], m_indexes[i]);
+        ids.insert(m_items[i].id);
     }
     m_grid->selectItems(ids, /*add=*/false);
 }
