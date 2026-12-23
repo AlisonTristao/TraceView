@@ -533,21 +533,15 @@ void DummyLineChartWidget::paintInfoRows(QPainter& painter, const ChartCartesian
         }
         const int capacity = chartBufferCapacity(m_config);
         const int count = fullest != nullptr ? fullest->samples().size() : 0;
-        double rate = 0.0;
-        double span = 0.0;
-        if (count >= 2) {
-            span = (fullest->samples().last().timestampUs -
-                    fullest->samples().first().timestampUs) /
-                   1e6;
-            rate = span > 0.0 ? (count - 1) / span : 0.0;
-        }
+        const TelemetrySeriesBuffer::Timing timing =
+            fullest != nullptr ? fullest->timing() : TelemetrySeriesBuffer::Timing{};
         // Fixed formats and slots as wide as the widest value, so the row
         // doesn't shift as the numbers change.
         const QString capacityText = QString::number(capacity);
         QVector<ChartInfoField> fields;
         if (windowItems.contains(QLatin1String("rate"))) {
             fields.append({QCoreApplication::translate("ChartWidgets", "%1 Hz"),
-                           QString::number(rate, 'f', 1), QStringLiteral("0000.0")});
+                           QString::number(timing.rateHz, 'f', 1), QStringLiteral("0000.0")});
         }
         if (windowItems.contains(QLatin1String("samples"))) {
             fields.append({QCoreApplication::translate("ChartWidgets", "%1 samples"),
@@ -556,7 +550,7 @@ void DummyLineChartWidget::paintInfoRows(QPainter& painter, const ChartCartesian
         }
         if (windowItems.contains(QLatin1String("span"))) {
             fields.append({QCoreApplication::translate("ChartWidgets", "%1 s"),
-                           QString::number(span, 'f', 1), QStringLiteral("0000.0")});
+                           QString::number(timing.spanSeconds, 'f', 1), QStringLiteral("0000.0")});
         }
         if (markers) {
             const double range = (agoHi - agoLo) * xUnit;

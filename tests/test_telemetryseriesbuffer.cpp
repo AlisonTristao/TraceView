@@ -20,6 +20,7 @@ private slots:
     void valuesTracksAppendsAndClear();
     void valuesIsStableBetweenAppends();
     void finiteSpanFollowsTheWindow();
+    void timingSurvivesADeviceRestart();
 };
 
 void TestTelemetrySeriesBuffer::startsEmpty() {
@@ -175,6 +176,23 @@ void TestTelemetrySeriesBuffer::finiteSpanFollowsTheWindow() {
     QCOMPARE(buffer.finiteSpan().hi, 0.25);
     buffer.clear();
     QVERIFY(qIsNaN(buffer.finiteSpan().lo));
+}
+
+void TestTelemetrySeriesBuffer::timingSurvivesADeviceRestart() {
+    TelemetrySeriesBuffer buffer;
+    buffer.append(60'000'000, 1.0);
+    QCOMPARE(buffer.timing().rateHz, 0.0);
+    buffer.append(60'100'000, 1.0);
+    buffer.append(60'200'000, 1.0);
+    QCOMPARE(buffer.timing().spanSeconds, 0.2);
+    QCOMPARE(buffer.timing().rateHz, 10.0);
+
+    // Its clock starts over: not a span of half a million years.
+    buffer.append(1'000'000, 1.0);
+    QCOMPARE(buffer.timing().spanSeconds, 0.0);
+    buffer.append(1'500'000, 1.0);
+    QCOMPARE(buffer.timing().spanSeconds, 0.5);
+    QCOMPARE(buffer.timing().rateHz, 2.0);
 }
 
 }  // namespace

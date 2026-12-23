@@ -49,6 +49,15 @@ public:
     };
     Span finiteSpan() const;
 
+    // Time covered by the newest samples and their mean rate, 0 with fewer
+    // than two. A device that restarted counts its timestamps from zero
+    // again: only what came after the restart is measured.
+    struct Timing {
+        double spanSeconds = 0.0;
+        double rateHz = 0.0;
+    };
+    Timing timing() const;
+
 private:
     void trim();
 

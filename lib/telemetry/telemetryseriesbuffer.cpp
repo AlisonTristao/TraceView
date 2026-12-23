@@ -66,6 +66,24 @@ TelemetrySeriesBuffer::Span TelemetrySeriesBuffer::finiteSpan() const {
     return m_span;
 }
 
+TelemetrySeriesBuffer::Timing TelemetrySeriesBuffer::timing() const {
+    const int last = int(m_samples.size()) - 1;
+    if (last < 1) {
+        return {};
+    }
+    int first = 0;
+    if (m_samples[last].timestampUs < m_samples[0].timestampUs) {
+        first = last;
+        while (m_samples[first - 1].timestampUs <= m_samples[first].timestampUs) {
+            --first;
+        }
+    }
+    Timing timing;
+    timing.spanSeconds = (m_samples[last].timestampUs - m_samples[first].timestampUs) / 1e6;
+    timing.rateHz = timing.spanSeconds > 0.0 ? (last - first) / timing.spanSeconds : 0.0;
+    return timing;
+}
+
 void TelemetrySeriesBuffer::trim() {
     if (m_capacity <= 0) {
         return;
