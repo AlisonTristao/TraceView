@@ -663,6 +663,13 @@ QByteArray OtaDevicePanel::keyFor(bool* cancelled) {
 
 void OtaDevicePanel::install() {
     if (busy() || !m_image.valid) return;
+    // The file may have been rebuilt since it was chosen: what is checked and
+    // shown has to be what is sent.
+    m_image = readFirmwareImageInfo(m_filePath);
+    if (!m_image.valid) {
+        refreshView();
+        return;
+    }
     const bool inRecovery = m_recovery.has_value() && m_recovery->otaReady;
     if (!inRecovery && !m_device.connected) return;  // the button is disabled then
     m_installAddress = address();
@@ -698,6 +705,7 @@ void OtaDevicePanel::install() {
 }
 
 void OtaDevicePanel::beginUpload(const QByteArray& keyE) {
+    m_image = readFirmwareImageInfo(m_filePath);  // the client reads the file now as well
     m_percent = 0;
     m_sendTotal = 0;
     setPhase(Phase::Uploading);

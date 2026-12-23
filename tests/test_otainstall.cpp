@@ -124,6 +124,7 @@ private slots:
     void devicesMayChangeBehindAnUploadDialog();
     void aRefusedUploadMayOutliveItsRow();
     void theRecoveryMayLeaveBehindAnInstallDialog();
+    void aFileRebuiltAfterBeingChosenIsReadAgain();
 };
 
 void TestOtaInstall::aWrongPasswordIsAskedAgainInAnyLanguage() {
@@ -329,6 +330,29 @@ void TestOtaInstall::theRecoveryMayLeaveBehindAnInstallDialog() {
     button(&panel, QStringLiteral("Install"))->click();
     QCOMPARE(driver.messages.size(), 1);
     QCOMPARE(driver.prompts, 1);  // the recovery it asked about wanted a signature
+}
+
+void TestOtaInstall::aFileRebuiltAfterBeingChosenIsReadAgain() {
+    FakeRecovery recovery;
+    recovery.inRecovery = false;
+    DialogDriver driver;
+    QTemporaryFile file;
+    OtaDevicePanel panel(connectedDevice(recovery.address()));
+    panel.setKeyProvider([](const QString&) { return testKey(); });
+    QSignalSpy restarts(&panel, &OtaDevicePanel::recoveryRequested);
+    panel.show();
+    panel.setFile(writeImage(file, image()));
+    QPushButton* install = button(&panel, QStringLiteral("Restart and install"));
+    QVERIFY(install->isEnabled());
+
+    // Rebuilt into something that is not an application image any more.
+    QFile rebuilt(file.fileName());
+    QVERIFY(rebuilt.open(QIODevice::WriteOnly));
+    rebuilt.write(QByteArray(4000, 'x'));
+    rebuilt.close();
+    install->click();
+    QCOMPARE(restarts.count(), 0);  // the device is left running its application
+    QVERIFY(!install->isEnabled());
 }
 
 QTEST_MAIN(TestOtaInstall)
