@@ -272,7 +272,8 @@ private:
     quint32 m_hubSelfSourceId = 0;
     QByteArray m_hubEndpointKey;
     ConnectionPhase m_connectionPhase = ConnectionPhase::Disconnected;
-    // Attempts started since the link was last up (or since a new target /
+    // Attempts started since the last session (since the link was last up, for
+    // a cable; or since a new target /
     // an explicit connect), and the monotonic time before which the retry
     // tick skips starting another -- see reconnectBackoffMs().
     void resetReconnectBackoff();

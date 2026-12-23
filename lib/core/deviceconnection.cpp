@@ -619,11 +619,19 @@ void DeviceConnection::setConnectionPhase(ConnectionPhase phase) {
         return;
     }
     m_connectionPhase = phase;
+    if (phase == ConnectionPhase::Ready) {
+        resetReconnectBackoff();
+    }
     emit connectionPhaseChanged(phase);
 }
 
 void DeviceConnection::reportConnected(bool connected) {
-    if (connected) {
+    if (connected && m_transportType != TransportType::Tcp &&
+        m_transportType != TransportType::Ble) {
+        // A cable, or a hub's: opening it again is cheap and local. Over the
+        // network a link that opens proves little -- a peer that accepts and
+        // never answers HELLO would be dialed forever at full pace -- so there
+        // only a session counts (setConnectionPhase()).
         resetReconnectBackoff();
     }
     if (m_reportedConnected != connected) {

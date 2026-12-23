@@ -173,7 +173,14 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     Backend* backend = connection->backend();
     connect(
         backend, &Backend::statusMessage, this,
-        [this, name = device.name](const QString& text, int timeoutMs, StatusSeverity severity) {
+        [this, id = device.id, name = device.name](const QString& text, int timeoutMs,
+                                                   StatusSeverity severity) {
+            if (severity == StatusSeverity::Error) {
+                if (m_lastSessionError.value(id) == text) {
+                    return;  // already said, and no session since: the same retry failing
+                }
+                m_lastSessionError.insert(id, text);
+            }
             postStatus(text, timeoutMs, severity, name);
         });
     // Robot LOG records become notifications (not app log lines; the
@@ -266,6 +273,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
             });
     connect(connection, &DeviceConnection::deviceIdentified, this,
             [this, id = device.id](const QString& btpVersion, const QString& btpId) {
+                m_lastSessionError.remove(id);
                 m_devicesGrid->setDeviceIdentity(id, btpVersion, btpId);
                 // Direct BLE: a name or address is only a hint, each session
                 // validates the robot. Re-fetched (the captured `device` is
@@ -480,6 +488,7 @@ void MainWindow::onDeviceRemoved(const QString& id) {
     m_hubChildOfflineTicks.remove(id);
     m_deviceLinkCyclers.remove(id);
     m_lastLinkError.remove(id);
+    m_lastSessionError.remove(id);
     m_agentFeed.forget(id);
     dropLinkProbes(id);
     m_deviceLinkSignatures.remove(id);
@@ -580,6 +589,7 @@ void MainWindow::onDeviceConnectToggleRequested(const QString& deviceId) {
         return;
     }
     m_deviceLinkCyclers[deviceId].restart(0, QDateTime::currentMSecsSinceEpoch());
+    m_lastSessionError.remove(deviceId);
     m_lastLinkError.remove(deviceId);  // a Connect the user asked for reports its failure
     if (device->activeLink != 0) {
         switchDeviceLink(deviceId, 0);  // dials it too
