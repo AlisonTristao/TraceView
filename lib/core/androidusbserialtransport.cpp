@@ -205,9 +205,8 @@ bool AndroidUsbSerialTransport::open(const QString& portName, qint32 baudRate) {
     if (m_baudRate != baudRate) {
         qCWarning(lcSerial) << "1200 baud requested on" << portName
                             << "-- folding up to 115200 to avoid a bootloader reset";
-        emit errorOccurred(
-            tr("1200 baud resets the ESP32-S3 into its bootloader; using 115200"));
     }
+    m_baudRateFolded = m_baudRate != baudRate;
 
     ++m_attempt;
     m_opening = true;
@@ -291,6 +290,12 @@ void AndroidUsbSerialTransport::handleOpened(int attempt) {
     m_connected = true;
     m_permissionDeniedFor.clear();
     qCInfo(lcSerial) << "opened" << m_portName;
+    if (m_baudRateFolded) {
+        // Only now that the port is open: while it is opening, an error means
+        // the attempt failed.
+        emit errorOccurred(
+            tr("1200 baud resets the ESP32-S3 into its bootloader; using 115200"));
+    }
     emit connectionStateChanged(true);
 }
 

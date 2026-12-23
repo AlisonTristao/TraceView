@@ -257,6 +257,10 @@ private:
     bool m_transportAvailable = true;
     bool m_attemptInProgress = false;
     quint64 m_attemptSerial = 0;
+    // The backend identified the device since the transport last changed
+    // state. Kept apart from the phase, which misses it when the link was
+    // reported up late (see attemptReconnect()'s reconciliation).
+    bool m_sessionUp = false;
     // Last value emitted through connectionStateChanged -- see
     // reportConnected().
     bool m_reportedConnected = false;

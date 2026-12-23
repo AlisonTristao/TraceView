@@ -232,6 +232,7 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     connect(m_transport, &Transport::connectionStateChanged, m_backend,
             &Backend::onTransportConnectionChanged);
     connect(m_transport, &Transport::connectionStateChanged, this, [this](bool connected) {
+        m_sessionUp = false;  // the backend starts a new session with the link
         if (m_transportType == TransportType::HubChannel) {
             // A hub child makes no attempts of its own, so there is no
             // attempt for a stale signal to belong to: the phase gate below
@@ -267,12 +268,12 @@ DeviceConnection::DeviceConnection(CommType commType, TransportType transportTyp
     connect(m_transport, &Transport::errorOccurred, this, &DeviceConnection::errorOccurred);
     connect(m_backend, &Backend::deviceIdentified, this, &DeviceConnection::deviceIdentified);
     connect(m_backend, &Backend::keyRejected, this, &DeviceConnection::keyRejected);
-        connect(m_backend, &Backend::deviceIdentified, this,
-            [this](const QString&, const QString&) {
-                if (m_shouldBeConnected && m_connectionPhase == ConnectionPhase::NegotiatingBtp) {
-                    setConnectionPhase(ConnectionPhase::Ready);
-                }
-            });
+    connect(m_backend, &Backend::deviceIdentified, this, [this](const QString&, const QString&) {
+        m_sessionUp = true;
+        if (m_shouldBeConnected && m_connectionPhase == ConnectionPhase::NegotiatingBtp) {
+            setConnectionPhase(ConnectionPhase::Ready);
+        }
+    });
     connect(m_backend, &Backend::deviceInfoReported, this, &DeviceConnection::deviceInfoReported);
     connect(m_transport, &Transport::errorOccurred, this, [this](const QString&) {
         if (!m_transport->isConnected() &&
@@ -635,6 +636,7 @@ void DeviceConnection::reportConnected(bool connected) {
         }
     }
     if (!connected) {
+        m_sessionUp = false;
         // A listener of the emit above may have started the next attempt
         // already (applyDeviceTarget() -> attemptReconnect()). Overwriting
         // its phase with Disconnected would orphan it: a failure would be
@@ -647,7 +649,7 @@ void DeviceConnection::reportConnected(bool connected) {
     }
     if (m_connectionPhase != ConnectionPhase::NegotiatingBtp &&
         m_connectionPhase != ConnectionPhase::Ready) {
-        setConnectionPhase(m_transportType == TransportType::HubChannel
+        setConnectionPhase(m_transportType == TransportType::HubChannel || m_sessionUp
                                ? ConnectionPhase::Ready
                                : ConnectionPhase::NegotiatingBtp);
     }
