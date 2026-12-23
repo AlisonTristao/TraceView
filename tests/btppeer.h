@@ -71,6 +71,19 @@ public:
         m_decoder->reset();
     }
 
+    // A frame as it travels on a serial link: COBS between two delimiters.
+    static QByteArray wireBytes(const std::uint8_t* frame, std::size_t size) {
+        std::size_t capacity = 0;
+        std::size_t written = 0;
+        btp::cobs_max_encoded_size(size, &capacity);
+        QByteArray out(int(capacity) + 2, '\0');
+        btp::cobs_encode(frame, size, reinterpret_cast<std::uint8_t*>(out.data()) + 1, capacity,
+                         &written);
+        out.resize(int(written) + 2);
+        out[int(written) + 1] = '\0';
+        return out;
+    }
+
     bool send(const std::uint8_t* frame, std::size_t size) override {
         constexpr quint16 kManifestData = 4;
         btp::DecodedFrame decoded{};
@@ -87,14 +100,7 @@ public:
                 return true;
             }
         }
-        std::size_t capacity = 0;
-        std::size_t written = 0;
-        btp::cobs_max_encoded_size(size, &capacity);
-        QByteArray out(int(capacity) + 2, '\0');  // one delimiter on each side
-        btp::cobs_encode(frame, size, reinterpret_cast<std::uint8_t*>(out.data()) + 1, capacity,
-                         &written);
-        out.resize(int(written) + 2);
-        out[int(written) + 1] = '\0';
+        const QByteArray out = wireBytes(frame, size);
         // Queued: a wire never answers from inside the write.
         QMetaObject::invokeMethod(
             &m_backend, [this, out] { m_backend.feedBytes(out); }, Qt::QueuedConnection);

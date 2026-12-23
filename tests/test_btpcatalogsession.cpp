@@ -2,11 +2,41 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <btp/fragmentation.hpp>
+
 #include "btppeer.h"
 #include "protocol/btpbackend.h"
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 
 using namespace traceview;
+
+namespace {
+
+// The first fragment of a sample whose rest never comes.
+void feedFirstFragment(BtpBackend& backend) {
+    static quint32 sequence = 100000;
+    const QByteArray sample(300, 'x');
+    btp::Header header{};
+    header.type = btp::MessageType::Telemetry;
+    header.source_id = 0x0A0B0C0D;
+    header.boot_id = 1;
+    header.sequence = sequence++;
+    header.object_id = 1;
+    btp::Frame fragment;
+    QCOMPARE(btp::make_fragment(header,
+                                {reinterpret_cast<const std::uint8_t*>(sample.constData()),
+                                 std::size_t(sample.size())},
+                                btp::kEspNowTransport, 0, &fragment),
+             btp::Error::Ok);
+    std::uint8_t frame[btp::kEspNowMaxFrameSize];
+    std::size_t size = 0;
+    QCOMPARE(btp::encode(fragment, btp::kEspNowTransport, frame, sizeof(frame), &size),
+             btp::Error::Ok);
+    backend.feedBytes(BtpPeer::wireBytes(frame, size));
+}
+
+}  // namespace
 
 // The catalog across sessions, end to end: a BtpBackend against a real BTP
 // node that reboots, is reflashed, or is swapped for another one.
@@ -23,6 +53,8 @@ private slots:
     void aRobotThatCannotSendItsCatalogStaysConnected();
     void aNewFirmwareVersionReachesTheCacheWithTheSameTopics();
     void aCacheThatCannotBeWrittenIsReportedOnce();
+    void unfinishedTelemetryDoesNotKeepTheCatalogOut();
+    void telemetryAloneKeepsTheSessionAlive();
 
 private:
     static QStringList topicNames(const BtpBackend& backend) {
@@ -191,6 +223,43 @@ void TestBtpCatalogSession::aCacheThatCannotBeWrittenIsReportedOnce() {
     QTRY_COMPARE(topicNames(backend).size(), 3);
     QCOMPARE(reports(), 1);
     ManifestStore::instance().setDirectory(m_dir.path());
+}
+
+// Fragmented samples whose rest was lost, one after another. They must not
+// take the room the catalog, also in fragments, is put together in.
+void TestBtpCatalogSession::unfinishedTelemetryDoesNotKeepTheCatalogOut() {
+    BtpBackend backend(btp::kSerialTransport, BtpBackend::SessionStartMode::DirectBtp);
+    BtpPeer robot(backend, {});
+
+    QTimer telemetry;
+    connect(&telemetry, &QTimer::timeout, this, [&] { feedFirstFragment(backend); });
+    telemetry.start(50);
+    backend.onTransportConnectionChanged(true);
+    feedFirstFragment(backend);
+    feedFirstFragment(backend);
+    QTRY_COMPARE(topicNames(backend).size(), 2);
+}
+
+void TestBtpCatalogSession::telemetryAloneKeepsTheSessionAlive() {
+    BtpBackend backend(btp::kSerialTransport, BtpBackend::SessionStartMode::DirectBtp);
+    auto robot = std::make_unique<BtpPeer>(backend, BtpPeer::Spec{});
+    backend.onTransportConnectionChanged(true);
+    QTRY_COMPARE(topicNames(backend).size(), 2);
+    robot.reset();  // answers nothing from here on
+
+    QSignalSpy failed(&backend, &Backend::sessionRecoveryNeeded);
+    qint64 now = MonotonicClock::nowMs();
+    MonotonicClock::setSource([&now] { return now; });
+    const auto restoreClock = qScopeGuard([] { MonotonicClock::setSource({}); });
+    for (int i = 0; i < 8; ++i) {
+        now += 3000;
+        feedFirstFragment(backend);
+        QTest::qWait(300);
+    }
+    QCOMPARE(failed.size(), 0);
+
+    now += 60000;
+    QTRY_COMPARE(failed.size(), 1);
 }
 
 QTEST_MAIN(TestBtpCatalogSession)

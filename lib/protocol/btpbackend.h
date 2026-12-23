@@ -273,8 +273,9 @@ private:
     // after a whole interval with nothing else sent.
     void sendSessionKeepalive();
 
-    // m_node's feed (see the class comment): decodes one fragment again and
-    // hands it to m_node->receive().
+    // m_node's feed (see the class comment): decodes one Control or Command
+    // fragment again and hands it to m_node->receive(). The rest only renews
+    // the session watchdog.
     void onRawFrameForNode(quint32 sourceId, const QByteArray& raw);
     // Sends HELLO through m_node->connect(): when the transport comes up and
     // again from onNodeTimedOut().

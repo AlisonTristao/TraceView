@@ -108,6 +108,9 @@ constexpr int kChildCatalogNeverArrivedRetryMs = 8000;
 // good ones is not a password problem.
 constexpr int kUnopenedBeforeKeyRejected = 5;
 
+// Where a BTP frame carries its MessageType, after magic and version.
+constexpr int kFrameTypeOffset = 5;
+
 quint32 randomNonZero() {
     quint32 value = 0;
     while (value == 0) {
@@ -548,16 +551,29 @@ ManifestStore::Origin BtpBackend::manifestOrigin(quint32 describedSource) const 
 // ---------------------------------------------------------------------------
 
 void BtpBackend::onRawFrameForNode(quint32 /*sourceId*/, const QByteArray& raw) {
+    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
+    btp::DecodedFrame decoded{};
+    // The node only consumes the session, manifest and command messages.
+    // Everything else (telemetry, mostly) just proves the peer is alive: were
+    // it handed over, its fragments would fill the two reassembly slots a
+    // manifest needs. BtpSession already validated the frame.
+    const auto type = static_cast<btp::MessageType>(quint8(raw.at(kFrameTypeOffset)));
+    if (type != btp::MessageType::Control && type != btp::MessageType::Command) {
+        decoded.header.type = type;
+        if (m_node->initiator().on_frame(decoded, nowMs).event == btp::InitiatorEvent::TimedOut) {
+            onNodeTimedOut();
+        }
+        return;
+    }
+
     // Decoded again (never re-encoded) against the same ceiling BtpSession
     // used.
-    btp::DecodedFrame decoded{};
     if (btp::decode(reinterpret_cast<const std::uint8_t*>(raw.constData()),
                     static_cast<std::size_t>(raw.size()), btpReceiveLimits(),
                     &decoded) != btp::Error::Ok) {
         return;
     }
 
-    const auto nowMs = static_cast<std::uint64_t>(MonotonicClock::nowMs());
     btp::ReceivedMessage discard{};
     m_nodeFrameSealed = (decoded.header.flags & btp::kFlagEncrypted) != 0U;
     switch (m_node->receive(decoded, nowMs, &discard)) {
