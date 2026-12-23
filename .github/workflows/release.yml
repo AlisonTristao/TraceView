@@ -49,6 +49,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Qt (MSVC)
         uses: jurplel/install-qt-action@v4
@@ -151,6 +153,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download package artifact
         uses: actions/download-artifact@v4
@@ -187,6 +191,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 17
         # androiddeployqt/Gradle need this specific major version -- see
@@ -377,6 +383,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download package artifact
         uses: actions/download-artifact@v4
@@ -428,6 +436,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -476,6 +486,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download package artifact
         uses: actions/download-artifact@v4
@@ -504,6 +516,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install build dependencies
         # Ubuntu 22.04 names Qt SVG's development package libqt6svg6-dev;
@@ -611,6 +625,8 @@ jobs:
               xcb-util-renderutil fontconfig harfbuzz dbus systemd-libs
           fi
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: linux-package
@@ -662,6 +678,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Download package artifacts
         uses: actions/download-artifact@v4
@@ -797,6 +815,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check the release and the public Flatpak repository
         env:
           GH_TOKEN: ${{ github.token }}
