@@ -674,6 +674,11 @@ MainWindow::~MainWindow() {
         disconnect(it.key(), nullptr, this, nullptr);
     }
     m_consumerSubscriptions.clear();
+    // The same for the open TraceKit panels, also children of this window.
+    for (const QPointer<TraceKitDialog>& dialog : std::as_const(m_traceKitDialogs)) {
+        if (dialog) disconnect(dialog, nullptr, this, nullptr);
+    }
+    m_traceKitDialogs.clear();
 }
 
 void MainWindow::notify(const QString& text, int timeoutMs, StatusSeverity severity,

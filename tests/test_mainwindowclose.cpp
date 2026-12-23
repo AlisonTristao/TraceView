@@ -10,6 +10,8 @@
 #include <QTimer>
 #include <QtTest>
 
+#include <memory>
+
 #include "core/mainwindow.h"
 #include "devices/devicesgrid.h"
 #include "devices/tracekitdialog.h"
@@ -25,6 +27,7 @@ class TestMainWindowClose : public QObject {
 
 private slots:
     void initTestCase();
+    void theWindowGoesAwayWithATraceKitPanelOpen();
     void closingDuringAnInstallAsksOnce();
 
 private:
@@ -51,6 +54,15 @@ TraceKitDialog* TestMainWindowClose::openPanel(MainWindow& window) {
     device.peerPassword = QStringLiteral("secret");
     emit grid->toolsRequested(grid->addDevice(device));
     return window.findChild<TraceKitDialog*>();
+}
+
+void TestMainWindowClose::theWindowGoesAwayWithATraceKitPanelOpen() {
+    auto window = std::make_unique<MainWindow>();
+    window->show();
+    QPointer<TraceKitDialog> dialog = openPanel(*window);
+    QVERIFY(dialog != nullptr);
+    window.reset();
+    QVERIFY(dialog.isNull());
 }
 
 void TestMainWindowClose::closingDuringAnInstallAsksOnce() {
