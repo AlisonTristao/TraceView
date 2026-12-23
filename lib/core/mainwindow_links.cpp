@@ -4,7 +4,6 @@
 #include "mainwindow.h"
 
 #include <QDateTime>
-#include <QElapsedTimer>
 #include <algorithm>
 
 #if defined(Q_OS_WIN)
@@ -40,6 +39,9 @@
 #include "serialmanager.h"
 #endif
 #include "notificationtoasts.h"
+#ifdef TRACEVIEW_ENABLE_SERIAL
+#include "serialportlist.h"
+#endif
 
 #include "applog.h"
 
@@ -143,19 +145,11 @@ LinkDirectory MainWindow::linkDirectory(TransportType forType) {
     LinkDirectory directory;
     if (forType == TransportType::Serial) {
 #ifdef TRACEVIEW_ENABLE_SERIAL
-        // Several auto devices and link probes ask within the same 1 s tick,
-        // and a port enumeration (SetupAPI + registry on Windows) is slow
-        // enough to stutter the UI. One list serves them all for a short
-        // while; the config dialog's picker still enumerates fresh
-        // (serialPortOptions()).
-        static QVector<SerialPortOption> cachedPorts;
-        static QElapsedTimer cachedAt;
-        constexpr qint64 kPortListMaxAgeMs = 1500;
-        if (!cachedAt.isValid() || cachedAt.elapsed() > kPortListMaxAgeMs) {
-            cachedPorts = currentSerialPorts();
-            cachedAt.start();
+        // Several auto devices and link probes ask within the same 1 s tick.
+        // The config dialog's picker enumerates fresh (serialPortOptions()).
+        for (const SerialPortEntry& entry : recentSerialPorts()) {
+            directory.ports.append(entry.option);
         }
-        directory.ports = cachedPorts;
 #endif
         return directory;
     }
