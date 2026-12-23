@@ -18,6 +18,8 @@ private slots:
     void cleanRunIsNotACrash();
     void missingEndIsACrash();
     void updateQuitIsNotACrash();
+    void failedUpdateIsReported();
+    void finishedUpdateIsNotReported();
     void endTwiceIsSafe();
 };
 
@@ -73,6 +75,42 @@ void TestSessionMarker::updateQuitIsNotACrash() {
     third.begin();
     QVERIFY(third.previousSession().updatedFrom.isEmpty());
     third.end();
+}
+
+// Quit to install 4.20.0, but the next run is still 4.19.0.
+void TestSessionMarker::failedUpdateIsReported() {
+    QTemporaryDir dir;
+    SessionMarker first(dir.path());
+    first.begin();
+    first.markUpdating(QStringLiteral("4.19.0"), QStringLiteral("4.20.0"));
+    first.end();
+
+    SessionMarker second(dir.path());
+    second.begin();
+    QCOMPARE(second.failedUpdateVersion(), QStringLiteral("4.20.0"));
+    QVERIFY(second.previousSession().updatedFrom.isEmpty());
+    QVERIFY(!second.previousSessionCrashed());
+    second.end();
+
+    // Said once only.
+    SessionMarker third(dir.path());
+    third.begin();
+    QVERIFY(third.failedUpdateVersion().isEmpty());
+    third.end();
+}
+
+void TestSessionMarker::finishedUpdateIsNotReported() {
+    QTemporaryDir dir;
+    SessionMarker first(dir.path());
+    first.begin();
+    first.markUpdating(QStringLiteral("4.18.0"), QStringLiteral("4.19.0"));
+    first.end();
+
+    SessionMarker second(dir.path());
+    second.begin();
+    QVERIFY(second.failedUpdateVersion().isEmpty());
+    QCOMPARE(second.previousSession().updatedFrom, QStringLiteral("4.18.0"));
+    second.end();
 }
 
 void TestSessionMarker::endTwiceIsSafe() {

@@ -64,6 +64,8 @@ CrashReportDialog::CrashReportDialog(const CrashReport& report, QWidget* parent)
     if (!report.updatedFrom.isEmpty()) {
         updateNote = DialogChrome::hintLabel(
             tr("This happened right after updating from v%1.").arg(report.updatedFrom), this);
+    } else if (!report.updateProblem.isEmpty()) {
+        updateNote = DialogChrome::hintLabel(report.updateProblem, this);
     }
 
     auto* descriptionLabel = new QLabel(tr("What were you doing?"), this);
@@ -91,13 +93,22 @@ CrashReportDialog::CrashReportDialog(const CrashReport& report, QWidget* parent)
         detailsText +=
             tr("Stack trace") + QStringLiteral("\n") + report.stackTrace + QStringLiteral("\n\n");
     }
+    if (!report.updateLogTail.isEmpty()) {
+        detailsText += tr("Update log (last %1 lines)").arg(report.updateLogTail.size()) +
+                       QStringLiteral("\n") + report.updateLogTail.join(QLatin1Char('\n')) +
+                       QStringLiteral("\n\n");
+    }
     detailsText += tr("Log (last %1 lines)").arg(report.logTail.size()) + QStringLiteral("\n") +
                    report.logTail.join(QLatin1Char('\n'));
     details->setPlainText(detailsText);
     details->setVisible(false);
-    connect(detailsToggle, &QToolButton::toggled, this, [detailsToggle, details](bool open) {
+    connect(detailsToggle, &QToolButton::toggled, this, [this, detailsToggle, details](bool open) {
         detailsToggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
         details->setVisible(open);
+        // Wrapped labels don't count in the layout's own minimum height.
+        if (open && isWindow()) {
+            resize(width(), qMax(height(), layout()->totalHeightForWidth(width())));
+        }
     });
 
     // Footer.
@@ -123,14 +134,16 @@ CrashReportDialog::CrashReportDialog(const CrashReport& report, QWidget* parent)
 
     auto* buttons = new QDialogButtonBox(this);
     buttons->addButton(tr("Don't send"), QDialogButtonBox::RejectRole);
-    auto* openIssue = buttons->addButton(tr("Open issue"), QDialogButtonBox::AcceptRole);
-    openIssue->setToolTip(tr("Copies the report and opens the issue page — paste it there."));
+    auto* openIssue = buttons->addButton(tr("Open on GitHub"), QDialogButtonBox::AcceptRole);
     DialogChrome::setButtonVariant(openIssue, "primary");
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(openIssue, &QPushButton::clicked, this, [this] {
-        const CrashReport current = this->report();
-        QGuiApplication::clipboard()->setText(current.toText());
-        QDesktopServices::openUrl(QUrl(current.issueUrl()));
+        // Stays open when there is no browser: Copy and Save still work.
+        if (!QDesktopServices::openUrl(QUrl(this->report().issueUrl()))) {
+            DialogPresenter::warning(this, tr("Open on GitHub"),
+                                     tr("The browser could not be opened. Use Save… instead."));
+            return;
+        }
         accept();
     });
 
@@ -144,6 +157,10 @@ CrashReportDialog::CrashReportDialog(const CrashReport& report, QWidget* parent)
     layout->addWidget(m_description, 1);
     layout->addWidget(detailsToggle);
     layout->addWidget(details, 1);
+    layout->addWidget(DialogChrome::hintLabel(
+        tr("Opens GitHub with this report already filled in; the text goes to GitHub at that "
+           "moment. It becomes public when you submit it there."),
+        this));
     layout->addLayout(DialogChrome::footer(buttons, {copyButton, saveButton}));
 }
 
