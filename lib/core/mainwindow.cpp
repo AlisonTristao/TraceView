@@ -540,8 +540,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     m_agentTools = new ToolRegistry(this);
     AgentAppTools::registerTools(this, m_agentTools);
-    m_agentBridgeForced =
-        QCoreApplication::arguments().contains(QString::fromLatin1(kAgentBridgeArgument));
+    if (QCoreApplication::arguments().contains(QString::fromLatin1(kAgentBridgeArgument))) {
+        AppSettings::instance().allowAgentBridgeThisRun();
+    }
     connect(&AppSettings::instance(), &AppSettings::agentPreferencesChanged, this,
             &MainWindow::syncAgentBridge);
     connect(&AppSettings::instance(), &AppSettings::agentPreferencesChanged, this,
@@ -620,7 +621,7 @@ void MainWindow::syncAgentBridge() {
     if (m_startupOverlay) {
         return;  // finishStartup() calls back once the dashboard is up
     }
-    const bool wanted = m_agentBridgeForced || AppSettings::instance().agentBridgeEnabled();
+    const bool wanted = AppSettings::instance().agentBridgeActive();
     if (!wanted) {
         if (m_agentBridge) {
             delete m_agentBridge;

@@ -959,10 +959,9 @@ private:
 
     // What AI assistants can do here (core/agentapptools.cpp) and the local
     // socket they reach it through (see docs/MCP.md). The bridge only exists
-    // while it's on; m_agentBridgeForced is a run started with --agent-bridge.
+    // while it's on.
     ToolRegistry* m_agentTools = nullptr;
     AgentBridgeServer* m_agentBridge = nullptr;
-    bool m_agentBridgeForced = false;
     // Whether the user agreed, while the bridge has been on, to an assistant
     // connecting devices and sending them commands (AgentAppTools::
     // allowHardware()). Cleared when the bridge stops.

@@ -277,10 +277,25 @@ bool AppSettings::agentBridgeEnabled() const {
 }
 
 void AppSettings::setAgentBridgeEnabled(bool enabled) {
-    if (enabled == agentBridgeEnabled()) {
+    if (enabled == agentBridgeEnabled() && (enabled || !m_agentBridgeThisRun)) {
         return;
     }
+    if (!enabled) {
+        m_agentBridgeThisRun = false;
+    }
     store(kAgentBridgeEnabledKey, enabled);
+    emit agentPreferencesChanged();
+}
+
+bool AppSettings::agentBridgeActive() const {
+    return m_agentBridgeThisRun || agentBridgeEnabled();
+}
+
+void AppSettings::allowAgentBridgeThisRun() {
+    if (m_agentBridgeThisRun) {
+        return;
+    }
+    m_agentBridgeThisRun = true;
     emit agentPreferencesChanged();
 }
 
