@@ -160,6 +160,8 @@ add_traceview_test(test_deviceconnection traceview_ui Qt6::Network)
 # leaves behind the real TraceView account list.
 add_traceview_test(test_usermodemanager traceview_ui)
 add_traceview_test(test_mainwindowchrome traceview_ui)
+# Live samples reach the charts of the open dashboard, for their topic only.
+add_traceview_test(test_widgetsubscriptions traceview_ui)
 # Opening on Home with the Dashboard hidden must not pick the phone layout.
 add_traceview_test(test_startupbreakpoint traceview_ui)
 # The built-in example is the startup dashboard that gets loaded behind Home.
