@@ -368,7 +368,7 @@ void DeviceConnection::connectTo(const QString& target, qint32 baudRate) {
     qCInfo(lcConnection) << "target set to" << target << "baud" << baudRate
                         << (targetChanged ? "(changed)" : "(unchanged)");
 
-    if (targetChanged && m_transport->isConnected()) {
+    if (targetChanged) {
         closeTransportGracefully();
     }
     attemptReconnect();
@@ -426,7 +426,7 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     qCInfo(lcConnection) << "TCP target set to" << m_tcpHost << m_tcpPort
                         << (targetChanged ? "(changed)" : "(unchanged)");
 
-    if (targetChanged && m_transport->isConnected()) {
+    if (targetChanged) {
         closeTransportGracefully();
     }
     attemptReconnect();
@@ -483,7 +483,7 @@ void DeviceConnection::connectToBle(const QString& address, const QByteArray& en
     qCInfo(lcConnection) << "BLE target set to" << m_bleAddress
                         << (targetChanged ? "(changed)" : "(unchanged)");
 
-    if (targetChanged && m_transport->isConnected()) {
+    if (targetChanged) {
         closeTransportGracefully();
     }
     attemptReconnect();
@@ -595,13 +595,16 @@ void DeviceConnection::setAvailable(bool available) {
         return;
     }
 
-    if (m_supported && m_shouldBeConnected && !m_transport->isConnected()) {
+    if (!m_supported || !m_shouldBeConnected) {
+        return;
+    }
+    if (!m_transport->isConnected()) {
         setConnectionPhase(ConnectionPhase::Connecting);
         resetReconnectBackoff();  // the port just (re)appeared: try it now
         attemptReconnect();
-        if (AppSettings::instance().autoReconnect()) {
-            m_retryTimer->start();
-        }
+    }
+    if (AppSettings::instance().autoReconnect()) {
+        m_retryTimer->start();
     }
 }
 
@@ -670,7 +673,10 @@ void DeviceConnection::closeTransportGracefully() {
         m_hubTransport->close();
         return;
     }
-    if (m_transport == nullptr || !m_transport->isConnected()) {
+    if (!m_transport->isConnected()) {
+        // An attempt still under way: left alone, it would come up later on a
+        // target, or under an intent, that no longer holds.
+        m_transport->close();
         return;
     }
 
@@ -789,7 +795,9 @@ void DeviceConnection::attemptReconnect() {
     }
     qCInfo(lcConnection) << "attempting connect to" << attemptTarget;
     m_attemptInProgress = true;
+    const quint64 attempt = ++m_attemptSerial;
     setConnectionPhase(ConnectionPhase::PreparingTransport);
+    bool opening = false;
     if (m_serialTransport) {
 #ifdef TRACEVIEW_ENABLE_SERIAL
         // A dongle's port is the hub; any other port is taken to be a robot's
@@ -798,18 +806,24 @@ void DeviceConnection::attemptReconnect() {
         if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
             btpBackend->setSerialRobotPeer(!m_serialTransport->isDonglePort(m_target));
         }
-        m_serialTransport->open(m_target, m_baudRate);
+        opening = m_serialTransport->open(m_target, m_baudRate);
 #endif
     } else if (m_usbHidManager) {
 #ifdef TRACEVIEW_ENABLE_USB_HID
-        m_usbHidManager->open(m_target);
+        opening = m_usbHidManager->open(m_target);
 #endif
     } else if (m_tcpTransport) {
-        m_tcpTransport->open(m_tcpHost, m_tcpPort);
+        opening = m_tcpTransport->open(m_tcpHost, m_tcpPort);
 #ifdef TRACEVIEW_ENABLE_BLE
     } else if (m_bleTransport) {
-        m_bleTransport->open(m_bleAddress);
+        opening = m_bleTransport->open(m_bleAddress);
 #endif
+    }
+    // Refused on the spot. Most transports also say so through errorOccurred,
+    // which already ended the attempt (and may have started another one).
+    if (!opening && m_attemptInProgress && attempt == m_attemptSerial) {
+        m_attemptInProgress = false;
+        reportConnected(false);
     }
 }
 

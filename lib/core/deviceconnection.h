@@ -219,9 +219,9 @@ private:
     // True, having recorded the intent and reported why, when this
     // connection's transport is not in this build.
     bool refuseUnsupported(bool wanted);
-    // Intentional close path. Unlike session-recovery recycling, this first
-    // asks an established serial BTP session to close and drains that final
-    // frame before lowering DTR/RTS.
+    // Intentional close path, also of an attempt that has not come up yet.
+    // Unlike session-recovery recycling, this first asks an established serial
+    // BTP session to close and drains that final frame before lowering DTR/RTS.
     void closeTransportGracefully();
 
     TransportType m_transportType;
@@ -253,6 +253,7 @@ private:
     bool m_reconnectPaused = false;
     bool m_transportAvailable = true;
     bool m_attemptInProgress = false;
+    quint64 m_attemptSerial = 0;
     // Last value emitted through connectionStateChanged -- see
     // reportConnected().
     bool m_reportedConnected = false;
