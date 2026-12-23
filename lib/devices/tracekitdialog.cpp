@@ -148,6 +148,11 @@ void TraceKitDialog::sizeActionButtons() {
     for (QPushButton* button : m_actionButtons) button->setFixedSize(size);
 }
 
+void TraceKitDialog::reject() {
+    if (m_closeGuard && !m_closeGuard()) return;
+    QDialog::reject();
+}
+
 void TraceKitDialog::setDevice(const Device& device) {
     m_device = device;
     refreshHeader();

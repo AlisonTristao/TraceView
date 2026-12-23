@@ -880,9 +880,18 @@ bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr
 #endif
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    if (installRunning() && !confirmStopInstall(this)) {
+        event->ignore();
+        return;
+    }
     if (!confirmDiscardChanges(tr("Close"))) {
         event->ignore();
         return;
+    }
+    // Answered above for the whole application: the open panels must not ask
+    // again, or keep it from quitting.
+    for (const QPointer<TraceKitDialog>& dialog : std::as_const(m_traceKitDialogs)) {
+        if (dialog) dialog->setCloseGuard({});
     }
     // Full screen is left out: the window reopens as it was before it.
     QSettings().setValue(kWindowGeometrySettingsKey,

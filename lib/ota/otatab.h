@@ -63,6 +63,9 @@ public:
     // password, leave to restart the device) and sends it.
     void uploadFile(const QString& deviceId, const QString& filePath);
 
+    // An upload that closing the tab would cut short.
+    bool uploading() const { return !m_waiting.isEmpty() || !m_uploading.isEmpty(); }
+
     // How long an upload waits for a device sent `btp -recovery` to answer
     // as a recovery: the restart plus joining Wi-Fi.
     static constexpr int kRecoveryWaitMs = 90000;

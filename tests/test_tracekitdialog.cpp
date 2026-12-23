@@ -67,6 +67,7 @@ private slots:
     void theTableIsLockedWhileApplying();
     void valuesAreWrittenExactly();
     void wideNumbersAreShownAndSentInFull();
+    void theCloseGuardHoldsEveryWayOut();
 };
 
 void TestTraceKitDialog::aReconnectWhileApplyingEndsTheApply() {
@@ -147,6 +148,26 @@ void TestTraceKitDialog::wideNumbersAreShownAndSentInFull() {
     dialog.findChild<QDoubleSpinBox*>()->setValue(123456.789);
     button(&dialog, QStringLiteral("Apply"))->click();
     QCOMPARE(device.sets, QStringList{QStringLiteral("cfg -set gain, 123456.789")});
+}
+
+void TestTraceKitDialog::theCloseGuardHoldsEveryWayOut() {
+    FakeDevice device;
+    TraceKitDialog dialog(robot(), device.runner());
+    bool mayClose = false;
+    int asked = 0;
+    dialog.setCloseGuard([&] {
+        ++asked;
+        return mayClose;
+    });
+    dialog.show();
+    button(&dialog, QStringLiteral("Close"))->click();
+    QVERIFY(dialog.isVisible());
+    QVERIFY(!dialog.close());  // the window's own close button
+    QVERIFY(dialog.isVisible());
+    QCOMPARE(asked, 2);
+    mayClose = true;
+    QVERIFY(dialog.close());
+    QVERIFY(!dialog.isVisible());
 }
 
 QTEST_MAIN(TestTraceKitDialog)

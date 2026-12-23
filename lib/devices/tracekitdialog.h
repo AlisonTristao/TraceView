@@ -72,6 +72,12 @@ public:
     // enabled when the device is disconnected. Returns its index.
     int addPage(QWidget* page, const QString& title, const QString& iconId);
 
+    // Asked before the dialog closes, whichever way it is closed; false keeps
+    // it open (a page is in the middle of something).
+    void setCloseGuard(std::function<bool()> mayClose) { m_closeGuard = std::move(mayClose); }
+
+    void reject() override;
+
 protected:
     // Icon-only side list on a phone-narrow width (same threshold as Settings).
     void resizeEvent(QResizeEvent* event) override;
@@ -114,6 +120,7 @@ private:
 
     Device m_device;
     Runner m_runner;
+    std::function<bool()> m_closeGuard;
     bool m_connected = false;
     int m_generation = 0;  // bumped on every reload: late answers of an old one are dropped
 

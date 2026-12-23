@@ -753,7 +753,7 @@ QString OtaDevicePanel::address() const {
 }
 
 bool OtaDevicePanel::busy() const {
-    return m_phase == Phase::Restarting || m_phase == Phase::Uploading || m_phase == Phase::Starting;
+    return installing() || m_phase == Phase::Starting;
 }
 
 QString OtaDevicePanel::reported(const char* key) const {
@@ -992,7 +992,7 @@ void OtaDevicePanel::refreshButtons() {
         m_installButton->setToolTip(QString());
     }
     // Not while Starting: the image is already on the device.
-    m_cancelButton->setVisible(m_phase == Phase::Restarting || m_phase == Phase::Uploading);
+    m_cancelButton->setVisible(installing());
     m_toAppButton->setVisible(m_recovery.has_value() && m_recovery->appValid &&
                               !m_cancelButton->isVisibleTo(this));
     m_toAppButton->setEnabled(!busy() && inRecovery);

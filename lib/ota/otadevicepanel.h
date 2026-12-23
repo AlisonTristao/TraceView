@@ -58,6 +58,9 @@ public:
     // What choosing or dropping a .bin does.
     void setFile(const QString& filePath);
 
+    // An install that closing this page would cut short.
+    bool installing() const { return m_phase == Phase::Restarting || m_phase == Phase::Uploading; }
+
     // Same budget as OtaTab::kRecoveryWaitMs: the restart plus joining Wi-Fi.
     static constexpr int kRecoveryWaitMs = 90000;
     // After a good upload: how long "Starting the new firmware" waits for the
