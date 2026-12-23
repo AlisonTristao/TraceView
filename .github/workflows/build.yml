@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 30
 
     container:
-      image: fedora:44
+      image: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
 
     env:
       QT_QPA_PLATFORM: offscreen
@@ -116,7 +116,7 @@ jobs:
     timeout-minutes: 30
 
     container:
-      image: archlinux:base-devel
+      image: archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36
 
     env:
       QT_QPA_PLATFORM: offscreen
@@ -124,6 +124,8 @@ jobs:
     steps:
       - name: Install build dependencies
         run: |
+          # The pinned image ages: newer packages need newer signing keys.
+          pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm
           pacman -S --noconfirm --needed \
             git \
@@ -165,7 +167,7 @@ jobs:
     timeout-minutes: 30
 
     container:
-      image: linuxmintd/mint22.3-amd64:latest
+      image: linuxmintd/mint22.3-amd64:latest@sha256:304bbf7ec2a61252962c5210467d231a141661490e8962f52fd4df7688370369
 
     env:
       QT_QPA_PLATFORM: offscreen
