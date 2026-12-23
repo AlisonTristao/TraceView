@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLocale>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
@@ -55,12 +56,18 @@ bool isIntegerType(const QString& type) {
            type == QLatin1String("u32") || type == QLatin1String("i32");
 }
 
-QString valueText(const QJsonValue& value) {
-    if (value.isBool()) return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
-    if (value.isDouble()) return QString::number(value.toDouble(), 'g', 9);
-    return value.toString();
-}
 }  // namespace
+
+QString traceKitValueText(const QJsonValue& value) {
+    if (value.isBool()) return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
+    if (!value.isDouble()) return value.toString();
+    const double number = value.toDouble();
+    constexpr double kExactIntegerMax = 9007199254740992.0;  // 2^53
+    if (std::abs(number) <= kExactIntegerMax && std::trunc(number) == number) {
+        return QString::number(static_cast<qint64>(number));
+    }
+    return QString::number(number, 'g', QLocale::FloatingPointShortest);
+}
 
 bool isTraceKitDevice(const QVector<DeviceInfoRecord>& info) {
     for (const DeviceInfoRecord& entry : info) {
@@ -272,12 +279,12 @@ void TraceKitDialog::addSettingRow(const QJsonObject& decl) {
     nameItem->setToolTip(tip);
     m_settingsTable->setItem(row, kNameColumn, nameItem);
 
-    QString defaultText = valueText(decl.value("default"));
+    QString defaultText = traceKitValueText(decl.value("default"));
     if (!unit.isEmpty()) defaultText += QLatin1Char(' ') + unit;
     auto* defaultItem = new QTableWidgetItem(defaultText);
     if (decl.contains("min") && type != QLatin1String("text")) {
         defaultItem->setToolTip(tr("Range %1 to %2")
-                                    .arg(valueText(decl.value("min")), valueText(decl.value("max"))));
+                                    .arg(traceKitValueText(decl.value("min")), traceKitValueText(decl.value("max"))));
     }
     m_settingsTable->setItem(row, kDefaultColumn, defaultItem);
 
@@ -305,7 +312,7 @@ void TraceKitDialog::addSettingRow(const QJsonObject& decl) {
         editor = spin;
     } else {
         // Text, or a number too wide for a spin box (a full-range u32).
-        auto* line = new QLineEdit(valueText(value), m_settingsTable);
+        auto* line = new QLineEdit(traceKitValueText(value), m_settingsTable);
         if (type == QLatin1String("text")) {
             line->setMaxLength(decl.value("max").toInt(64));
         } else {
@@ -334,7 +341,7 @@ QString TraceKitDialog::editorText(const Setting& setting) const {
     }
     if (auto* spin = qobject_cast<QSpinBox*>(setting.editor)) return QString::number(spin->value());
     if (auto* spin = qobject_cast<QDoubleSpinBox*>(setting.editor)) {
-        return QString::number(spin->value(), 'g', 7);
+        return traceKitValueText(spin->value());
     }
     if (auto* line = qobject_cast<QLineEdit*>(setting.editor)) return line->text();
     return QString();

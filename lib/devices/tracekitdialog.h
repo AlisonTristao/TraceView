@@ -28,6 +28,11 @@ class NavSidebar;
 // button are for.
 bool isTraceKitDevice(const QVector<DeviceInfoRecord>& info);
 
+// A setting's value as `cfg -set` takes it: every digit of a whole number
+// ("1234567890", never "1.23456789e+09"), the shortest text that reads back as
+// the same number for the others.
+QString traceKitValueText(const QJsonValue& value);
+
 // The TraceKit panel of one device: what a TraceKit firmware lets TraceView
 // change on it, read from the device itself so it fits whatever that device
 // declares.

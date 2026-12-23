@@ -921,11 +921,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
         if (start < 0 || end <= start) return QJsonObject();
         return QJsonDocument::fromJson(output.mid(start, end - start + 1).toUtf8()).object();
     };
-    const auto valueText = [](const QJsonValue& value) {
-        if (value.isBool()) return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
-        if (value.isDouble()) return QString::number(value.toDouble(), 'g', 9);
-        return value.toString();
-    };
+
 
     AgentTool getSettings;
     getSettings.name = "tracekit_get_settings";
@@ -989,7 +985,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
                                   .string("deviceId", "Device id (get_app_state).", true)
                                   .object("values", "Setting name -> new value.", true)
                                   .toJson();
-    setSettings.handler = [run, valueText](const QJsonObject& args,
+    setSettings.handler = [run](const QJsonObject& args,
                                            const AgentToolReply& reply) {
         const QString id = args.value("deviceId").toString();
         const QJsonObject values = args.value("values").toObject();
@@ -1002,7 +998,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
         // One `cfg -set` at a time; held the same way as in tracekit_get_settings.
         auto next = std::make_shared<std::function<void()>>();
         std::weak_ptr<std::function<void()>> weakNext = next;
-        *next = [run, valueText, id, values, reply, pending, results, weakNext] {
+        *next = [run, id, values, reply, pending, results, weakNext] {
             auto self = weakNext.lock();
             while (!pending->isEmpty()) {
                 const QString name = pending->takeFirst();
@@ -1010,7 +1006,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
                     results->insert(name, QStringLiteral("not a setting name"));
                     continue;
                 }
-                const QString text = valueText(values.value(name));
+                const QString text = traceKitValueText(values.value(name));
                 run(id, QStringLiteral("cfg -set %1, %2").arg(name, text), reply,
                     [name, results, self](bool ok, const QString& output) {
                         const QString answer = output.trimmed();

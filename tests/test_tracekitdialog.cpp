@@ -2,6 +2,7 @@
 #include <QDoubleSpinBox>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTableWidget>
@@ -64,6 +65,8 @@ class TestTraceKitDialog : public QObject {
 private slots:
     void aReconnectWhileApplyingEndsTheApply();
     void theTableIsLockedWhileApplying();
+    void valuesAreWrittenExactly();
+    void wideNumbersAreShownAndSentInFull();
 };
 
 void TestTraceKitDialog::aReconnectWhileApplyingEndsTheApply() {
@@ -116,6 +119,34 @@ void TestTraceKitDialog::theTableIsLockedWhileApplying() {
     // Both were kept by the device: nothing is left to send.
     button(&dialog, QStringLiteral("Apply"))->click();
     QCOMPARE(device.sets.size(), 2);
+}
+
+void TestTraceKitDialog::valuesAreWrittenExactly() {
+    QCOMPARE(traceKitValueText(1234567890), QStringLiteral("1234567890"));
+    QCOMPARE(traceKitValueText(4294967295.0), QStringLiteral("4294967295"));
+    QCOMPARE(traceKitValueText(-2147483648.0), QStringLiteral("-2147483648"));
+    QCOMPARE(traceKitValueText(16777216.0), QStringLiteral("16777216"));
+    QCOMPARE(traceKitValueText(0), QStringLiteral("0"));
+    QCOMPARE(traceKitValueText(0.1), QStringLiteral("0.1"));
+    QCOMPARE(traceKitValueText(true), QStringLiteral("true"));
+    QCOMPARE(traceKitValueText(QStringLiteral("abc")), QStringLiteral("abc"));
+    for (const double value : {0.1234567890123, double(3.1415927f), 1e-7, 123456.789, 1e300, -2.5e-3}) {
+        QCOMPARE(traceKitValueText(value).toDouble(), value);
+    }
+}
+
+void TestTraceKitDialog::wideNumbersAreShownAndSentInFull() {
+    FakeDevice device;
+    device.settings = {number("wide", "u32", 1234567890, 4294967295.0),
+                       number("gain", "f32", 1, 1000000)};
+    TraceKitDialog dialog(robot(), device.runner());
+    dialog.setConnected(true);
+    QStringList texts;
+    for (const QLineEdit* line : dialog.findChildren<QLineEdit*>()) texts << line->text();
+    QVERIFY2(texts.contains(QStringLiteral("1234567890")), qPrintable(texts.join(QLatin1Char('|'))));
+    dialog.findChild<QDoubleSpinBox*>()->setValue(123456.789);
+    button(&dialog, QStringLiteral("Apply"))->click();
+    QCOMPARE(device.sets, QStringList{QStringLiteral("cfg -set gain, 123456.789")});
 }
 
 QTEST_MAIN(TestTraceKitDialog)
