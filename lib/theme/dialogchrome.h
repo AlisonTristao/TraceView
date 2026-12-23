@@ -47,7 +47,13 @@ inline constexpr qreal kCardTitleScale = 0.85;
 QVBoxLayout* setupRootLayout(QWidget* dialog);
 
 // Secondary text (status lines, explanations): word-wrapped, muted color.
+// Always plain text, like the labels of the widgets below.
 QLabel* hintLabel(const QString& text, QWidget* parent);
+
+// For a tooltip quoting a name or message TraceView did not write (a device, a
+// file, the network): Qt reads tooltips that look like HTML as HTML, so such a
+// text comes back escaped. Anything else comes back as it is.
+QString plainToolTip(const QString& text);
 
 // "primary" (filled accent: the one main action of a page), "danger"
 // (destructive: delete, erase, reset), "success", "warning"; empty clears it.

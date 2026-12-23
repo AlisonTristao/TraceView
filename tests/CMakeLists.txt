@@ -168,6 +168,10 @@ set_target_properties(test_startupbreakpoint PROPERTIES AUTORCC ON)
 # Status messages as floating translucent cards over the dashboard.
 add_traceview_test(test_notificationtoasts traceview_ui)
 
+# Names and messages from a device or the network are never read as markup:
+# labels, message dialogs and tooltips (theme/dialogchrome.h).
+add_traceview_test(test_untrustedtext traceview_ui)
+
 # Generic telemetry value types (lib/telemetry) -- no BTP dependency at all
 # (traceview_telemetry links just Qt6::Core; see lib/CMakeLists.txt).
 add_traceview_test(test_telemetryseriesbuffer traceview_telemetry)

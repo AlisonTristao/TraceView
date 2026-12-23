@@ -2,6 +2,7 @@
 
 #include "backend/plaintext.h"
 
+using traceview::advertisedName;
 using traceview::plainText;
 
 // What a robot sends, as TraceView then shows it as plain text
@@ -25,6 +26,13 @@ private slots:
     }
     void carriageReturnsGoNewlinesStay() {
         QCOMPARE(plainText(QStringLiteral("a\r\nb\r\n")), QStringLiteral("a\nb\n"));
+    }
+    void advertisedNamesAreOneCleanLine() {
+        QCOMPARE(advertisedName(QStringLiteral("  Bally_Robot 2 ")), QStringLiteral("Bally_Robot 2"));
+        QCOMPARE(advertisedName(QStringLiteral("rob\not\t\x1b[31m!")), QStringLiteral("rob ot !"));
+        QCOMPARE(advertisedName(QString(QChar(0x202E)) + QStringLiteral("abc")), QStringLiteral("abc"));
+        QCOMPARE(advertisedName(QStringLiteral("rob\u00F4 \u6A5F")), QStringLiteral("rob\u00F4 \u6A5F"));
+        QCOMPARE(advertisedName(QStringLiteral("\r\n")), QString());
     }
     void plainTextIsUntouched() {
         const QString json = QStringLiteral("{\"max\":4,\"networks\":[{\"ssid\":\"Pantanal 3 andar\"}]}");

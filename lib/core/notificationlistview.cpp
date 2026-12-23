@@ -371,7 +371,7 @@ void NotificationListView::addRow(const NotificationEntry& entry) {
     item->setData(kSeverityRole, int(entry.severity));
     item->setData(kSourceRole, entry.source);
     item->setData(kTimeRole, entry.timestamp);
-    item->setToolTip(entry.text);
+    item->setToolTip(DialogChrome::plainToolTip(entry.text));  // may quote a device
     m_list->insertItem(0, item);
 }
 

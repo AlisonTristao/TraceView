@@ -83,7 +83,9 @@ public:
         }
 
         // Same title treatment as a page heading (DialogHeader::Level::Page).
-        m_title = new QLabel(dialog->windowTitle(), this);
+        m_title = new QLabel(this);
+        m_title->setTextFormat(Qt::PlainText);
+        m_title->setText(dialog->windowTitle());
         m_title->setObjectName(QStringLiteral("dialogTitle"));
         m_title->setWordWrap(true);
         QFont titleFont = scaledFont(m_title->font(), DialogChrome::kPageTitleScale);
@@ -423,7 +425,9 @@ public:
         setWindowTitle(title);
         // Preferred card width only -- DialogOverlay lifts it as a minimum.
         setMinimumWidth(300);
-        auto* label = new QLabel(text, this);
+        auto* label = new QLabel(this);
+        label->setTextFormat(Qt::PlainText);
+        label->setText(text);
         label->setWordWrap(true);
         m_buttons = new QDialogButtonBox(this);
         m_layout = new QVBoxLayout(this);
@@ -470,6 +474,19 @@ QMessageBox::StandardButton execMessage(QWidget* parent, const QString& title,
     const int result = DialogPresenter::exec(message, DialogPresenter::Style::Card);
     return result == QDialog::Rejected ? escapeButton(buttons)
                                        : static_cast<QMessageBox::StandardButton>(result);
+}
+
+// Native message box, for the desktop. Plain text: messages quote names and
+// errors that come from devices and the network.
+QMessageBox::StandardButton execMessageBox(QMessageBox::Icon icon, QWidget* parent,
+                                           const QString& title, const QString& text,
+                                           QMessageBox::StandardButtons buttons,
+                                           QMessageBox::StandardButton defaultButton) {
+    QMessageBox box(icon, title, QString(), buttons, parent);
+    box.setTextFormat(Qt::PlainText);
+    box.setText(text);
+    box.setDefaultButton(defaultButton);
+    return static_cast<QMessageBox::StandardButton>(box.exec());
 }
 
 }  // namespace
@@ -524,14 +541,15 @@ QMessageBox::StandardButton question(QWidget* parent, const QString& title, cons
                                      QMessageBox::StandardButtons buttons,
                                      QMessageBox::StandardButton defaultButton) {
     if (!embedActive()) {
-        return QMessageBox::question(parent, title, text, buttons, defaultButton);
+        return execMessageBox(QMessageBox::Question, parent, title, text, buttons, defaultButton);
     }
     return execMessage(parent, title, text, buttons, defaultButton);
 }
 
 void information(QWidget* parent, const QString& title, const QString& text) {
     if (!embedActive()) {
-        QMessageBox::information(parent, title, text);
+        execMessageBox(QMessageBox::Information, parent, title, text, QMessageBox::Ok,
+                       QMessageBox::Ok);
         return;
     }
     execMessage(parent, title, text, QMessageBox::Ok, QMessageBox::Ok);
@@ -539,7 +557,7 @@ void information(QWidget* parent, const QString& title, const QString& text) {
 
 void warning(QWidget* parent, const QString& title, const QString& text) {
     if (!embedActive()) {
-        QMessageBox::warning(parent, title, text);
+        execMessageBox(QMessageBox::Warning, parent, title, text, QMessageBox::Ok, QMessageBox::Ok);
         return;
     }
     execMessage(parent, title, text, QMessageBox::Ok, QMessageBox::Ok);
@@ -569,6 +587,7 @@ bool confirm(QWidget* parent, const QString& title, const QString& text,
     if (!embedActive()) {
         QMessageBox box(parent);
         box.setWindowTitle(title);
+        box.setTextFormat(Qt::PlainText);
         box.setText(text);
         QPushButton* acceptButton = box.addButton(acceptText, QMessageBox::AcceptRole);
         box.addButton(rejectText, QMessageBox::RejectRole);
