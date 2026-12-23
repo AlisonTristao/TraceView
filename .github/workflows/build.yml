@@ -28,6 +28,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check that downloads are pinned
+        run: python3 scripts/check_ci_pins.py
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
