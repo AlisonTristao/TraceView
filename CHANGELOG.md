@@ -7,6 +7,8 @@ release flow.
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-23
+
 ### Added
 
 - The release workflow updates the previous version to the new one on
