@@ -477,6 +477,14 @@ private:
 
     QVector<DashboardItem> m_items;
     QMap<QString, DashboardCell*> m_cells;
+    // Items of a widget type this build doesn't have (a project from a newer
+    // one): not shown, and written back by toJson() exactly as they came,
+    // after as many of m_items as they followed in the file.
+    struct UnknownItem {
+        int knownBefore = 0;
+        QJsonObject json;
+    };
+    QVector<UnknownItem> m_unknownItems;
     // DashboardWidget::runtimeState() per item id, for this session only
     // (never saved). Good only for the same widget type on the same device.
     struct RuntimeState {

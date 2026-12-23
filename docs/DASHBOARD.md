@@ -678,6 +678,10 @@ status bar is replaced by `AppNavBar`
 (Developer mode, the Devices tab) and Notifications, with the unread count as
 a badge.
 
+An item whose `type` this build doesn't know (a project from a newer
+TraceView) is not shown, but the grid keeps its JSON and writes it back
+untouched on save, in the same place among the others.
+
 Each item's `layouts` object holds its `small`/`medium`/`large` geometry
 (see "Screen-size breakpoints" above); `dashboard.breakpoint` remembers
 which one a developer last had selected while editing that workspace. It

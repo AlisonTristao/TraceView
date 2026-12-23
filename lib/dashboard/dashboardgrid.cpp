@@ -455,9 +455,18 @@ QJsonObject DashboardGrid::toJson() const {
     QJsonObject object;
 
     QJsonArray items;
-    for (const DashboardItem& item : m_items) {
-        items.append(dashboardItemToJson(item));
+    int unknown = 0;
+    const auto appendUnknownUpTo = [&](int knownBefore) {
+        while (unknown < m_unknownItems.size() &&
+               m_unknownItems[unknown].knownBefore <= knownBefore) {
+            items.append(m_unknownItems[unknown++].json);
+        }
+    };
+    for (int i = 0; i < m_items.size(); ++i) {
+        appendUnknownUpTo(i);
+        items.append(dashboardItemToJson(m_items[i]));
     }
+    appendUnknownUpTo(std::numeric_limits<int>::max());
     object["items"] = items;
     // Informational: MainWindow::loadDashboardJson() overrides it on load.
     object["breakpoint"] = breakpointToString(m_breakpoint);
@@ -484,7 +493,12 @@ void DashboardGrid::fromJson(const QJsonObject& object) {
     for (const QJsonValue& value : items) {
         bool ok = false;
         DashboardItem item = dashboardItemFromJson(value.toObject(), &ok);
-        if (!ok || WidgetRegistry::instance().displayName(item.typeId).isEmpty()) {
+        if (!item.typeId.isEmpty() &&
+            WidgetRegistry::instance().displayName(item.typeId).isEmpty()) {
+            m_unknownItems.append({int(m_items.size()), value.toObject()});
+            continue;
+        }
+        if (!ok) {
             continue;
         }
         item.config = resolvedConfig(item.config);
@@ -570,6 +584,7 @@ void DashboardGrid::clearItems() {
     qDeleteAll(m_cells);
     m_cells.clear();
     m_items.clear();
+    m_unknownItems.clear();
     m_drag.reset();
     m_selectedItemIds.clear();
     if (m_rubberBand) {

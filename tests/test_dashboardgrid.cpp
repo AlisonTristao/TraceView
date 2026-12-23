@@ -107,6 +107,7 @@ private slots:
     void insertItemRejectsUnknownTypeAndTakenKey();
     void itemAddressedEditsAreUndoableAndLeaveSelectionAlone();
     void setItemGeometryRejectsOffCanvas();
+    void widgetsOfUnknownTypesSurviveLoadAndSave();
 };
 
 void TestDashboardGrid::addItemPushesUndoableCommand() {
@@ -1175,6 +1176,51 @@ void TestDashboardGrid::setItemGeometryRejectsOffCanvas() {
     QCOMPARE(grid.findItem(id)->geometry(DashboardBreakpoint::Large).x, 0.5);
     QCOMPARE(grid.undoStack()->count(), 1);
     QCOMPARE(DashboardGrid::gridColumns(DashboardBreakpoint::Large), 60);
+}
+
+// A project from a newer TraceView can hold widget types this one doesn't
+// have: they aren't shown, but saving must not lose them.
+void TestDashboardGrid::widgetsOfUnknownTypesSurviveLoadAndSave() {
+    const auto known = [](const QString& id) {
+        return QJsonObject{{"id", id},   {"type", "dummy_line"}, {"x", 0.0},
+                           {"y", 0.0},   {"width", 0.5},         {"height", 0.5}};
+    };
+    const auto unknown = [](const QString& id) {
+        return QJsonObject{{"id", id},
+                           {"type", "hologram"},
+                           {"config", QJsonObject{{"depth", 3}}},
+                           {"fromTheFuture", QJsonArray{1, 2}},
+                           {"layouts", QJsonObject{{"huge", QJsonObject{{"x", 0.123}}}}}};
+    };
+    const auto ids = [](const QJsonObject& json) {
+        QStringList result;
+        for (const QJsonValue& item : json.value("items").toArray()) {
+            result << item.toObject().value("id").toString();
+        }
+        return result;
+    };
+
+    DashboardGrid grid;
+    grid.fromJson({{"verticalUnit", "page"},
+                   {"items", QJsonArray{unknown("u1"), known("a"), unknown("u2"), unknown("u3"),
+                                        known("b"), unknown("u4")}}});
+    QCOMPARE(grid.items().size(), 2);  // only what can be shown
+    QJsonObject saved = grid.toJson();
+    QCOMPARE(ids(saved), QStringList({"u1", "a", "u2", "u3", "b", "u4"}));
+    QCOMPARE(saved.value("items").toArray().at(2).toObject(), unknown("u2"));
+
+    // Through another load, and with the known ones edited around them.
+    DashboardGrid again;
+    again.fromJson(saved);
+    QCOMPARE(again.toJson(), saved);
+    QCOMPARE(again.removeItems({"a", "b"}), 2);
+    QCOMPARE(ids(again.toJson()), QStringList({"u1", "u2", "u3", "u4"}));
+    again.undoStack()->undo();
+    QCOMPARE(ids(again.toJson()).size(), 6);
+
+    // They belong to the dashboard they came with.
+    again.fromJson({});
+    QVERIFY(ids(again.toJson()).isEmpty());
 }
 
 QTEST_MAIN(TestDashboardGrid)
