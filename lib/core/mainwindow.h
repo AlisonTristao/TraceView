@@ -304,6 +304,8 @@ private:
     // (m_globalAppearance), which records changes made in unpinned ones.
     void applyWorkspaceAppearance();
     void onAppearanceChanged();
+    // Remembers the app-wide look, here and in the settings.
+    void saveGlobalAppearance(const QJsonObject& appearance);
     void setWorkspaceAppearancePinned(bool pinned);
     // Re-applies m_dockController's geometry to every docked panel. Called
     // whenever m_contentRow resizes (see eventFilter) since the panels are
