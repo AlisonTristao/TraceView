@@ -62,12 +62,15 @@ public:
     QString recoveryAddress() const {
         return m_recoveryAddress;
     }
-    // Numeric address dialed when the *.local host is not answered by mDNS
-    // (Device::tcpFallbackHost). Empty = none.
     // Asks GET http://<last address>/status once (see recoveryChanged()).
     // Called on a refused/timed-out dial, and by DeviceConnection every few
     // seconds while the device sits in recovery, to notice it leave.
     void probeRecovery();
+    // Back to "not seen in recovery" (reported through recoveryChanged()); a
+    // probe still in flight no longer counts.
+    void forgetRecovery();
+    // Numeric address dialed when the *.local host is not answered by mDNS
+    // (Device::tcpFallbackHost). Empty = none.
     void setFallbackHost(const QString& host) {
         m_fallbackHost = host.trimmed();
     }
@@ -120,6 +123,7 @@ private:
     QString m_lastAddress;
     QNetworkAccessManager* m_probe = nullptr;
     bool m_probeInFlight = false;
+    quint64 m_probeSequence = 0;
     QString m_recoveryAddress;
     QString m_fallbackHost;
     QString m_learnedHost;

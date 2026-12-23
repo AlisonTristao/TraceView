@@ -243,6 +243,9 @@ private:
     bool m_inRecovery = false;
     QTimer* m_recoveryPoll = nullptr;
     void onRecoveryChanged(const QString& address);
+    // What is known about recovery belongs to one target and one intent: a
+    // new target, a Disconnect or a Connect after one starts from "not seen".
+    void forgetRecovery();
     QString m_target;
     qint32 m_baudRate = 0;
     QString m_tcpHost;

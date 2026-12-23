@@ -133,8 +133,12 @@ void TcpTransport::probeRecovery() {
         if (reply->isRunning()) reply->abort();
     });
     const QString address = m_lastAddress;
-    connect(reply, &QNetworkReply::finished, this, [this, reply, address]() {
+    const quint64 sequence = ++m_probeSequence;
+    connect(reply, &QNetworkReply::finished, this, [this, reply, address, sequence]() {
         reply->deleteLater();
+        if (sequence != m_probeSequence) {
+            return;  // asked about a target since given up
+        }
         m_probeInFlight = false;
         if (m_closing || isConnected()) {
             return;
@@ -150,6 +154,13 @@ void TcpTransport::probeRecovery() {
         }
         setRecoveryAddress(inRecovery ? address : QString());
     });
+}
+
+void TcpTransport::forgetRecovery() {
+    ++m_probeSequence;
+    m_probeInFlight = false;
+    m_lastAddress.clear();
+    setRecoveryAddress(QString());
 }
 
 void TcpTransport::setRecoveryAddress(const QString& address) {

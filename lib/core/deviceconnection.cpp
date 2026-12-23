@@ -392,6 +392,10 @@ void DeviceConnection::connectToTcp(const QString& host, quint16 port,
     m_shouldBeConnected = !trimmedHost.isEmpty() && port != 0;
     m_switchedOff = false;
 
+    if (targetChanged || !wasWanted) {
+        forgetRecovery();
+    }
+
     // Before the link comes up: a sealed reply may arrive with the first
     // bytes. Not setHubEndpoint() (see BtpBackend::setDirectEndpointKey()).
     if (auto* btpBackend = qobject_cast<BtpBackend*>(m_backend)) {
@@ -565,6 +569,7 @@ void DeviceConnection::disconnectFrom() {
     m_switchedOff = true;
     m_attemptInProgress = false;
     m_retryTimer->stop();
+    forgetRecovery();
     closeTransportGracefully();
     reportConnected(false);
 }
@@ -712,6 +717,17 @@ int DeviceConnection::reconnectBackoffMs(int failedAttempts, int tickMs) {
     const int doublings = qMin(failedAttempts - kFastReconnectAttempts + 1, 16);
     const qint64 wait = qint64(qMax(tickMs, 1)) << doublings;
     return int(qMin<qint64>(wait, kMaxReconnectBackoffMs));
+}
+
+void DeviceConnection::forgetRecovery() {
+    if (m_tcpTransport == nullptr) {
+        return;
+    }
+    // First, so the transport's report below is not read as "the device left
+    // recovery", which dials it.
+    m_inRecovery = false;
+    m_recoveryPoll->stop();
+    m_tcpTransport->forgetRecovery();
 }
 
 void DeviceConnection::onRecoveryChanged(const QString& address) {
