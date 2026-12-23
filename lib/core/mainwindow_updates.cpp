@@ -181,7 +181,8 @@ void MainWindow::startUpdateDownload(const UpdateInfo& info) {
     m_updateDownloader->download(info.assetUrl, info.assetName, info.checksumsUrl);
 }
 
-void MainWindow::onUpdateDownloadFinished(const QString& filePath) {
+void MainWindow::onUpdateDownloadFinished(const QString& filePath, const QString& sha256) {
+    m_pendingUpdate.sha256 = sha256;
     m_updateDownloadInFlight = false;
     if (m_updateDownloadInBackground) {
         m_updateDownloadInBackground = false;
@@ -207,7 +208,7 @@ void MainWindow::installDownloadedUpdate(const QString& filePath) {
 #endif
     QString reason;
     UpdateLog::write(QStringLiteral("installing %1").arg(filePath));
-    if (UpdateInstaller::install(filePath, &reason)) {
+    if (UpdateInstaller::install(filePath, m_pendingUpdate.sha256, &reason)) {
         // Read back by the next launch: "Updated from vX to vY" in the splash,
         // or UpdateFailedDialog if it is still this version.
         SessionMarker::instance().markUpdating(QString::fromLatin1(kVersion),
