@@ -14,10 +14,12 @@
 #include "agent/toolregistry.h"
 #include "backend/backend.h"
 #include "core/agentapptools.h"
+#include "core/agentapptools_p.h"
 #include "core/deviceconnection.h"
 #include "core/mainwindow.h"
 #include "core/serialwidgetbridge.h"
 #include "dashboard/widgetconfigeditor.h"
+#include "devices/devicecommands.h"
 #include "devices/devicesgrid.h"
 #include "devices/tracekitdialog.h"
 #include "diagram/diagramscriptruntime.h"
@@ -95,7 +97,7 @@ bool touchesLinks(const QJsonObject& changes) {
     static const QStringList kLinkKeys = {
         "transportType", "portName",   "baudRate",    "usbPath",        "tcpHost",
         "tcpPort",       "bleAddress", "blePeerUuid", "parentDeviceId", "peerSourceId",
-        "robotName",     "autoTarget", "extraLinks"};
+        "robotName",     "autoTarget", "extraLinks",  "otaAddress"};
     for (const QString& key : kLinkKeys) {
         if (changes.contains(key)) {
             return true;
@@ -173,6 +175,36 @@ QJsonArray logJson(const QVector<DeviceFeedBuffer::LogLine>& lines) {
 }
 
 }  // namespace
+
+bool agentapptools_detail::devicesHistoryReachesHardware(const QUndoStack* stack, bool undo,
+                                                         int steps) {
+    const int count = qMin(steps, undo ? stack->index() : stack->count() - stack->index());
+    for (int i = 0; i < count; ++i) {
+        const auto* command = dynamic_cast<const DeviceCommand*>(
+            stack->command(undo ? stack->index() - 1 - i : stack->index() + i));
+        if (!command) {
+            continue;
+        }
+        const Device from = undo ? command->after() : command->before();
+        const Device to = undo ? command->before() : command->after();
+        if (to.id.isEmpty()) {
+            continue;  // the device goes away
+        }
+        const QJsonObject old = deviceToJson(from);
+        const QJsonObject now = deviceToJson(to);
+        QJsonObject changes;
+        for (auto it = now.constBegin(); it != now.constEnd(); ++it) {
+            // Emptying a target or a script reaches nothing.
+            if (old.value(it.key()) != it.value() && it.value() != QJsonValue(QString())) {
+                changes[it.key()] = it.value();
+            }
+        }
+        if (touchesLinks(changes) || !newScript(changes, from).isEmpty()) {
+            return true;
+        }
+    }
+    return false;
+}
 
 void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* registry) {
     AgentTool get;

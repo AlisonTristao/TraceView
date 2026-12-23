@@ -204,10 +204,17 @@ void AgentAppTools::registerWidgetTools(MainWindow* window, ToolRegistry* regist
                                        {"dashboard", "devices"})
                                .toJson();
         tool.handler = [window, undo](const QJsonObject& args, const AgentToolReply& reply) {
-            QUndoStack* stack = args.value("target").toString() == QLatin1String("devices")
-                                    ? window->m_devicesGrid->undoStack()
-                                    : window->m_dashboardGrid->undoStack();
+            const bool devices = args.value("target").toString() == QLatin1String("devices");
+            QUndoStack* stack = devices ? window->m_devicesGrid->undoStack()
+                                        : window->m_dashboardGrid->undoStack();
             const int steps = qMax(1, args.contains("steps") ? args.value("steps").toInt() : 1);
+            if (devices && devicesHistoryReachesHardware(stack, undo, steps) &&
+                !allowHardware(window, QCoreApplication::translate(
+                                           "AgentAppTools",
+                                           "bring back how a device is reached, or its script"))) {
+                reply(AgentToolResult::error(QStringLiteral("The user declined.")));
+                return;
+            }
             QJsonArray done;
             for (int i = 0; i < steps && (undo ? stack->canUndo() : stack->canRedo()); ++i) {
                 done.append(undo ? stack->undoText() : stack->redoText());
