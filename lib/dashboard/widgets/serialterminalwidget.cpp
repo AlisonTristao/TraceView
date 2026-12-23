@@ -406,6 +406,9 @@ bool SerialTerminalWidget::focusNextPrevChild(bool next) {
 }
 
 void SerialTerminalWidget::putChar(QChar c) {
+    if (m_cursorCol >= kMaxLineLength) {
+        commitLine();
+    }
     if (m_cursorCol < m_currentLine.size()) {
         m_currentLine[m_cursorCol] = c;
         if (m_cursorCol < m_linePens.size()) {

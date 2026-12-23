@@ -76,6 +76,10 @@ protected:
 
 private:
     static constexpr int kCursorBlinkIntervalMs = 600;
+    // A device that never sends a line break (binary data, a wrong baud rate)
+    // gets one here: the whole line is redrawn on every chunk, and the
+    // scrollback limit only counts finished lines.
+    static constexpr int kMaxLineLength = 4096;
 
     // The active graphic rendition, carried across appendData() calls and
     // across committed lines exactly as a real terminal carries SGR state.

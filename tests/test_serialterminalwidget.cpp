@@ -49,6 +49,7 @@ private slots:
     void appendDataFastPathBackspaceErasesLastChar();
     void appendDataFullRedrawOverwritesLineAndRepositionsCursor();
     void appendDataNewlineCommitsLineAndStartsFresh();
+    void appendDataBreaksALineThatNeverEnds();
     void appendDataRandomChunksDoNotCrash();
     void appendDataExpandsTabsAtTerminalStops();
     void appendDataSplitsMultibyteUtf8AcrossCallsWithoutMojibake();
@@ -320,6 +321,19 @@ void TestSerialTerminalWidget::appendDataNewlineCommitsLineAndStartsFresh() {
 // Random chunks of text, control bytes and escapes, with and without a
 // visible widget and a scrollback limit. Placing the caret inside
 // appendData()'s edit block crashed here (and on a robot's "BTP" reply).
+void TestSerialTerminalWidget::appendDataBreaksALineThatNeverEnds() {
+    SerialTerminalWidget widget;
+    for (int i = 0; i < 10; ++i) {
+        widget.appendData(QByteArray(1000, 'x'));
+    }
+    int total = 0;
+    for (QTextBlock block = widget.document()->begin(); block.isValid(); block = block.next()) {
+        QVERIFY(block.text().size() <= 4096);
+        total += block.text().size();
+    }
+    QCOMPARE(total, 10000);  // broken up, not dropped
+}
+
 void TestSerialTerminalWidget::appendDataRandomChunksDoNotCrash() {
     QRandomGenerator rng(1234);
     const QList<QByteArray> pieces = {
