@@ -20,6 +20,8 @@ private slots:
     void updateQuitIsNotACrash();
     void failedUpdateIsReported();
     void finishedUpdateIsNotReported();
+    void updateThatEndsTheAppIsNotACrash();
+    void crashBeforeTheUpdateIsStillReported();
     void endTwiceIsSafe();
 };
 
@@ -111,6 +113,53 @@ void TestSessionMarker::finishedUpdateIsNotReported() {
     QVERIFY(second.failedUpdateVersion().isEmpty());
     QCOMPARE(second.previousSession().updatedFrom, QStringLiteral("4.18.0"));
     second.end();
+}
+
+// Android's installer ends the app, so end() never runs.
+void TestSessionMarker::updateThatEndsTheAppIsNotACrash() {
+    QTemporaryDir dir;
+    SessionMarker first(dir.path());
+    first.begin();
+    first.markUpdating(QStringLiteral("4.19.0"), QStringLiteral("4.20.0"));
+
+    QCoreApplication::setApplicationVersion(QStringLiteral("4.20.0"));
+    SessionMarker second(dir.path());
+    second.begin();
+    QCoreApplication::setApplicationVersion(QStringLiteral("4.19.0"));
+    QVERIFY(!second.previousSessionCrashed());
+    QVERIFY(second.failedUpdateVersion().isEmpty());
+    QCOMPARE(second.previousSession().updatedFrom, QStringLiteral("4.19.0"));
+}
+
+void TestSessionMarker::crashBeforeTheUpdateIsStillReported() {
+    // The installer was cancelled and the old version crashed later.
+    {
+        QTemporaryDir dir;
+        SessionMarker first(dir.path());
+        first.begin();
+        first.markUpdating(QStringLiteral("4.19.0"), QStringLiteral("4.20.0"));
+        SessionMarker second(dir.path());
+        second.begin();
+        QVERIFY(second.previousSessionCrashed());
+        QCOMPARE(second.failedUpdateVersion(), QStringLiteral("4.20.0"));
+    }
+    // Another window crashed; this one quit normally to update.
+    {
+        QTemporaryDir dir;
+        SessionMarker first(dir.path());
+        first.begin();
+        first.markUpdating(QStringLiteral("4.19.0"), QStringLiteral("4.20.0"));
+        first.end();
+        QFile other(dir.filePath("session-999999999.running"));
+        QVERIFY(other.open(QIODevice::WriteOnly));
+        other.write(R"({"version": "4.19.0", "pid": 999999999})");
+        other.close();
+        QCoreApplication::setApplicationVersion(QStringLiteral("4.20.0"));
+        SessionMarker second(dir.path());
+        second.begin();
+        QCoreApplication::setApplicationVersion(QStringLiteral("4.19.0"));
+        QVERIFY(second.previousSessionCrashed());
+    }
 }
 
 void TestSessionMarker::endTwiceIsSafe() {

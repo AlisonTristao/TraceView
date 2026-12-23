@@ -118,7 +118,7 @@ void SessionMarker::begin() {
     QFile updatedFile(QDir(m_directory).filePath(QString::fromLatin1(kUpdatedFromFileName)));
     if (updatedFile.exists()) {
         if (updatedFile.open(QIODevice::ReadOnly)) {
-            // "<from>\n<to>"; versions before 5.3 wrote only the first line.
+            // "<from>\n<to>\n<pid>"; older versions left out the last lines.
             const QStringList versions =
                 QString::fromUtf8(updatedFile.readAll()).trimmed().split(QLatin1Char('\n'));
             updatedFile.close();
@@ -126,6 +126,13 @@ void SessionMarker::begin() {
                 m_previous.updatedFrom.clear();
                 m_failedUpdateVersion = versions.at(1);
             } else {
+                // Android ends the app itself to install the update, so its
+                // marker stays: that run did not crash.
+                const bool leftByThatRun =
+                    versions.size() < 3 || versions.at(2).toLongLong() == m_previous.pid;
+                if (m_previousCrashed && m_previous.version == versions.first() && leftByThatRun) {
+                    m_previousCrashed = false;
+                }
                 m_previous.updatedFrom = versions.first();
             }
         }
@@ -182,7 +189,10 @@ void SessionMarker::markUpdating(const QString& fromVersion, const QString& toVe
         return;
     }
     file.write(fromVersion.toUtf8());
-    if (!toVersion.isEmpty()) file.write("\n" + toVersion.toUtf8());
+    if (!toVersion.isEmpty()) {
+        file.write("\n" + toVersion.toUtf8() + "\n" +
+                   QByteArray::number(QCoreApplication::applicationPid()));
+    }
     if (!file.commit()) {
         qWarning("SessionMarker: cannot commit update note: %s", qPrintable(file.errorString()));
     }
