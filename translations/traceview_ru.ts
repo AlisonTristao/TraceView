@@ -4784,7 +4784,7 @@ Drops: %2</source>
         <translation>Разгруппировать</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+330"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>Отменить</translation>
@@ -5200,7 +5200,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Имя:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-889"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
@@ -5255,7 +5255,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Рабочее пространство «%1» удалено.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+877"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>Добавить виджет</translation>

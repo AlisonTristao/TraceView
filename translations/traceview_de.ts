@@ -4777,7 +4777,7 @@ Verluste: %2</translation>
         <translation>Gruppierung aufheben</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+330"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
@@ -5193,7 +5193,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-889"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
@@ -5248,7 +5248,7 @@ Wählen Sie Später, um weiterzuarbeiten -- die Änderungen werden beim nächste
         <translation>Arbeitsbereich „%1“ gelöscht.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+877"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>Widget hinzufügen</translation>
