@@ -51,7 +51,8 @@ The status bar shows when an assistant connects or disconnects.
 If TraceView is closed when the assistant starts, the assistant sees a single
 `start_traceview` tool. It opens TraceView with assistant access on for that
 run only (the `--agent-bridge` flag), whatever the Settings toggle says. The
-full tool list then replaces it.
+full tool list then replaces it. The Settings checkbox shows access as on
+during such a run, and turning it off there ends it.
 
 On Linux the command depends on how TraceView is installed, and the Settings
 section always shows the right one:
@@ -101,9 +102,9 @@ TraceView (the running window)      lib/agent/agentbridgeserver.cpp
 | Telemetry | `list_signals` (each device's topics and fields), `read_signal` (recent samples and stats of a plotted field), `get_subscriptions` (requested/granted rates, what the device publishes) |
 | Workspaces | `get_workspace`, `create_workspace`, `switch_workspace`, `update_workspace`, `delete_workspace`¹ |
 | Widgets | `list_widget_types` (config shape and layout hints of each type), `add_widget`, `update_widget`, `remove_widgets`, `arrange_widget` (stacking), `group_widgets`, `ungroup_widgets`, `select_widget`, `check_layout` (reviews sizes, overlaps and alignment, suggests fixes; see [LAYOUT.md](LAYOUT.md)) |
-| Dashboard view | `set_layout` (large/medium/small), `resize_canvas`, `set_grid_precision` (1×/2×/4× snap lines per cell), `set_edit_mode`, `show_view` (dashboard, devices, subscriptions, OTA, BTP monitor, notifications, settings), `undo`/`redo` (dashboard or device history) |
-| Project | `list_projects` (open file, recent, gallery), `save_project`, `new_project`¹, `open_project`¹, `clear_recent_projects`, `open_gallery_dashboard`¹, `save_to_gallery`, `set_gallery_default`, `rename_gallery_dashboard`, `export_gallery_dashboard`³, `delete_gallery_dashboard`¹ |
-| Devices | `get_device`, `add_device`², `update_device`², `remove_device`, `connect_device`², `list_ports` (serial, USB HID, hub robots, BLE scan) |
+| Dashboard view | `set_layout` (large/medium/small), `resize_canvas`, `set_grid_precision` (1×/2×/4× snap lines per cell), `set_edit_mode`, `show_view` (dashboard, devices, subscriptions, OTA, BTP monitor, notifications, settings), `undo`/`redo` (dashboard or device history²) |
+| Project | `list_projects` (open file, recent, gallery), `save_project`³, `new_project`¹, `open_project`¹, `clear_recent_projects`, `open_gallery_dashboard`¹, `save_to_gallery`, `set_gallery_default`, `rename_gallery_dashboard`, `export_gallery_dashboard`³, `delete_gallery_dashboard`¹ |
+| Devices | `get_device`, `add_device`², `update_device`², `remove_device`, `connect_device`² (connects or disconnects; disconnecting never asks), `list_ports` (serial, USB HID, hub robots, BLE scan) |
 | Talking to devices | `send_command`², `send_terminal`², `read_terminal`, `read_device_log`, `get_device_script`, `set_device_script`² |
 | Firmware | `ota_status`, `ota_upload`¹, `ota_reboot_to_app`² (leave the recovery without flashing: the OTA page's "To app") |
 | TraceKit panel | `tracekit_get_settings`², `tracekit_set_settings`², `tracekit_reset_setting`² (what the device declares with `cfg -json`), `tracekit_wifi_list`², `tracekit_wifi_add`² (the password goes to the device only, never to the terminal or log), `tracekit_wifi_remove`¹², `tracekit_action`² (set_clock, status, keep_awake, reboot, recovery, usb_bootloader, factory_reset¹) |
@@ -117,12 +118,18 @@ unsaved work, or flash firmware.
 one is reached (TraceView dials a configured link on its own), sends it a
 command or runs a device script, TraceView asks the user to allow hardware
 access. The answer holds until assistant access is turned off or TraceView
-closes.
-³ Writing over an existing file asks the user first.
+closes. Setting `script` through `add_device` or `update_device` counts as
+running one. Scripts that came inside a project file stay off until the user
+accepts them; `open_project` answers without waiting for that and names the
+devices.
+³ Writing over an existing file asks the user first (for `save_project`,
+another file than the open one). The file always gets the extension of what is
+written: `.tvproj`, or `.jsonl`/`.csv` for BTP frames.
 
 None of these questions comes up once the user ticks **Allow everything
 without asking** (Settings > Connections > AI assistants) or answers one of
-them with **Yes to All**; unticking it brings them back. Like assistant
+them with **Yes to All**: from then on nothing asks, firmware updates, deletions
+and device scripts included, also after a restart; unticking it brings them back. Like assistant
 access itself, this is not in `update_settings`: only the user can grant it.
 
 Not exposed on purpose: logging in to Developer mode and managing users

@@ -55,6 +55,12 @@ public:
     // Password -> key E (MainWindow::channelKeyFor, cached PBKDF2).
     void setKeyProvider(std::function<QByteArray(const QString& password)> provider);
 
+    // What choosing or dropping a .bin does.
+    void setFile(const QString& filePath);
+
+    // An install that closing this page would cut short.
+    bool installing() const { return m_phase == Phase::Restarting || m_phase == Phase::Uploading; }
+
     // Same budget as OtaTab::kRecoveryWaitMs: the restart plus joining Wi-Fi.
     static constexpr int kRecoveryWaitMs = 90000;
     // After a good upload: how long "Starting the new firmware" waits for the
@@ -81,13 +87,15 @@ private:
     void onStatusChecked(const QString& deviceId, bool reachable, const RecoveryStatus& status,
                          const QString& errorMessage);
     void onUploadProgress(const QString& deviceId, qint64 sent, qint64 total);
-    void onUploadFinished(const QString& deviceId, bool success, const QString& message);
-    void onRebootFinished(const QString& deviceId, bool success, const QString& message);
+    void onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
+    void onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
 
     void chooseFile();
-    void setFile(const QString& filePath);
     void install();
     void beginUpload(const QByteArray& keyE);
+    void cancelInstall();
     void backToApp();
     QByteArray keyFor(bool* cancelled);
     void setPhase(Phase phase, const QString& detail = QString());
@@ -100,10 +108,15 @@ private:
     void refreshProgress();
     void refreshButtons();
     bool busy() const;
+    // Where the recovery answers; during an install, what it was when it
+    // started (the connection that told it is gone by then).
+    QString address() const;
     QString reported(const char* key) const;
     QString installedVersion() const;
 
     Device m_device;
+    QString m_lastEndpoint;    // last reportedOtaEndpoint()
+    QString m_installAddress;  // set while busy()
     std::function<QByteArray(const QString&)> m_keyProvider;
     OtaClient* m_client;
     QTimer* m_pollTimer;
@@ -151,6 +164,7 @@ private:
     OtaStepIndicator* m_steps = nullptr;
     QProgressBar* m_progress = nullptr;
     QLabel* m_progressText = nullptr;
+    QPushButton* m_cancelButton = nullptr;
     QPushButton* m_toAppButton = nullptr;
     QPushButton* m_installButton = nullptr;
 };

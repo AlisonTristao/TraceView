@@ -33,7 +33,11 @@ ManageUsersDialog::ManageUsersDialog(QWidget* parent) : QDialog(parent) {
     auto* closeButtons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(closeButtons, &QDialogButtonBox::rejected, this, &QDialog::accept);
 
-    auto* header = new DialogHeader(tr("Manage Developer Users"), QString(), this);
+    auto* header = new DialogHeader(
+        tr("Manage Developer Users"),
+        tr("These accounts only lock the editing tools. They do not protect your files, your "
+           "settings or the robot from someone using this computer."),
+        this);
 
     QVBoxLayout* layout = DialogChrome::setupRootLayout(this);
     layout->addWidget(header);

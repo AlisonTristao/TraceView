@@ -56,6 +56,9 @@ public:
     // Live update after Connect; also updates m_device so OK keeps it.
     void setReportedIdentity(const QString& btpVersion, const QString& btpId);
 
+    // As setReportedIdentity(), for the address mDNS last gave
+    // (Device::tcpFallbackHost/tcpFallbackOwner). What the user typed stays.
+    void setTcpFallback(const QString& address, const QString& owner);
     // As setReportedIdentity(), for source_info (empty on disconnect).
     void setReportedInfo(const QVector<DeviceInfoRecord>& info);
 

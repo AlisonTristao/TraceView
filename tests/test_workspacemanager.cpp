@@ -28,6 +28,7 @@ private slots:
     void toJsonFromJsonRoundTrips();
     void fromJsonOnEmptyInputResets();
     void fromJsonOnMalformedInputResets();
+    void repeatedWorkspaceIdsAreToldApart();
 };
 
 void TestWorkspaceManager::resetStartsWithOneDefaultWorkspace() {
@@ -167,6 +168,25 @@ void TestWorkspaceManager::fromJsonOnMalformedInputResets() {
     manager.fromJson(malformed);
 
     QCOMPARE(manager.workspaces().size(), 1);
+}
+
+void TestWorkspaceManager::repeatedWorkspaceIdsAreToldApart() {
+    const QJsonObject json{{"activeId", "w"},
+                           {"list", QJsonArray{QJsonObject{{"id", "w"}, {"name", "One"}},
+                                               QJsonObject{{"id", "w"}, {"name", "Two"}},
+                                               QJsonObject{{"id", "v"}, {"name", "Three"}}}}};
+    WorkspaceManager& manager = WorkspaceManager::instance();
+    manager.fromJson(json);
+    QCOMPARE(manager.workspaces().size(), 3);
+    const QString second = manager.workspaces()[1].id;
+    QCOMPARE(manager.workspaces()[0].id, QString("w"));
+    QVERIFY(second != "w" && second != "v");
+    QCOMPARE(manager.workspaces()[2].id, QString("v"));
+    QCOMPARE(manager.nameFor(second), QString("Two"));
+    QCOMPARE(manager.activeId(), QString("w"));
+    // The same file gives the same ids every time.
+    manager.fromJson(json);
+    QCOMPARE(manager.workspaces()[1].id, second);
 }
 
 }  // namespace

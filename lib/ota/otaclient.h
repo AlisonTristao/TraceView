@@ -40,11 +40,28 @@ struct RecoveryStatus {
     bool acceptsDeflate = false;
 };
 
+// Why an upload or a reboot failed, for callers that react to the cause (the
+// message is translated text for the user).
+enum class OtaFailure {
+    None,         // it did not fail
+    BadPassword,  // the recovery refused the signature: key E is wrong
+    Cancelled,    // cancelUpload()
+    Other,
+};
+
 // The address the OTA tab talks to for `device`: its own otaAddress when the
 // user set one, else the endpoint the device announced in its manifest
 // (source_info "ota_endpoint", which TraceKit fills in), else the TCP host it
-// connects through. Empty when none of those exists.
-QString otaAddressFor(const Device& device);
+// connects through, else where its recovery already answered. Empty when none
+// of those exists.
+//
+// The announced endpoint goes away with the connection, i.e. as soon as the
+// device restarts into the recovery: a caller that follows it there keeps the
+// last reportedOtaEndpoint() and passes it as `lastEndpoint`, the last resort.
+QString otaAddressFor(const Device& device, const QString& lastEndpoint = QString());
+
+// The device's own "ota_endpoint", empty while it has reported none.
+QString reportedOtaEndpoint(const Device& device);
 
 // HTTP client for the TraceKit recovery -- the firmware a TraceKit device
 // restarts into on `btp -recovery`, a crash loop, or a failed update: GET
@@ -78,6 +95,14 @@ public:
     void uploadFirmware(const QString& deviceId, const QString& address, const QByteArray& keyE,
                         const QString& filePath);
 
+    // Stops an upload on its way: uploadFinished() with OtaFailure::Cancelled,
+    // or nothing when none runs.
+    void cancelUpload(const QString& deviceId);
+
+    // How long an upload may go without a byte moving, the wait for the
+    // recovery's final answer included, before it fails.
+    void setUploadTimeout(int ms) { m_uploadTimeoutMs = ms; }
+
     // POST /reboot: leave the recovery for the application already in the
     // app partition. Exactly one rebootFinished().
     void rebootToApp(const QString& deviceId, const QString& address, const QByteArray& keyE);
@@ -103,8 +128,10 @@ signals:
     // message is the recovery's own reply ("OK. Rebooting into ..." on
     // success, the reason on a refusal: bad signature, image too large...)
     // or a human-readable failure found before or while sending.
-    void uploadFinished(const QString& deviceId, bool success, const QString& message);
-    void rebootFinished(const QString& deviceId, bool success, const QString& message);
+    void uploadFinished(const QString& deviceId, bool success, const QString& message,
+                        traceview::OtaFailure failure);
+    void rebootFinished(const QString& deviceId, bool success, const QString& message,
+                        traceview::OtaFailure failure);
 
 private:
     using HostContinuation = std::function<void(const QString& host)>;
@@ -119,6 +146,10 @@ private:
     // GET /status and parse it; `then` runs exactly once. `reply` (optional)
     // receives the request so the caller can track or abort it.
     QNetworkReply* fetchStatus(const QString& host, StatusContinuation then);
+    // Forgets an upload without reporting it; false when none was running.
+    bool dropUpload(const QString& deviceId);
+    void failUpload(const QString& deviceId, const QString& message);
+    void failReboot(const QString& deviceId, const QString& message);
     void sendUpload(const QString& deviceId, const QString& host, const QByteArray& keyE,
                     const QByteArray& image);
     void sendReboot(const QString& deviceId, const QString& host, const QByteArray& keyE);
@@ -132,6 +163,7 @@ private:
         HostContinuation then;
     };
 
+    int m_uploadTimeoutMs = 30000;
     QNetworkAccessManager* m_manager;
     MdnsResolver* m_mdnsResolver;
     QHash<QString, QNetworkReply*> m_statusReplies;  // keyed by deviceId

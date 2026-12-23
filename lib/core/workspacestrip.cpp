@@ -12,6 +12,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "theme/dialogchrome.h"
 #include "theme/iconlibrary.h"
 
 namespace traceview {
@@ -169,7 +170,7 @@ void WorkspaceStrip::rebuild() {
                                                    kChipIconSize));
         chip->setText(
             QFontMetrics(chip->font()).elidedText(text, Qt::ElideRight, kChipMaxTextWidth));
-        chip->setToolTip(toolTip);
+        chip->setToolTip(DialogChrome::plainToolTip(toolTip));
         return chip;
     };
 

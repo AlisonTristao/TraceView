@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QString>
 #include <QtGlobal>
+#include <optional>
 
 #include "devices/device.h"
 
@@ -54,6 +55,14 @@ public:
                               QObject* parent = nullptr);
     ~DeviceConnection() override;
 
+    // Whether this build can use `type` at all: a project may hold links made
+    // on a computer with more ports than this phone. A connection of an
+    // unsupported type can be created and told to connect; it only reports
+    // errorOccurred() and stays disconnected.
+    static bool supportsTransport(TransportType type);
+    // Makes one type behave as not built in, for connections created after.
+    static void setUnsupportedForTesting(std::optional<TransportType> type);
+
     // Delay before the next attempt after `failures` in a row: the retry tick
     // for the first kFastReconnectAttempts (a reboot comes back in seconds),
     // then doubling up to kMaxReconnectBackoffMs, so a device left off
@@ -96,6 +105,13 @@ public:
     bool wantsConnection() const {
         return m_shouldBeConnected;
     }
+    // True from disconnectFrom() until the next connectTo*(). Tells a device
+    // somebody switched off from one that is only waiting for a target (a hub
+    // child whose parent does not exist yet): both have wantsConnection()
+    // false, but only the second may be dialed without being asked.
+    bool switchedOff() const {
+        return m_switchedOff;
+    }
     // While true, the retry timer's ticks do nothing -- set while this
     // device's config dialog is open, so it stops redialing with settings
     // the user is in the middle of changing. An explicit connect (dialog
@@ -129,13 +145,22 @@ public:
     // `fallbackHost` is dialed when mDNS does not answer for a *.local host.
     void connectToTcp(const QString& host, quint16 port, const QByteArray& endpointKey,
                       const QString& fallbackHost = QString());
-    // BLE only (and a no-op without TRACEVIEW_ENABLE_BLE). `address` is a
+    // BLE only. `address` is a
     // discovery hint, not identity (Device::bleAddress); empty means not
     // configured. `endpointKey` as for connectToTcp().
     void connectToBle(const QString& address, const QByteArray& endpointKey);
     // Marks intent "offline" and closes. Stops the retry timer -- unlike a
     // transport drop, this does not come back on its own.
     void disconnectFrom();
+
+    // Tries again from the event loop instead of at the next retry tick, for a
+    // link that just dropped. Asynchronous so it can be called from inside
+    // connectionStateChanged. Does nothing with auto-reconnect off, and
+    // otherwise obeys the same conditions (intent, pause, backoff) as a tick.
+    void retrySoon();
+    // Tries again at once, backoff forgotten: something just made a retry
+    // worth it (a cable plugged back in).
+    void retryNow();
 
     // Platform/lifecycle boundary. Availability does not erase the user's
     // connection intent: suspension closes the current session and pauses
@@ -171,7 +196,7 @@ signals:
     // TraceKit's recovery firmware answered, empty when not seen.
     void recoveryChanged(const QString& address);
     // Mirrors TcpTransport::hostResolved: the address mDNS gave for the host.
-    void tcpHostResolved(const QString& address);
+    void tcpHostResolved(const QString& host, const QString& address);
     // Mirrors Backend::deviceInfoReported (the device's MANIFEST_DATA
     // source_info block, BTP's docs/commands.md section 3.12).
     void deviceInfoReported(const QVector<traceview::DeviceInfoRecord>& info);
@@ -191,12 +216,16 @@ private:
     // the reported state and phase in line with that, idempotently.
     void syncHubState();
     void attemptReconnect();
-    // Intentional close path. Unlike session-recovery recycling, this first
-    // asks an established serial BTP session to close and drains that final
-    // frame before lowering DTR/RTS.
+    // True, having recorded the intent and reported why, when this
+    // connection's transport is not in this build.
+    bool refuseUnsupported(bool wanted);
+    // Intentional close path, also of an attempt that has not come up yet.
+    // Unlike session-recovery recycling, this first asks an established serial
+    // BTP session to close and drains that final frame before lowering DTR/RTS.
     void closeTransportGracefully();
 
     TransportType m_transportType;
+    const bool m_supported;
     Transport* m_transport = nullptr;
     SerialTransport* m_serialTransport = nullptr;
     UsbHidManager* m_usbHidManager = nullptr;
@@ -214,15 +243,24 @@ private:
     bool m_inRecovery = false;
     QTimer* m_recoveryPoll = nullptr;
     void onRecoveryChanged(const QString& address);
+    // What is known about recovery belongs to one target and one intent: a
+    // new target, a Disconnect or a Connect after one starts from "not seen".
+    void forgetRecovery();
     QString m_target;
     qint32 m_baudRate = 0;
     QString m_tcpHost;
     quint16 m_tcpPort = 0;
     QString m_bleAddress;
     bool m_shouldBeConnected = false;
+    bool m_switchedOff = false;
     bool m_reconnectPaused = false;
     bool m_transportAvailable = true;
     bool m_attemptInProgress = false;
+    quint64 m_attemptSerial = 0;
+    // The backend identified the device since the transport last changed
+    // state. Kept apart from the phase, which misses it when the link was
+    // reported up late (see attemptReconnect()'s reconciliation).
+    bool m_sessionUp = false;
     // Last value emitted through connectionStateChanged -- see
     // reportConnected().
     bool m_reportedConnected = false;
@@ -234,7 +272,8 @@ private:
     quint32 m_hubSelfSourceId = 0;
     QByteArray m_hubEndpointKey;
     ConnectionPhase m_connectionPhase = ConnectionPhase::Disconnected;
-    // Attempts started since the link was last up (or since a new target /
+    // Attempts started since the last session (since the link was last up, for
+    // a cable; or since a new target /
     // an explicit connect), and the monotonic time before which the retry
     // tick skips starting another -- see reconnectBackoffMs().
     void resetReconnectBackoff();

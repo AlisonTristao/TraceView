@@ -1,12 +1,13 @@
 #include "protocol/manifestclient.h"
 
-#include <QDateTime>
 #include <btp/messages.hpp>
 #include <btp/node.hpp>
 
 #include <cstdint>
+#include <cstring>
 
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/telemetrycatalog.h"
 
 namespace traceview {
@@ -14,6 +15,10 @@ namespace traceview {
 namespace {
 
 constexpr qint64 kUnknownSchemaRequestCooldownMs = 3000;
+
+// retryOutstandingCatalog(): so many calls in a row ask again, then one in N.
+constexpr int kFastCatalogRetries = 5;
+constexpr int kSlowCatalogRetryEvery = 12;
 
 // TELEMETRY.md section 5 field type codes. TelemetryFieldType's own values
 // are defined identically (see telemetrycatalog.h).
@@ -118,6 +123,58 @@ bool parseTopics(const btp::ByteView& payload, QVector<TelemetryTopicSchema>* ou
     return true;
 }
 
+// `cached` with the source name, boot and source_info of `live`, a NOT_MODIFIED
+// about the same revision. Empty when nothing differs or it cannot be built.
+QByteArray withLiveSourceInfo(const btp::ByteView& cached, const btp::ByteView& live) {
+    btp::ManifestHeader header{};
+    btp::ManifestHeader liveHeader{};
+    btp::ByteView info{};
+    btp::ByteView liveInfo{};
+    btp::ByteView topics{};
+    btp::ByteView actions{};
+    btp::ManifestReader infoReader(cached.data, cached.size);
+    btp::ManifestReader recordReader(cached.data, cached.size);
+    btp::ManifestReader liveReader(live.data, live.size);
+    if (infoReader.header(&header) != btp::MessageError::Ok ||
+        infoReader.raw_source_info(&info) != btp::MessageError::Ok ||
+        recordReader.header(&header) != btp::MessageError::Ok ||
+        recordReader.raw_records(&topics, &actions) != btp::MessageError::Ok ||
+        liveReader.header(&liveHeader) != btp::MessageError::Ok ||
+        liveReader.raw_source_info(&liveInfo) != btp::MessageError::Ok || liveInfo.size < 2) {
+        return {};
+    }
+    const auto same = [](const btp::ByteView& a, const btp::ByteView& b) {
+        return a.size == b.size && (a.size == 0 || std::memcmp(a.data, b.data, a.size) == 0);
+    };
+    if (same(info, liveInfo) && same(header.source_name, liveHeader.source_name)) {
+        return {};
+    }
+
+    const quint16 topicCount = header.topic_count;
+    const quint16 actionCount = header.action_count;
+    header.source_name = liveHeader.source_name;
+    header.described_boot_id = liveHeader.described_boot_id;
+    // Format 1 has no source_info; 2 only adds it.
+    header.manifest_format_version = qMax<quint16>(header.manifest_format_version, 2);
+    QByteArray out(static_cast<int>(cached.size + live.size), char(0));
+    btp::ManifestWriter writer(reinterpret_cast<std::uint8_t*>(out.data()),
+                               static_cast<std::size_t>(out.size()));
+    std::size_t written = 0;
+    if (writer.begin(header) != btp::MessageError::Ok ||
+        writer.put_raw_source_info(liveInfo) != btp::MessageError::Ok ||
+        writer.put_raw_records(topics, actions) != btp::MessageError::Ok ||
+        writer.finish(&written) != btp::MessageError::Ok) {
+        return {};
+    }
+    out.resize(static_cast<int>(written));
+    btp::ManifestReader check(reinterpret_cast<const std::uint8_t*>(out.constData()), written);
+    if (check.header(&header) != btp::MessageError::Ok || header.topic_count != topicCount ||
+        header.action_count != actionCount) {
+        return {};
+    }
+    return out;
+}
+
 void manifestThunk(void* ctx, btp::Node& /*node*/, const btp::NodeManifest& manifest) {
     static_cast<ManifestClient*>(ctx)->applyManifest(manifest);
 }
@@ -133,20 +190,58 @@ ManifestClient::~ManifestClient() {
     m_node.on_manifest(nullptr, nullptr);
 }
 
-void ManifestClient::onSessionEstablished(quint32 peerConfigRevision) {
-    if (m_haveDongleConfigRevision && m_lastDongleConfigRevision == peerConfigRevision) {
+void ManifestClient::onSessionEstablished(quint32 peerSourceId, quint32 peerConfigRevision) {
+    if (peerSourceId != 0 && m_confirmedSource == peerSourceId &&
+        m_confirmedRevision == peerConfigRevision) {
         // Same dongle catalog as last session in this process -- the existing
         // TelemetryCatalog contents are still valid, skip the re-enumeration.
+        m_awaitedSource = 0;
         return;
     }
-    m_haveDongleConfigRevision = true;
-    m_lastDongleConfigRevision = peerConfigRevision;
+    expectCatalog(peerSourceId, peerConfigRevision, /*enumerate=*/true);
     requestFullCatalog();
+}
+
+void ManifestClient::onDirectSessionEstablished(quint32 peerSourceId) {
+    // Before the request: "skip on HELLO" answers it from the cache at once.
+    expectCatalog(peerSourceId, 0, /*enumerate=*/false);
+    requestCatalogFor(peerSourceId);
+}
+
+void ManifestClient::expectCatalog(quint32 peerSourceId, quint32 peerConfigRevision,
+                                   bool enumerate) {
+    m_awaitedSource = peerSourceId;
+    m_awaitedRevision = peerConfigRevision;
+    m_awaitedByEnumeration = enumerate;
+    m_awaitedRetries = 0;
+}
+
+void ManifestClient::retryOutstandingCatalog() {
+    if (m_awaitedSource == 0) {
+        return;
+    }
+    ++m_awaitedRetries;
+    if (m_awaitedRetries > kFastCatalogRetries && m_awaitedRetries % kSlowCatalogRetryEvery != 0) {
+        return;
+    }
+    if (m_awaitedByEnumeration) {
+        requestFullCatalog();
+    } else {
+        requestCatalogFor(m_awaitedSource);
+    }
+}
+
+void ManifestClient::forgetCatalog() {
+    m_awaitedSource = 0;
+    m_confirmedSource = 0;
+    m_lastRequestMsBySource.clear();
+    m_catalog->clear();
+    emit catalogUpdated();
 }
 
 void ManifestClient::onUnknownSchema(quint32 sourceId, quint16 /*topicId*/,
                                      quint16 /*schemaVersion*/) {
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 now = MonotonicClock::nowMs();
     const qint64 last = m_lastRequestMsBySource.value(sourceId, 0);
     if (now - last < kUnknownSchemaRequestCooldownMs) {
         return;  // already asked recently; wait for a reply before asking again
@@ -181,9 +276,7 @@ bool ManifestClient::primeFromCache(quint32 sourceId) {
     if (!readCached(sourceId, &topics, nullptr)) {
         return false;
     }
-    for (const TelemetryTopicSchema& topic : topics) {
-        m_catalog->registerSchema(topic);
-    }
+    m_catalog->replaceSource(sourceId, topics);
     emit catalogUpdated();
     return true;
 }
@@ -194,7 +287,7 @@ bool ManifestClient::readCached(quint32 sourceId, QVector<TelemetryTopicSchema>*
     if (sourceId == 0 || !store.enabled()) {
         return false;
     }
-    const QByteArray* cached = store.find(sourceId);
+    const QByteArray* cached = store.find(sourceId, ManifestStore::Origin::Relayed);
     if (cached == nullptr) {
         return false;
     }
@@ -242,6 +335,9 @@ quint32 ManifestClient::cachedSourceNamed(const QString& name) {
 
 void ManifestClient::applyManifest(const btp::NodeManifest& manifest) {
     const btp::ManifestHeader& header = manifest.header;
+    if (m_accept && !m_accept(header)) {
+        return;
+    }
 
     QVector<TelemetryTopicSchema> topics;
     bool complete = false;
@@ -259,11 +355,24 @@ void ManifestClient::applyManifest(const btp::NodeManifest& manifest) {
         emit sourceInfoReported(source, info);
     }
 
-    for (const TelemetryTopicSchema& topic : topics) {
-        m_catalog->registerSchema(topic);
+    if (complete) {
+        m_catalog->replaceSource(source, topics);
+    }
+    if (source == m_awaitedSource) {
+        m_confirmedSource = source;
+        m_confirmedRevision = m_awaitedRevision;
+        m_awaitedSource = 0;
+    }
+    QByteArray updated;
+    if (manifest.from_cache && !manifest.source_info_stale) {
+        updated = withLiveSourceInfo(manifest.topics_payload, manifest.payload);
     }
     emit sourceDescribed(source, header.described_boot_id, header.config_revision);
     emit catalogUpdated();
+    // Last: storing invalidates manifest.topics_payload.
+    if (!updated.isEmpty()) {
+        emit cachedManifestOutdated(source, updated);
+    }
 }
 
 }  // namespace traceview

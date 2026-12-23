@@ -149,12 +149,14 @@ void repolish(QWidget* widget) {
 class HomeNameLabel : public QLabel {
 public:
     explicit HomeNameLabel(const QString& text, QWidget* parent) : QLabel(parent) {
+        // The name may come from the network: never read as markup.
+        setTextFormat(Qt::PlainText);
         setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         setFullText(text);
     }
     void setFullText(const QString& text) {
         m_text = text;
-        setToolTip(text);
+        setToolTip(DialogChrome::plainToolTip(text));
         updateGeometry();
         refit();
     }
@@ -633,7 +635,8 @@ void HomePage::refreshProjectCard() {
     // on a phone it would push the whole page wider than the screen.
     const bool onDisk = !m_project.path.isEmpty() && !m_project.path.startsWith(QLatin1Char(':'));
     if (m_developer && onDisk) {
-        m_projectName->setToolTip(QDir::toNativeSeparators(m_project.path));
+        m_projectName->setToolTip(
+            DialogChrome::plainToolTip(QDir::toNativeSeparators(m_project.path)));
     }
 
     clearLayout(m_workspaceGrid);
@@ -643,8 +646,9 @@ void HomePage::refreshProjectCard() {
         auto* chip = new QPushButton(workspace.name);
         chip->setObjectName(QStringLiteral("homeChip"));
         chip->setCursor(Qt::PointingHandCursor);
-        chip->setToolTip(QStringLiteral("%1 · %2")
-                             .arg(workspace.name, tr("%n widget(s)", nullptr, workspace.widgets)));
+        chip->setToolTip(DialogChrome::plainToolTip(
+            QStringLiteral("%1 · %2")
+                .arg(workspace.name, tr("%n widget(s)", nullptr, workspace.widgets))));
         const QString iconId = IconLibrary::instance().contains(workspace.icon)
                                    ? workspace.icon
                                    : QStringLiteral("lucide:layout-dashboard");
@@ -671,7 +675,7 @@ QPushButton* HomePage::listRow(const QString& iconId, const QString& text,
     // A list row, not a framed button (stylesheet.cpp, "QPushButton#homeLink").
     button->setObjectName(QStringLiteral("homeLink"));
     button->setCursor(Qt::PointingHandCursor);
-    button->setToolTip(tooltip.isEmpty() ? text : tooltip);
+    button->setToolTip(DialogChrome::plainToolTip(tooltip.isEmpty() ? text : tooltip));
     button->setIcon(IconLibrary::instance().icon(iconId, palette.textSecondary, kRowIconSize));
     button->setIconSize(QSize(kRowIconSize, kRowIconSize));
     button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
@@ -730,7 +734,7 @@ void HomePage::refreshGalleryCard() {
 
         auto* card = new HomeGalleryCard(m_galleryCard);
         card->setProperty("current", isOpen);
-        card->setToolTip(name);
+        card->setToolTip(DialogChrome::plainToolTip(name));
         card->onActivate = [this, name] { emit openGalleryRequested(name); };
         auto* layout = new QHBoxLayout(card);
         layout->setContentsMargins(12, 12, 8, 12);

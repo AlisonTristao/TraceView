@@ -1,4 +1,6 @@
+#include <QSettings>
 #include <QTcpServer>
+#include <QTemporaryDir>
 #include <QtTest>
 
 #include "backend/backend.h"
@@ -6,7 +8,10 @@
 #include "core/serialmanager.h"
 #include "core/usbhidmanager.h"
 #include "devices/device.h"
+#include "fakerobot.h"
+#include "preferences/appsettings.h"
 
+using traceview::AppSettings;
 using traceview::Backend;
 using traceview::ConnectionPhase;
 using traceview::CommType;
@@ -20,6 +25,8 @@ class TestDeviceConnection : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+    void init();
     void startsDisconnectedWithABackend();
     void connectToWithEmptyPortNameStaysDisconnected();
     void connectToWithInvalidPortNameFailsWithoutCrashing();
@@ -36,11 +43,195 @@ private slots:
     void connectToTcpReachesNegotiatingBtpAgainstALocalServer();
     void connectToTcpSessionRecoversWhenHelloResultNeverArrives();
     void reconnectBackoffKeepsPaceThenDoublesUpToACap();
+    void disconnectWhileDialingStaysDisconnected();
+    void aNewTargetWhileDialingReachesOnlyTheNewOne();
+    void suspendWhileDialingKeepsRetryingAfterResume();
+    void connectAfterDisconnectingInRecoveryDialsAgain();
+    void aNewHostDoesNotInheritTheRecoveryOfTheOldOne();
+    void aSilentPeerIsDroppedWithAutoReconnectOff();
+    void aTransportNotInTheBuildOnlyReportsIt();
 #ifdef TRACEVIEW_ENABLE_BLE
     void bleTransportBuildsNeitherSerialNorUsbHidManager();
     void connectToBleWithEmptyAddressStaysDisconnected();
 #endif
+
+private:
+    static bool ready(const DeviceConnection& connection) {
+        return connection.connectionPhase() == ConnectionPhase::Ready;
+    }
+
+    QTemporaryDir m_settingsDir;
 };
+
+// Its own settings: the retry interval must be short, and the user's untouched.
+void TestDeviceConnection::initTestCase() {
+    QVERIFY(m_settingsDir.isValid());
+    QCoreApplication::setOrganizationName("TraceViewTest");
+    QCoreApplication::setApplicationName("test_deviceconnection");
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
+    AppSettings::instance().setReconnectIntervalSeconds(1);
+}
+
+void TestDeviceConnection::init() {
+    AppSettings::instance().setAutoReconnect(true);
+}
+
+// TraceKit's recovery firmware, as far as the probe sees it: GET /status.
+static void answerAsRecovery(QTcpServer& http) {
+    QObject::connect(&http, &QTcpServer::newConnection, &http, [&http] {
+        while (QTcpSocket* socket = http.nextPendingConnection()) {
+            QObject::connect(socket, &QTcpSocket::readyRead, socket, [socket] {
+                socket->readAll();
+                const QByteArray body = "{\"mode\":\"recovery\"}";
+                socket->write("HTTP/1.1 200 OK\r\nConnection: close\r\n"
+                              "Content-Type: application/json\r\nContent-Length: " +
+                              QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                socket->disconnectFromHost();
+            });
+        }
+    });
+}
+
+void TestDeviceConnection::disconnectWhileDialingStaysDisconnected() {
+    FakeRobot robot;
+    QVERIFY(robot.listen());
+    DeviceConnection connection(CommType::Btp, TransportType::Tcp);
+    connection.connectToTcp(QStringLiteral("127.0.0.1"), robot.port(), QByteArray());
+    connection.disconnectFrom();
+
+    QTest::qWait(1000);
+    QVERIFY(!connection.isConnected());
+    QCOMPARE(robot.hellos, 0);
+    QCOMPARE(connection.connectionPhase(), ConnectionPhase::Disconnected);
+}
+
+void TestDeviceConnection::aNewTargetWhileDialingReachesOnlyTheNewOne() {
+    FakeRobot oldRobot(0x0A0A0A0AU);
+    FakeRobot newRobot(0x0B0B0B0BU);
+    QVERIFY(oldRobot.listen());
+    QVERIFY(newRobot.listen());
+    DeviceConnection connection(CommType::Btp, TransportType::Tcp);
+    connection.connectToTcp(QStringLiteral("127.0.0.1"), oldRobot.port(), QByteArray());
+    connection.connectToTcp(QStringLiteral("127.0.0.1"), newRobot.port(), QByteArray());
+
+    QTRY_VERIFY_WITH_TIMEOUT(ready(connection), 5000);
+    QCOMPARE(oldRobot.hellos, 0);
+    QCOMPARE(newRobot.accepted, 1);
+}
+
+void TestDeviceConnection::suspendWhileDialingKeepsRetryingAfterResume() {
+    FakeRobot robot;
+    QVERIFY(robot.listen());
+    DeviceConnection connection(CommType::Btp, TransportType::Tcp);
+    connection.connectToTcp(QStringLiteral("127.0.0.1"), robot.port(), QByteArray());
+    connection.suspend();
+    QTest::qWait(300);
+    QVERIFY(!connection.isConnected());
+    connection.resume();
+    QTRY_VERIFY_WITH_TIMEOUT(ready(connection), 5000);
+
+    robot.dropClient();
+    QTRY_VERIFY_WITH_TIMEOUT(!ready(connection), 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(ready(connection), 5000);
+}
+
+void TestDeviceConnection::connectAfterDisconnectingInRecoveryDialsAgain() {
+    const QString address = QStringLiteral("127.0.0.5");
+    QTcpServer http;
+    if (!http.listen(QHostAddress(address), 80)) {
+        QSKIP("the recovery probe asks port 80, not available here");
+    }
+    answerAsRecovery(http);
+    FakeRobot robot;
+    QVERIFY(robot.listen(0, address));
+    const quint16 port = robot.port();
+    robot.powerOff();
+
+    DeviceConnection connection(CommType::Btp, TransportType::Tcp);
+    QSignalSpy recovery(&connection, &DeviceConnection::recoveryChanged);
+    connection.connectToTcp(address, port, QByteArray());
+    QTRY_COMPARE_WITH_TIMEOUT(recovery.count(), 1, 10000);
+    connection.disconnectFrom();
+    QCOMPARE(recovery.last().at(0).toString(), QString());
+
+    http.close();
+    QVERIFY(robot.listen(port, address));
+    connection.connectToTcp(address, port, QByteArray());
+    QTRY_VERIFY_WITH_TIMEOUT(ready(connection), 5000);
+}
+
+void TestDeviceConnection::aNewHostDoesNotInheritTheRecoveryOfTheOldOne() {
+    const QString address = QStringLiteral("127.0.0.6");
+    QTcpServer http;
+    if (!http.listen(QHostAddress(address), 80)) {
+        QSKIP("the recovery probe asks port 80, not available here");
+    }
+    answerAsRecovery(http);
+    QTcpServer closed;
+    QVERIFY(closed.listen(QHostAddress(address)));
+    const quint16 closedPort = closed.serverPort();
+    closed.close();
+    FakeRobot robot;
+    QVERIFY(robot.listen());
+
+    DeviceConnection connection(CommType::Btp, TransportType::Tcp);
+    QSignalSpy recovery(&connection, &DeviceConnection::recoveryChanged);
+    connection.connectToTcp(address, closedPort, QByteArray());
+    QTRY_COMPARE_WITH_TIMEOUT(recovery.count(), 1, 10000);
+
+    connection.connectToTcp(QStringLiteral("127.0.0.1"), robot.port(), QByteArray());
+    QTRY_VERIFY_WITH_TIMEOUT(ready(connection), 5000);
+    QCOMPARE(recovery.last().at(0).toString(), QString());
+}
+
+// Auto-reconnect decides whether to dial again, not whether a dead session
+// may look alive. Waits out the real session watchdog.
+void TestDeviceConnection::aSilentPeerIsDroppedWithAutoReconnectOff() {
+    AppSettings::instance().setAutoReconnect(false);
+    FakeRobot robot;
+    QVERIFY(robot.listen());
+    DeviceConnection connection(CommType::Btp, TransportType::Tcp);
+    connection.connectToTcp(QStringLiteral("127.0.0.1"), robot.port(), QByteArray());
+    QTRY_VERIFY_WITH_TIMEOUT(ready(connection), 5000);
+
+    robot.frozen = true;
+    QTRY_VERIFY_WITH_TIMEOUT(!connection.isConnected(), 12000);
+    QCOMPARE(connection.connectionPhase(), ConnectionPhase::Disconnected);
+    robot.frozen = false;
+    QTest::qWait(1500);
+    QCOMPARE(robot.accepted, 1);  // and not dialed again
+}
+
+void TestDeviceConnection::aTransportNotInTheBuildOnlyReportsIt() {
+    for (const TransportType type :
+         {TransportType::Serial, TransportType::UsbHid, TransportType::Ble}) {
+        DeviceConnection::setUnsupportedForTesting(type);
+        QVERIFY(!DeviceConnection::supportsTransport(type));
+        {
+            DeviceConnection connection(CommType::Btp, type);
+            QSignalSpy errors(&connection, &DeviceConnection::errorOccurred);
+            QVERIFY(!connection.isConnected());
+            if (type == TransportType::Ble) {
+                connection.connectToBle(QStringLiteral("Robot"), QByteArray());
+            } else {
+                connection.connectTo(QStringLiteral("target"), 115200);
+            }
+            QCOMPARE(errors.count(), 1);
+            QVERIFY(connection.wantsConnection());
+            connection.backend()->sendCommand("status");  // has nowhere to go
+            connection.suspend();
+            connection.resume();
+            connection.retrySoon();
+            QTest::qWait(20);
+            QVERIFY(!connection.isConnected());
+            QCOMPARE(connection.connectionPhase(), ConnectionPhase::Disconnected);
+            connection.disconnectFrom();
+            QVERIFY(!connection.wantsConnection());
+        }
+        DeviceConnection::setUnsupportedForTesting(std::nullopt);
+    }
+}
 
 void TestDeviceConnection::reconnectBackoffKeepsPaceThenDoublesUpToACap() {
     constexpr int tick = 6000;

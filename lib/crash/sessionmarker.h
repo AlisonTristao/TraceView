@@ -21,7 +21,8 @@ struct SessionInfo {
 // power -- and previousSessionCrashed() says so. Markers of other instances
 // still running are left alone. end() runs on a clean quit (aboutToQuit),
 // which is also how TraceView leaves to install an update, so an update
-// never looks like a crash. Qt only; same on every platform.
+// never looks like a crash. Android ends the app itself during an update:
+// begin() then tells it apart by markUpdating()'s note. Qt only; same on every platform.
 class SessionMarker {
 public:
     // `directory` defaults to AppLog::logDirectory(); tests pass a temp dir.
@@ -32,13 +33,18 @@ public:
     // Removes the marker. Safe to call twice.
     void end();
     // Records, before quitting to install an update, the version being left;
-    // the next run reads it back as previousSession().updatedFrom.
-    void markUpdating(const QString& fromVersion);
+    // and the one being installed. The next run reads it back as
+    // previousSession().updatedFrom -- or, when it is still the version that
+    // was being left, as failedUpdateVersion().
+    void markUpdating(const QString& fromVersion, const QString& toVersion = QString());
 
     bool previousSessionCrashed() const { return m_previousCrashed; }
     // The previous run's info. updatedFrom is filled after a clean
     // update-quit too, when previousSessionCrashed() is false.
     const SessionInfo& previousSession() const { return m_previous; }
+    // The version an update was meant to install when this run is still the
+    // old one; empty otherwise. updatedFrom is empty in that case.
+    const QString& failedUpdateVersion() const { return m_failedUpdateVersion; }
     const SessionInfo& currentSession() const { return m_current; }
 
     QString markerFilePath() const;
@@ -53,6 +59,7 @@ private:
     SessionInfo m_previous;
     SessionInfo m_current;
     bool m_previousCrashed = false;
+    QString m_failedUpdateVersion;
 };
 
 }  // namespace traceview

@@ -3,6 +3,7 @@
 #include <btp/codec.hpp>
 #include <btp/messages.hpp>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 #include "backend/backend.h"
@@ -23,6 +24,7 @@ constexpr quint16 kControlHello = 0x0001;
 constexpr quint16 kControlHelloResult = 0x0002;
 constexpr quint32 kRobot = 0xD00D0001;
 constexpr quint32 kRobotBoot = 0xB0070001;
+quint32 g_robotBoot = kRobotBoot;  // what frameOf() stamps; a test may restart the robot
 
 void appendLe32(QByteArray& out, quint32 value) {
     for (int shift = 0; shift < 32; shift += 8) {
@@ -72,7 +74,7 @@ btp::Frame frameOf(btp::MessageType type, quint16 objectId, quint32 sequence,
     btp::Header header{};
     header.type = type;
     header.source_id = kRobot;
-    header.boot_id = kRobotBoot;
+    header.boot_id = g_robotBoot;
     header.sequence = sequence;
     header.object_id = objectId;
     header.fragment_count = 1;
@@ -177,7 +179,19 @@ class TestSerialRobotCommand : public QObject {
 private slots:
     void aFullShellLineGoesOutAsACommand();
     void theResultLandsInTheLogNotTheTerminal();
+    void init() {
+        g_robotBoot = kRobotBoot;
+    }
     void aSecondCommandGoesOutWhileTheFirstIsPending();
+    void aReleaseWaitsForASlotAndGoesFirst();
+    void aPressIsRefusedRatherThanSentLate();
+    void repeatsWaitForTheAnswer();
+    void aMovingSliderKeepsOneValueInFlight();
+    void onlyAReleaseSurvivesALinkDrop();
+    void anUnansweredReleaseIsRepeatedAfterALinkDrop();
+    void aReleaseIsNotSentToARestartedRobot();
+    void commandsTimingOutTogetherAreAllSettled();
+    void closingAnswersPendingQueriesOnce();
 };
 
 // The regression itself: a real shell line (here the longest the robots take)
@@ -265,6 +279,225 @@ void TestSerialRobotCommand::aSecondCommandGoesOutWhileTheFirstIsPending() {
     QCOMPARE(sent.size(), 2);
     QCOMPARE(sent.at(0).line, QByteArrayLiteral("furuta -home"));
     QCOMPARE(sent.at(1).line, QByteArrayLiteral("furuta -stop"));
+}
+
+namespace {
+
+QByteArrayList linesSince(const QSignalSpy& written, int from) {
+    QByteArrayList out;
+    for (const SentCommand& command : sentCommands(written, from)) {
+        out.append(command.line);
+    }
+    return out;
+}
+
+}  // namespace
+
+// All four request slots taken: what a held button and a slider overdo. The
+// stop must neither be lost nor queue behind anything else.
+void TestSerialRobotCommand::aReleaseWaitsForASlotAndGoesFirst() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+
+    const int before = written.count();
+    QVERIFY(backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Press));
+    for (int i = 0; i < 3; ++i) {
+        backend.sendCommand("status");
+    }
+    const QList<SentCommand> filling = sentCommands(written, before);
+    QCOMPARE(filling.size(), 4);
+
+    const int full = written.count();
+    QVERIFY(backend.sendControlCommand("motor", "motor on", ControlCommandKind::State));
+    QVERIFY(backend.sendControlCommand("jog", "jog 0", ControlCommandKind::Release));
+    QVERIFY(backend.sendControlCommand("motor", "motor off", ControlCommandKind::State));
+    QCOMPARE(linesSince(written, full), QByteArrayList());
+
+    backend.feedBytes(commandResultPacket(filling.at(1).header, 5, 0, "ok"));
+    QCOMPARE(linesSince(written, full), QByteArrayList{"jog 0"});
+    backend.feedBytes(commandResultPacket(filling.at(2).header, 6, 0, "ok"));
+    QCOMPARE(linesSince(written, full), (QByteArrayList{"jog 0", "motor off"}));
+}
+
+void TestSerialRobotCommand::aPressIsRefusedRatherThanSentLate() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    QVERIFY(backend.sendControlCommand("a", "a 1", ControlCommandKind::Press));
+    QVERIFY(backend.sendControlCommand("b", "b 1", ControlCommandKind::Press));
+    QVERIFY(backend.sendControlCommand("c", "c 1", ControlCommandKind::Press));
+
+    QSignalSpy status(&backend, &Backend::statusMessage);
+    const int before = written.count();
+    QVERIFY(!backend.sendControlCommand("d", "d 1", ControlCommandKind::Press));
+    QCOMPARE(status.count(), 1);
+    // The slot it was refused is there for a release, at once.
+    QVERIFY(backend.sendControlCommand("a", "a 0", ControlCommandKind::Release));
+    QCOMPARE(linesSince(written, before), QByteArrayList{"a 0"});
+}
+
+void TestSerialRobotCommand::repeatsWaitForTheAnswer() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    const int before = written.count();
+    backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Press);
+    for (int i = 0; i < 10; ++i) {
+        QVERIFY(backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Repeat));
+    }
+    const QList<SentCommand> first = sentCommands(written, before);
+    QCOMPARE(first.size(), 1);
+    backend.feedBytes(commandResultPacket(first.at(0).header, 5, 0, "ok"));
+    QCOMPARE(sentCommands(written, before).size(), 1);
+    backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Repeat);
+    QCOMPARE(sentCommands(written, before).size(), 2);
+}
+
+void TestSerialRobotCommand::aMovingSliderKeepsOneValueInFlight() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    const int before = written.count();
+    for (int i = 1; i <= 8; ++i) {
+        QVERIFY(backend.sendControlCommand("speed", "set " + QByteArray::number(i),
+                                           ControlCommandKind::Value));
+    }
+    const QList<SentCommand> first = sentCommands(written, before);
+    QCOMPARE(first.size(), 1);
+    backend.feedBytes(commandResultPacket(first.at(0).header, 5, 0, "ok"));
+    QCOMPARE(linesSince(written, before), (QByteArrayList{"set 1", "set 8"}));
+
+    // Let go: the final value no longer waits for the answer to the last one.
+    backend.sendControlCommand("speed", "set 9", ControlCommandKind::Value);
+    QCOMPARE(sentCommands(written, before).size(), 2);
+    backend.sendControlCommand("speed", "set 9", ControlCommandKind::ValueSettled);
+    QCOMPARE(linesSince(written, before), (QByteArrayList{"set 1", "set 8", "set 9"}));
+    // And is not sent twice when it had gone out already.
+    backend.sendControlCommand("speed", "set 9", ControlCommandKind::ValueSettled);
+    QCOMPARE(sentCommands(written, before).size(), 3);
+}
+
+void TestSerialRobotCommand::onlyAReleaseSurvivesALinkDrop() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    QVERIFY(backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Press));
+    for (int i = 0; i < 3; ++i) {
+        backend.sendCommand("status");
+    }
+    QVERIFY(backend.sendControlCommand("motor", "motor on", ControlCommandKind::State));
+
+    backend.onTransportConnectionChanged(false);
+    int before = written.count();
+    QVERIFY(!backend.sendControlCommand("motor", "motor on", ControlCommandKind::State));
+    QVERIFY(!backend.sendControlCommand("arm", "arm 1", ControlCommandKind::Press));
+    QVERIFY(!backend.sendControlCommand("arm", "arm 0", ControlCommandKind::Release));
+    QVERIFY(backend.sendControlCommand("jog", "jog 0", ControlCommandKind::Release));
+    QCOMPARE(linesSince(written, before), QByteArrayList());
+
+    establishSession(backend, written);
+    // The old session's requests hold their slots until they time out.
+    QTRY_COMPARE_WITH_TIMEOUT(linesSince(written, before), QByteArrayList{"jog 0"}, 8000);
+    before = written.count();
+    QTest::qWait(600);
+    QCOMPARE(linesSince(written, before), QByteArrayList());
+}
+
+// Let go just as the link died, before anything noticed.
+void TestSerialRobotCommand::anUnansweredReleaseIsRepeatedAfterALinkDrop() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    int before = written.count();
+    backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Press);
+    backend.sendControlCommand("jog", "jog 0", ControlCommandKind::Release);
+    backend.sendControlCommand("arm", "arm 1", ControlCommandKind::Press);
+    backend.sendControlCommand("arm", "arm 0", ControlCommandKind::Release);
+    const QList<SentCommand> sent = sentCommands(written, before);
+    QCOMPARE(sent.size(), 4);
+    backend.feedBytes(commandResultPacket(sent.at(3).header, 5, 0, "ok"));  // "arm 0" arrived
+
+    backend.onTransportConnectionChanged(false);
+    before = written.count();
+    establishSession(backend, written);
+    QCOMPARE(linesSince(written, before), QByteArrayList{"jog 0"});
+}
+
+void TestSerialRobotCommand::aReleaseIsNotSentToARestartedRobot() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    backend.sendControlCommand("jog", "jog 1", ControlCommandKind::Press);
+    backend.onTransportConnectionChanged(false);
+    backend.sendControlCommand("jog", "jog 0", ControlCommandKind::Release);
+
+    g_robotBoot = kRobotBoot + 1;
+    const int before = written.count();
+    establishSession(backend, written);
+    QTest::qWait(600);
+    QCOMPARE(linesSince(written, before), QByteArrayList());
+}
+
+// The node reports one timeout per tick, however many there were.
+void TestSerialRobotCommand::commandsTimingOutTogetherAreAllSettled() {
+    BtpBackend backend;
+    backend.setSerialRobotPeer(true);
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    establishSession(backend, written);
+    QSignalSpy status(&backend, &Backend::statusMessage);
+    QStringList answers;
+    for (const QString& name : {QString("a"), QString("b"), QString("c")}) {
+        backend.runCommand(name, [&answers, name](bool ok, const QString&) {
+            answers.append(name + (ok ? " ok" : " failed"));
+        });
+    }
+    backend.sendCommand("d");
+    // Keeps the direct session's own watchdog out of it.
+    quint32 sequence = 100;
+    QTimer alive;
+    connect(&alive, &QTimer::timeout, &backend, [&] {
+        backend.feedBytes(buildSerialPacket(
+            frameOf(btp::MessageType::Terminal, 2, ++sequence, QByteArray("."))));
+    });
+    alive.start(500);
+    QTRY_COMPARE_WITH_TIMEOUT(answers.size(), 3, 8000);
+    QTest::qWait(600);
+    QCOMPARE(answers, (QStringList{"a failed", "b failed", "c failed"}));
+    int timeouts = 0;
+    for (const QList<QVariant>& args : status) {
+        timeouts += args.at(0).toString().startsWith("d: no result") ? 1 : 0;
+    }
+    QCOMPARE(timeouts, 1);
+}
+
+void TestSerialRobotCommand::closingAnswersPendingQueriesOnce() {
+    auto backend = std::make_unique<BtpBackend>();
+    backend->setSerialRobotPeer(true);
+    QSignalSpy written(backend.get(), &Backend::bytesToWrite);
+    establishSession(*backend, written);
+    int answers = 0;
+    bool anyOk = false;
+    BtpBackend* raw = backend.get();
+    raw->runCommand("a", [&, raw](bool ok, const QString&) {
+        ++answers;
+        anyOk |= ok;
+        // What a chain of settings reads does: ask for the next one.
+        raw->runCommand("b", [&](bool nextOk, const QString&) {
+            ++answers;
+            anyOk |= nextOk;
+        });
+    });
+    backend.reset();
+    QCOMPARE(answers, 2);
+    QVERIFY(!anyOk);
 }
 
 QTEST_MAIN(TestSerialRobotCommand)

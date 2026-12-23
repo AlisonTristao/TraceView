@@ -8,7 +8,9 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
+#include "core/updatelog.h"
 #include "traceview/version.h"
+#include "updater/updatedownloader.h"
 
 namespace traceview {
 
@@ -35,6 +37,21 @@ constexpr char kAssetSuffix[] = "-linux-x64.AppImage";
 #else
 constexpr char kAssetSuffix[] = "";
 #endif
+
+bool isPlatformAsset(const QString& name) {
+    return kAssetSuffix[0] != '\0' &&
+           name.endsWith(QString::fromLatin1(kAssetSuffix), Qt::CaseInsensitive);
+}
+
+bool hasPlatformAsset(const QJsonObject& release) {
+    const QJsonArray assets = release.value("assets").toArray();
+    for (const QJsonValue& asset : assets) {
+        if (isPlatformAsset(asset.toObject().value("name").toString())) {
+            return true;
+        }
+    }
+    return false;
+}
 }  // namespace
 
 std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
@@ -52,14 +69,37 @@ std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
         return fail(QObject::tr("No published releases found."));
     }
 
-    const QJsonObject latest = releases.first().toObject();
-    const std::optional<SemVer> remote = parseSemVer(latest.value("tag_name").toString());
-    if (!remote) {
+    // GitHub's order is by date, so a fix for an older line can come first.
+    // A release with this platform's package wins over a higher one without
+    // it (its package may have failed to build).
+    QJsonObject latest;
+    std::optional<SemVer> remote;
+    bool installable = false;
+    bool anyVersion = false;
+    for (const QJsonValue& value : releases) {
+        const QJsonObject release = value.toObject();
+        const std::optional<SemVer> version = parseSemVer(release.value("tag_name").toString());
+        if (!version || release.value("draft").toBool()) {
+            continue;
+        }
+        anyVersion = true;
+        if (!(localVersion < *version)) {
+            continue;
+        }
+        const bool hasAsset = hasPlatformAsset(release);
+        if (!remote || (hasAsset && !installable) ||
+            (hasAsset == installable && *remote < *version)) {
+            latest = release;
+            remote = version;
+            installable = hasAsset;
+        }
+    }
+    if (!anyVersion) {
         return fail(QObject::tr("Couldn't parse the latest release's version."));
     }
 
     CheckResult result;
-    result.hasUpdate = localVersion < *remote;
+    result.hasUpdate = remote.has_value();
     if (!result.hasUpdate) {
         return result;
     }
@@ -75,8 +115,7 @@ std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
         const QJsonObject asset = assetValue.toObject();
         const QString name = asset.value("name").toString();
         const QUrl url(asset.value("browser_download_url").toString());
-        if (kAssetSuffix[0] != '\0' &&
-            name.endsWith(QString::fromLatin1(kAssetSuffix), Qt::CaseInsensitive)) {
+        if (isPlatformAsset(name)) {
             info.assetName = name;
             info.assetUrl = url;
             info.assetSize = asset.value("size").toVariant().toLongLong();
@@ -91,6 +130,11 @@ std::optional<CheckResult> parseReleasesResponse(const QByteArray& body,
 
 UpdateChecker::UpdateChecker(QObject* parent) : QObject(parent) {
     m_manager = new QNetworkAccessManager(this);
+    m_releasesUrl = QUrl(QString::fromLatin1(kReleasesUrl));
+}
+
+void UpdateChecker::setReleasesUrl(const QUrl& url) {
+    m_releasesUrl = url;
 }
 
 bool UpdateChecker::checkInFlight() const {
@@ -106,7 +150,10 @@ void UpdateChecker::checkForUpdates() {
         return;
     }
 
-    QNetworkRequest request{QUrl(QString::fromLatin1(kReleasesUrl))};
+    QNetworkRequest request{m_releasesUrl};
+    // Without it a connection that goes silent leaves the check in flight, and
+    // no other one starts until TraceView is closed.
+    request.setTransferTimeout(m_transferTimeoutMs);
     // GitHub's REST API answers 403 to requests with no User-Agent at all,
     // regardless of rate limit -- anything identifying satisfies it.
     request.setRawHeader("User-Agent", "TraceView-UpdateChecker");
@@ -119,7 +166,8 @@ void UpdateChecker::checkForUpdates() {
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
-            emit checkFailed(reply->errorString());
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(replyErrorText(reply)));
+            emit checkFailed(replyErrorText(reply));
             return;
         }
 
@@ -128,11 +176,14 @@ void UpdateChecker::checkForUpdates() {
         const std::optional<CheckResult> result =
             parseReleasesResponse(reply->readAll(), local, &reason);
         if (!result) {
+            UpdateLog::write(QStringLiteral("check failed: %1").arg(reason));
             emit checkFailed(reason);
             return;
         }
 
         if (result->hasUpdate) {
+            UpdateLog::write(QStringLiteral("v%1 is available (%2)")
+                                 .arg(result->info.version, result->info.assetName));
             emit updateAvailable(result->info);
         } else {
             emit upToDate();

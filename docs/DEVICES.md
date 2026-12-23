@@ -103,6 +103,24 @@ without changing the window size or moving the dialog buttons off screen.
   and age continuously over telemetry. All four are safe to leave unset —
   the matching combo then just starts empty.
 
+## Scripts
+
+Each device has one `DiagramScriptRuntime` (`lib/diagram`), a JavaScript
+engine fed with that device's telemetry and terminal output. A script can
+command the robot, so `setScript()` only runs what `ScriptTrust` accepts, by
+content hash:
+
+- written in the editor or by an AI tool: accepted as it is written;
+- arrived in a project file: off until the user accepts it. Opening the
+  project asks once for all its scripts (`ScriptReviewDialog`, never
+  blocking the load); the device card then shows "script off" and the editor
+  offers to run it. A project an assistant opens with "Allow everything
+  without asking" on runs its scripts directly, until the app closes.
+
+Undo, redo and `update_device` go through the same check. Scripts run on the
+GUI thread: `ScriptWatchdog` interrupts a call after 2 s and the script is
+stopped. Timers fire at most every 10 ms, 64 at once.
+
 ## Transports
 
 `TransportType` (`lib/devices/device.h`) is independent of `CommType`: BTP
@@ -200,7 +218,7 @@ from an unplug/replug, with no user action needed either time. A device with
 an empty target (`portName` for Serial, `usbPath` for UsbHid,
 `parentDeviceId`/`peerSourceId` for HubChannel) is simply "not configured"
 and never attempts to open.
-`disconnectFrom()` (or the status dot's connect-toggle click, see below) is
+`disconnectFrom()` (the card's Disconnect button or its status dot) is
 the only thing that turns the intent back off.
 
 **Per-widget device targeting**: every dashboard widget kind that talks to a
@@ -253,7 +271,9 @@ last connection, marked "saved from the last connection", with the cached
 entry by the device's own `source_id` when known (live `btpId`, or a hub
 link's `peerSourceId`), else by the robot name matched against each cached
 manifest's source_info `name` (`ManifestClient::cachedSourceNamed()`; two
-robots sharing a name match neither). The cached values are display-only --
+robots sharing a name match neither). What a dongle relayed unsealed about a
+robot is stored apart (`ManifestStore::Origin::Relayed`): it serves this
+offline view and the hub child, never a direct session to that robot. The cached values are display-only --
 never copied into `Device::reportedInfo`, so they never reach the project
 file. Live data replaces them as it arrives.
 

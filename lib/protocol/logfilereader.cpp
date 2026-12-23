@@ -12,6 +12,21 @@ quint16 readU16LE(const std::uint8_t* bytes) {
     return quint16(bytes[0]) | (quint16(bytes[1]) << 8);
 }
 
+// The octets every BTP frame starts with.
+constexpr char kFrameMagic[] = {'B', 'T', 'P', '\0'};
+
+bool isFrameStart(const QByteArray& bytes, std::size_t offset) {
+    return bytes.mid(int(offset), int(sizeof(kFrameMagic))) ==
+           QByteArray::fromRawData(kFrameMagic, int(sizeof(kFrameMagic)));
+}
+
+// The next frame start at or after `from`, or the end of the file.
+std::size_t nextFrameStart(const QByteArray& bytes, std::size_t from) {
+    const auto at = bytes.indexOf(
+        QByteArray::fromRawData(kFrameMagic, int(sizeof(kFrameMagic))), int(from));
+    return at < 0 ? std::size_t(bytes.size()) : std::size_t(at);
+}
+
 LogEntry toEntry(const btp::Header& header, const QByteArray& payload) {
     LogEntry entry;
     entry.timestampUs = header.timestamp_us;
@@ -59,7 +74,8 @@ bool LogFileReader::load(const QString& filePath) {
     while (offset + btp::kV1HeaderSize <= total) {
         const std::size_t payloadSize = readU16LE(data + offset + 10);
         const std::size_t frameSize = btp::kV1HeaderSize + payloadSize + btp::kV1CrcSize;
-        if (offset + frameSize > total) {
+        const std::size_t end = offset + frameSize;
+        if (end > total && nextFrameStart(bytes, offset + 1) == total) {
             // Truncated last frame (power lost mid-flush): keep what parsed.
             m_lastError = QStringLiteral("Truncated frame at end of file (%1 bytes ignored)")
                               .arg(total - offset);
@@ -68,8 +84,14 @@ bool LogFileReader::load(const QString& filePath) {
 
         btp::DecodedFrame decoded;
         const btp::Error error =
-            btp::decode(data + offset, frameSize, btp::kEspNowTransport, &decoded);
-        offset += frameSize;
+            end > total ? btp::Error::SizeMismatch
+                        : btp::decode(data + offset, frameSize, btp::kEspNowTransport, &decoded);
+        // A frame that fails may have failed in its length: only trust it if
+        // it leads to another frame or to the end of the file.
+        offset = error == btp::Error::Ok || end == total ||
+                         (end < total && isFrameStart(bytes, end))
+                     ? end
+                     : nextFrameStart(bytes, offset + 1);
 
         if (error != btp::Error::Ok) {
             ++m_skippedFrameCount;

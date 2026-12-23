@@ -1,6 +1,7 @@
 #include "controldata.h"
 
 #include <QtMath>
+#include <cmath>
 
 namespace traceview {
 
@@ -21,6 +22,7 @@ PushButtonCommandConfig parsePushButtonCommandConfig(const QJsonObject& json) {
     config.longPressCommand = longPress.value("command").toString();
 
     config.debounceMs = json.value("debounceMs").toInt(150);
+    config.confirmBeforeSend = json.value("confirmBeforeSend").toBool(false);
     return config;
 }
 
@@ -32,6 +34,7 @@ ToggleCommandConfig parseToggleCommandConfig(const QJsonObject& json) {
     config.onCommand = json.value("onCommand").toString();
     config.offCommand = json.value("offCommand").toString();
     config.defaultState = json.value("defaultState").toBool(false);
+    config.confirmBeforeToggle = json.value("confirmBeforeToggle").toBool(false);
     return config;
 }
 
@@ -68,12 +71,44 @@ int sliderValueToIndex(const SliderCommandConfig& config, double value) {
     return qBound(0, qRound((value - config.min) / step), sliderTickCount(config));
 }
 
+namespace {
+
+// Decimals needed to write `value` exactly (up to 9).
+int decimalsOf(double value) {
+    constexpr int kMaxDecimals = 9;
+    double scale = 1.0;
+    for (int decimals = 0; decimals < kMaxDecimals; ++decimals, scale *= 10.0) {
+        const double scaled = value * scale;
+        if (qAbs(scaled - std::round(scaled)) <= 1e-9 * qMax(1.0, qAbs(scaled))) {
+            return decimals;
+        }
+    }
+    return kMaxDecimals;
+}
+
+}  // namespace
+
+QString sliderValueText(const SliderCommandConfig& config, double value) {
+    const int decimals = qMax(decimalsOf(qMax(0.0001, config.step)),
+                              qMax(decimalsOf(config.min), decimalsOf(config.max)));
+    QString text = QString::number(value, 'f', decimals);
+    if (text.contains(QLatin1Char('.'))) {
+        while (text.endsWith(QLatin1Char('0'))) {
+            text.chop(1);
+        }
+        if (text.endsWith(QLatin1Char('.'))) {
+            text.chop(1);
+        }
+    }
+    return text == QLatin1String("-0") ? QStringLiteral("0") : text;
+}
+
 QByteArray buildSliderCommand(const SliderCommandConfig& config, double value) {
     if (config.commandTemplate.isEmpty()) {
         return QByteArray();
     }
     QString command = config.commandTemplate;
-    command.replace("{value}", QString::number(value));
+    command.replace("{value}", sliderValueText(config, value));
     return command.toUtf8();
 }
 

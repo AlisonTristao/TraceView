@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(TraceView
-    VERSION 5.2.0
+    VERSION 5.3.0
     DESCRIPTION "Real-time telemetry dashboard for ESP32/ESP-NOW robots"
     LANGUAGES CXX
 )
@@ -151,14 +151,14 @@ FetchContent_Declare(
     # by protocol/manifeststore.h) -- ManifestClient now requests and receives
     # through m_node. Carries 2.46.0's keyed-node cleartext drop
     # (setDirectEndpointKey()) and 2.45.0's per-field optional manifest ranges.
-    GIT_TAG v2.48.0
+    GIT_TAG 1320734741506295635c48f861d0b1eb63bff2e1  # v2.48.0
 )
 FetchContent_MakeAvailable(btp)
 
 # hidapi is the USB HID transport's backend (core/usbhidmanager.h, BTP's
 # "usb_hid" profile) -- the same FetchContent pattern as BTP above, and
-# pinned the same way: both dependencies are fetched at a fixed revision
-# rather than a rolling branch, so a build is reproducible. For hidapi that
+# pinned the same way: both dependencies are fetched at a fixed commit (a tag
+# can be moved), so a build is reproducible. For hidapi that
 # pin carries extra weight, because it has had behavior regressions between
 # versions in the past (its own issue tracker), and a rolling `main` would
 # land those silently. BUILD_SHARED_LIBS is forced off before fetching so
@@ -171,7 +171,7 @@ if(TRACEVIEW_ENABLE_USB_HID)
     FetchContent_Declare(
         hidapi
         GIT_REPOSITORY https://github.com/libusb/hidapi.git
-        GIT_TAG hidapi-0.15.0
+        GIT_TAG d6b2a974608dec3b76fb1e36c189f22b9cf3650c  # hidapi-0.15.0
     )
     FetchContent_MakeAvailable(hidapi)
 endif()

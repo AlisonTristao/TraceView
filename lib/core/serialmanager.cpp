@@ -115,8 +115,6 @@ bool SerialManager::open(const QString& portName, qint32 baudRate) {
     if (effectiveBaud != baudRate) {
         qCWarning(lcSerial) << "1200 baud requested on" << portName
                             << "-- folding up to 115200 to avoid a bootloader reset";
-        emit errorOccurred(
-            tr("1200 baud resets the ESP32-S3 into its bootloader; using 115200"));
     }
 
     m_port->setPortName(portName);
@@ -126,7 +124,14 @@ bool SerialManager::open(const QString& portName, qint32 baudRate) {
     m_port->setStopBits(QSerialPort::OneStop);
     m_port->setFlowControl(QSerialPort::NoFlowControl);
 
-    if (!m_port->open(QIODevice::ReadWrite)) {
+    const bool opened = m_port->open(QIODevice::ReadWrite);
+    if (effectiveBaud != baudRate) {
+        // Only after the port was opened: while it is opening, an error means
+        // the attempt failed.
+        emit errorOccurred(
+            tr("1200 baud resets the ESP32-S3 into its bootloader; using 115200"));
+    }
+    if (!opened) {
         // QSerialPort::open() failure already raised its own errorOccurred
         // signal internally (forwarded by onErrorOccurred below) -- emitting
         // here too would double-report the same failure. onErrorOccurred logs

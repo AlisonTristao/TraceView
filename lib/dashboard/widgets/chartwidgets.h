@@ -70,10 +70,11 @@ public:
     }
     void setEditModeHint(bool editMode) override;
 
-    // Repaint cap (AppSettings, ~30 Hz by default; 0 = none). Only
-    // DebugChartsWindow's stress mode calls this.
+    // Repaints this widget on its own timer (0 = every event-loop pass)
+    // instead of the shared RepaintClock. Only DebugChartsWindow's stress
+    // mode calls this.
     void setRepaintIntervalMs(int ms) {
-        m_repaintIntervalMs = ms;
+        m_ownRepaintIntervalMs = ms;
     }
 
 protected:
@@ -96,14 +97,14 @@ protected:
     // Parses config["view"] -- call from setConfig().
     void applyViewFromConfig(const QJsonObject& config);
 
-    // Coalesces repaints to at most one per repaint interval.
+    // One repaint on the next RepaintClock tick, however often it is called.
     void scheduleRepaint();
 
     // What to draw for `targets` this frame: each value eased toward its
     // target (about 120ms) while motion is animated, straight to it while
     // ThemeManager::reduceMotion(). Keeps repainting itself until every
     // value has settled; `range` (the value span) decides what "settled"
-    // means. NaN (no reading) never eases -- it shows at once.
+    // means. NaN (no reading) and infinities never ease -- they show at once.
     QVector<double> easedValues(const QVector<double>& targets, double range);
 
     // Re-applies the data color scheme (ThemeManager::seriesColor()) to the
@@ -127,7 +128,7 @@ private:
     QVector<double> m_eased;
     QElapsedTimer m_easeClock;
     bool m_repaintPending = false;
-    int m_repaintIntervalMs = 33;  // initialized from AppSettings in the constructor
+    int m_ownRepaintIntervalMs = -1;  // -1: the RepaintClock, see setRepaintIntervalMs()
 };
 
 // Series plotted against a value axis: the line and bar charts. Owns the
@@ -151,11 +152,11 @@ public:
     void onFieldSample(const traceview::TelemetryFieldBinding& binding, quint64 timestampUs,
                        double value);
 
-    // Replaces every series buffer with its field's retained history (the
-    // newest samples up to this chart's own capacity), leaving a series
-    // whose field has none empty. Meant for a widget just built from JSON,
-    // before live samples are connected -- see MainWindow::
-    // wireChartWidgetToTelemetry().
+    // Fills every series bound since the last call (all of them in a widget
+    // just built from JSON) with its field's retained history: the newest
+    // samples up to this chart's own capacity, or nothing when the field has
+    // none. The other series keep their data, so it is safe after any config
+    // edit -- see MainWindow::refreshWidgetSubscription().
     void seedFromHistory(const FieldHistoryLookup& lookup);
 
     // The parsed config; MainWindow derives this widget's SUBSCRIBE from it.
@@ -179,7 +180,7 @@ protected:
         QVector<ChartAxisRequest> requests;
         QVector<int> axisOfSeries;
     };
-    SeriesAxes seriesAxes(const QVector<QVector<double>>& values) const;
+    SeriesAxes seriesAxes() const;
 
     // The series legend, wherever the view puts it: rows above and below
     // the plot (Outside), a box in one of the plot's corners, or nowhere.
@@ -199,6 +200,7 @@ protected:
     // (new series default to visible). A hidden series is skipped in the
     // plot and grayed out in the legend.
     QVector<bool> m_seriesHidden;
+    QVector<bool> m_seriesUnseeded;  // same index: still to be filled by seedFromHistory()
     // Clickable rect per series from the legend actually painted last frame
     // (same index as m_seriesHidden) -- mousePressEvent() hit-tests against
     // these instead of recomputing the legend layout itself, so the click
@@ -293,6 +295,7 @@ private:
     QVector<double> m_values;  // one per m_config.series, same order -- kept
                                // in sync as m_config.series changes by
                                // setConfig() in the .cpp.
+    QVector<bool> m_unseeded;  // same index, see ChartWidgetBase::m_seriesUnseeded
 };
 
 }  // namespace traceview

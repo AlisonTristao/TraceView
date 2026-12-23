@@ -64,6 +64,9 @@ private:
     static constexpr int kFadeMs = 250;
 
     void tick();
+    // Next frame while a card fades in or out, else when the next one starts
+    // to: a card standing still repaints nothing, nor the charts under it.
+    void scheduleTick();
     void relayout();
     int cardWidth() const;
     int cardHeight(const Card& card, int width) const;

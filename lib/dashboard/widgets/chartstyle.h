@@ -231,7 +231,7 @@ struct AxisRange {
 // over however little has been sampled), else the span of everything
 // buffered, else Empty. `declaredMins`/`declaredMaxs` are
 // ChartSeriesConfig::declaredMin/Max in the same order as `buffers`.
-AxisRange seriesDataRange(const QVector<QVector<double>>& buffers,
+AxisRange seriesDataRange(const QVector<const TelemetrySeriesBuffer*>& buffers,
                           const QVector<double>& declaredMins,
                           const QVector<double>& declaredMaxs);
 

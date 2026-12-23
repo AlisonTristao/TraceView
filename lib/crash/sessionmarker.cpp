@@ -89,6 +89,7 @@ QString SessionMarker::markerFilePath() const {
 void SessionMarker::begin() {
     m_previous = SessionInfo();
     m_previousCrashed = false;
+    m_failedUpdateVersion.clear();
 
     // A marker whose process is gone never reached end(): that run crashed
     // or was killed. Report the newest one and remove them all, so each crash
@@ -117,8 +118,23 @@ void SessionMarker::begin() {
     QFile updatedFile(QDir(m_directory).filePath(QString::fromLatin1(kUpdatedFromFileName)));
     if (updatedFile.exists()) {
         if (updatedFile.open(QIODevice::ReadOnly)) {
-            m_previous.updatedFrom = QString::fromUtf8(updatedFile.readAll()).trimmed();
+            // "<from>\n<to>\n<pid>"; older versions left out the last lines.
+            const QStringList versions =
+                QString::fromUtf8(updatedFile.readAll()).trimmed().split(QLatin1Char('\n'));
             updatedFile.close();
+            if (versions.size() > 1 && versions.first() == QCoreApplication::applicationVersion()) {
+                m_previous.updatedFrom.clear();
+                m_failedUpdateVersion = versions.at(1);
+            } else {
+                // Android ends the app itself to install the update, so its
+                // marker stays: that run did not crash.
+                const bool leftByThatRun =
+                    versions.size() < 3 || versions.at(2).toLongLong() == m_previous.pid;
+                if (m_previousCrashed && m_previous.version == versions.first() && leftByThatRun) {
+                    m_previousCrashed = false;
+                }
+                m_previous.updatedFrom = versions.first();
+            }
         }
         updatedFile.remove();
     }
@@ -165,7 +181,7 @@ void SessionMarker::end() {
     QFile::remove(markerFilePath());
 }
 
-void SessionMarker::markUpdating(const QString& fromVersion) {
+void SessionMarker::markUpdating(const QString& fromVersion, const QString& toVersion) {
     QDir().mkpath(m_directory);
     QSaveFile file(QDir(m_directory).filePath(QString::fromLatin1(kUpdatedFromFileName)));
     if (!file.open(QIODevice::WriteOnly)) {
@@ -173,6 +189,10 @@ void SessionMarker::markUpdating(const QString& fromVersion) {
         return;
     }
     file.write(fromVersion.toUtf8());
+    if (!toVersion.isEmpty()) {
+        file.write("\n" + toVersion.toUtf8() + "\n" +
+                   QByteArray::number(QCoreApplication::applicationPid()));
+    }
     if (!file.commit()) {
         qWarning("SessionMarker: cannot commit update note: %s", qPrintable(file.errorString()));
     }

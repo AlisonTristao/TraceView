@@ -38,6 +38,7 @@ A new MainWindow method goes in the file of its area; declare it in
 | `transport.h` | Base of every transport: bytes in/out, state and error signals |
 | `deviceconnection.h` | One device's Transport + Backend, reconnect with backoff, connection phase |
 | `serialtransport.h`, `serialmanager.h` | Serial base (line terminator, port names) and the QSerialPort one |
+| `serialportlist.h` | The OS's serial ports, fresh or through the app's shared cache |
 | `androidusbserialtransport.h` | Serial on Android through the USB Host API |
 | `usbhidmanager.h` | USB HID to the dongle (hidapi, reader thread) |
 | `tcptransport.h` | TCP, with mDNS and a numeric fallback host |

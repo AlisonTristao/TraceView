@@ -7,9 +7,11 @@
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QToolButton>
+#include <QUndoStack>
 #include <QtTest>
 
 #include "core/mainwindow.h"
+#include "core/startuploadingoverlay.h"
 #include "core/appnavbar.h"
 #include "core/workspacestrip.h"
 #include "project/workspacemanager.h"
@@ -25,6 +27,7 @@ class TestMainWindowChrome : public QObject {
 
 private slots:
     void userPreviewKeepsManualSizes();
+    void closesWithEditsToUndo();
 };
 
 void TestMainWindowChrome::userPreviewKeepsManualSizes() {
@@ -38,6 +41,8 @@ void TestMainWindowChrome::userPreviewKeepsManualSizes() {
 
     MainWindow window;
     window.show();
+    // Startup ends by opening Home; on a busy machine that landed mid-test.
+    QTRY_VERIFY_WITH_TIMEOUT(window.findChild<StartupLoadingOverlay*>() == nullptr, 10000);
     auto* tabs = window.findChild<QTabBar*>();
     auto* selector = window.findChild<QToolButton*>("screenSizeButton");
     auto* grid = window.findChild<DashboardGrid*>();
@@ -141,6 +146,20 @@ void TestMainWindowChrome::userPreviewKeepsManualSizes() {
     sizes[0]->trigger();
     QCoreApplication::processEvents();
     QVERIFY(navBar->isVisible());
+    // The page follows the canvas height, undone and redone too.
+    const int onePage = grid->minimumHeight();
+    grid->growCanvasHeight();
+    grid->growCanvasHeight();
+    const int grown = grid->minimumHeight();
+    QVERIFY(grown > onePage);
+    grid->undoStack()->undo();
+    grid->undoStack()->undo();
+    QCOMPARE(grid->minimumHeight(), onePage);
+    grid->undoStack()->redo();
+    grid->undoStack()->redo();
+    QCOMPARE(grid->minimumHeight(), grown);
+    grid->undoStack()->undo();
+    grid->undoStack()->undo();
     navBar->homeButton()->click();
     QCOMPARE(tabs->currentIndex(), homeTab);
     QVERIFY(navBar->homeButton()->isChecked());
@@ -183,6 +202,23 @@ void TestMainWindowChrome::userPreviewKeepsManualSizes() {
     QVERIFY(tabs->isVisible());
     QVERIFY(!previewAction()->isChecked());
     manager.logout();
+}
+
+// The undo history is cleared, and says so, while the window is being
+// destroyed: nothing of the window may answer by then.
+void TestMainWindowChrome::closesWithEditsToUndo() {
+    QTemporaryDir settingsDir;
+    QVERIFY(settingsDir.isValid());
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
+    AppSettings::instance().setUpdateAutoCheckEnabled(false);
+    {
+        MainWindow window;
+        window.show();
+        auto* grid = window.findChild<DashboardGrid*>();
+        QVERIFY(grid);
+        grid->addItem("led");
+        QVERIFY(grid->undoStack()->canUndo());
+    }
 }
 
 QTEST_MAIN(TestMainWindowChrome)

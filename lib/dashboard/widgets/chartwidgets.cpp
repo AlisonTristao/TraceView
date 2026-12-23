@@ -10,6 +10,7 @@
 #include <QTimer>
 #include <cmath>
 
+#include "dashboard/repaintclock.h"
 #include "dashboard/widgets/controlpainting.h"
 #include "preferences/appsettings.h"
 #include "traceview/fontmanager.h"
@@ -38,9 +39,6 @@ QString formatLatestValue(const QVector<double>& buffer, int decimals) {
 // --- StyledChartWidget ---------------------------------------------------
 
 StyledChartWidget::StyledChartWidget(QWidget* parent) : DashboardWidget(parent) {
-    m_repaintIntervalMs = AppSettings::instance().repaintIntervalMs();
-    connect(&AppSettings::instance(), &AppSettings::dashboardPreferencesChanged, this,
-            [this] { m_repaintIntervalMs = AppSettings::instance().repaintIntervalMs(); });
     connect(&AppSettings::instance(), &AppSettings::chartStyleChanged, this, [this] {
         if (m_view.followAppStyle) {
             update();
@@ -154,7 +152,7 @@ QVector<double> StyledChartWidget::easedValues(const QVector<double>& targets, d
     for (int i = 0; i < targets.size(); ++i) {
         const double target = targets[i];
         double& shown = m_eased[i];
-        if (qIsNaN(target) || qIsNaN(shown)) {
+        if (!std::isfinite(target) || !std::isfinite(shown)) {
             shown = target;
             continue;
         }
@@ -201,10 +199,15 @@ void StyledChartWidget::scheduleRepaint() {
         return;
     }
     m_repaintPending = true;
-    QTimer::singleShot(m_repaintIntervalMs, this, [this]() {
+    const auto repaint = [this] {
         m_repaintPending = false;
         update();
-    });
+    };
+    if (m_ownRepaintIntervalMs >= 0) {
+        QTimer::singleShot(m_ownRepaintIntervalMs, this, repaint);
+    } else {
+        RepaintClock::instance().request(this, repaint);
+    }
 }
 
 // --- ChartWidgetBase -----------------------------------------------------
@@ -218,13 +221,19 @@ ChartWidgetBase::ChartWidgetBase(QWidget* parent) : StyledChartWidget(parent) {
 
 void ChartWidgetBase::setConfig(const QJsonObject& config) {
     const ChartConfig newConfig = parseChartConfig(config);
-    m_seriesBuffers = resizeChartBuffers(m_seriesBuffers, newConfig);
-    // Kept by row position, like the buffers; new rows start visible.
-    QVector<bool> hidden(newConfig.series.size(), false);
-    for (int i = 0; i < hidden.size() && i < m_seriesHidden.size(); ++i) {
-        hidden[i] = m_seriesHidden[i];
+    m_seriesBuffers = resizeChartBuffers(m_seriesBuffers, m_config, newConfig);
+    // Kept with the buffers; a series new to the chart starts visible.
+    const QVector<int> matches = matchingSeries(m_config, newConfig);
+    QVector<bool> hidden(matches.size(), false);
+    QVector<bool> unseeded(matches.size(), true);
+    for (int i = 0; i < matches.size(); ++i) {
+        if (matches[i] >= 0) {
+            hidden[i] = m_seriesHidden.value(matches[i], false);
+            unseeded[i] = m_seriesUnseeded.value(matches[i], true);
+        }
     }
     m_seriesHidden = hidden;
+    m_seriesUnseeded = unseeded;
     m_config = newConfig;
     m_ownColors.clear();
     for (const ChartSeriesConfig& series : m_config.series) {
@@ -301,7 +310,13 @@ void ChartWidgetBase::onFieldSample(const traceview::TelemetryFieldBinding& bind
 
 void ChartWidgetBase::seedFromHistory(const FieldHistoryLookup& lookup) {
     const int capacity = chartBufferCapacity(m_config);
+    bool changed = false;
     for (int i = 0; i < m_config.series.size() && i < m_seriesBuffers.size(); ++i) {
+        if (!m_seriesUnseeded.value(i, false)) {
+            continue;
+        }
+        m_seriesUnseeded[i] = false;
+        changed = true;
         TelemetrySeriesBuffer seeded;
         if (const TelemetrySeriesBuffer* history = lookup(m_config.series[i].fieldId)) {
             seeded = *history;
@@ -309,7 +324,9 @@ void ChartWidgetBase::seedFromHistory(const FieldHistoryLookup& lookup) {
         seeded.setCapacity(capacity);
         m_seriesBuffers[i] = seeded;
     }
-    update();
+    if (changed) {
+        update();
+    }
 }
 
 QVector<QVector<double>> ChartWidgetBase::seriesValues() const {
@@ -321,8 +338,7 @@ QVector<QVector<double>> ChartWidgetBase::seriesValues() const {
     return values;
 }
 
-ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes(
-    const QVector<QVector<double>>& values) const {
+ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes() const {
     SeriesAxes axes;
     axes.axisOfSeries.fill(0, m_config.series.size());
 
@@ -331,13 +347,17 @@ ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes(
         if (m_config.yAxisMode == ChartYAxisMode::Fixed) {
             request.range = {m_config.yMin, m_config.yMax, AxisRange::Source::Fixed};
         } else {
+            QVector<const TelemetrySeriesBuffer*> buffers;
             QVector<double> declaredMins;
             QVector<double> declaredMaxs;
+            for (const TelemetrySeriesBuffer& buffer : m_seriesBuffers) {
+                buffers.append(&buffer);
+            }
             for (const ChartSeriesConfig& series : m_config.series) {
                 declaredMins.append(series.declaredMin);
                 declaredMaxs.append(series.declaredMax);
             }
-            request.range = seriesDataRange(values, declaredMins, declaredMaxs);
+            request.range = seriesDataRange(buffers, declaredMins, declaredMaxs);
         }
         request.title = m_config.yUnit;
         request.configDecimals = m_config.decimals;
@@ -352,17 +372,17 @@ ChartWidgetBase::SeriesAxes ChartWidgetBase::seriesAxes(
     const QVector<ChartAxisGroup> groups = chartAxisGroups(m_config);
     for (int g = 0; g < groups.size(); ++g) {
         const ChartAxisGroup& group = groups[g];
-        QVector<QVector<double>> memberValues;
+        QVector<const TelemetrySeriesBuffer*> memberBuffers;
         QVector<double> declaredMins;
         QVector<double> declaredMaxs;
         for (int idx : group.seriesIndices) {
-            memberValues.append(idx < values.size() ? values[idx] : QVector<double>());
+            memberBuffers.append(&m_seriesBuffers[idx]);
             declaredMins.append(m_config.series[idx].declaredMin);
             declaredMaxs.append(m_config.series[idx].declaredMax);
             axes.axisOfSeries[idx] = g;
         }
         ChartAxisRequest request;
-        request.range = seriesDataRange(memberValues, declaredMins, declaredMaxs);
+        request.range = seriesDataRange(memberBuffers, declaredMins, declaredMaxs);
         request.title = group.unit;
         request.configDecimals = m_config.decimals;
         if (groups.size() > 1 && !group.seriesIndices.isEmpty()) {

@@ -28,6 +28,8 @@
 #include "diagnostics/framelog.h"
 #include "diagnostics/notificationlog.h"
 #include "diagram/diagramscriptruntime.h"
+#include "diagram/scriptreviewdialog.h"
+#include "diagram/scripttrust.h"
 #include "ota/otadevicepanel.h"
 #include "ota/otatab.h"
 #include "preferences/appsettings.h"
@@ -125,6 +127,10 @@ quint32 MainWindow::deviceSelfSourceId(const Device& device) const {
 }
 
 void MainWindow::refreshDeviceStatusLabel() {
+    // The cards' connect buttons change at the same moments as this label.
+    for (const Device& device : m_devicesGrid->devices()) {
+        m_devicesGrid->setDeviceConnectionWanted(device.id, deviceConnectionWanted(device.id));
+    }
     if (!m_deviceStatusLabel) {
         return;
     }
@@ -173,16 +179,22 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     Backend* backend = connection->backend();
     connect(
         backend, &Backend::statusMessage, this,
-        [this, name = device.name](const QString& text, int timeoutMs, StatusSeverity severity) {
-            postStatus(text, timeoutMs, severity, name);
+        [this, id = device.id](const QString& text, int timeoutMs, StatusSeverity severity) {
+            if (severity == StatusSeverity::Error) {
+                if (m_lastSessionError.value(id) == text) {
+                    return;  // already said, and no session since: the same retry failing
+                }
+                m_lastSessionError.insert(id, text);
+            }
+            postStatus(text, timeoutMs, severity, deviceName(id));
         });
     // Robot LOG records become notifications (not app log lines; the
     // device's log panel has them). Skipped: DEBG (too chatty), CMDO (the
     // command result has its own card), and timestamp/sequence 0 lines,
     // CommandClient's own, already carded through statusMessage.
     connect(backend, &Backend::logReceived, this,
-            [this, name = device.name](quint64 timestampUs, quint32, quint32, quint32 sequence,
-                                       quint8 severity, const QString& message) {
+            [this, id = device.id](quint64 timestampUs, quint32, quint32, quint32 sequence,
+                                   quint8 severity, const QString& message) {
                 if (timestampUs == 0 && sequence == 0) {
                     return;
                 }
@@ -205,7 +217,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                         return;
                 }
                 // A robot log line may carry ESP-IDF's colours: a card shows plain text.
-                notify(plainText(message).trimmed(), timeoutMs, cardSeverity, name);
+                notify(plainText(message).trimmed(), timeoutMs, cardSeverity, deviceName(id));
             });
     // This device's script runtime's onStatus() -- the same statusMessage
     // signal the status bar uses, so a script sees session established/
@@ -224,13 +236,12 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     // labelled by device); acceptable for a raw inspector.
     if (auto* btp = qobject_cast<BtpBackend*>(backend)) {
         connect(btp, &BtpBackend::frameObserved, this,
-                [this, id = device.id, name = device.name](FrameDirection direction,
-                                                           const BtpFrame& frame) {
-                    m_frameLog->recordFrame(direction, id, name, frame);
+                [this, id = device.id](FrameDirection direction, const BtpFrame& frame) {
+                    m_frameLog->recordFrame(direction, id, deviceName(id), frame);
                 });
         connect(btp, &BtpBackend::frameDecodeFailed, this,
-                [this, id = device.id, name = device.name](const QString& reason) {
-                    m_frameLog->recordDecodeError(id, name, reason);
+                [this, id = device.id](const QString& reason) {
+                    m_frameLog->recordDecodeError(id, deviceName(id), reason);
                 });
     }
     connect(backend, &Backend::catalogChanged, this, &MainWindow::updateSubscriptionsWorkspace);
@@ -261,11 +272,12 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                 m_devicesGrid->setDeviceRecovery(id, address);
             });
     connect(connection, &DeviceConnection::tcpHostResolved, this,
-            [this, id = device.id](const QString& address) {
-                m_devicesGrid->setDeviceTcpFallbackHost(id, address);
+            [this, id = device.id](const QString& host, const QString& address) {
+                m_devicesGrid->setDeviceTcpFallbackHost(id, host, address);
             });
     connect(connection, &DeviceConnection::deviceIdentified, this,
             [this, id = device.id](const QString& btpVersion, const QString& btpId) {
+                m_lastSessionError.remove(id);
                 m_devicesGrid->setDeviceIdentity(id, btpVersion, btpId);
                 // Direct BLE: a name or address is only a hint, each session
                 // validates the robot. Re-fetched (the captured `device` is
@@ -287,6 +299,10 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                                        8000, StatusSeverity::Warning);
                         }
                     }
+                    if (it != current.end() &&
+                        effectiveDevice(*it).transportType == TransportType::Tcp) {
+                        checkTcpPeer(*it, btpId);
+                    }
                 }
                 // Session up or down: amber/green for the status-bar dots.
                 refreshDeviceStatusLabel();
@@ -297,7 +313,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
             });
     // Surface a transport that fails to open (e.g. a Linux PermissionError).
     connect(connection, &DeviceConnection::errorOccurred, this,
-            [this, connection, id = device.id, name = device.name](const QString& text) {
+            [this, connection, id = device.id](const QString& text) {
                 // A device left switched off fails the same way on every
                 // retry, all night long: say it once, not once per attempt
                 // (each one a notification, a toast and a log line). Cleared
@@ -305,7 +321,7 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
                 const auto last = m_lastLinkError.constFind(id);
                 if (last == m_lastLinkError.constEnd() || *last != text) {
                     m_lastLinkError.insert(id, text);
-                    postStatus(text, 6000, StatusSeverity::Warning, name);
+                    postStatus(text, 6000, StatusSeverity::Warning, deviceName(id));
                 }
                 // The link being tried failed: the cycle moves on without
                 // waiting out the rest of its window. Not while switching
@@ -393,14 +409,39 @@ DeviceConnection* MainWindow::createDeviceConnection(const Device& device) {
     return connection;
 }
 
+void MainWindow::checkTcpPeer(const Device& device, const QString& btpId) {
+    const QString host = withLastResolvedTarget(effectiveDevice(device)).tcpHost;
+    const bool sameHost = sameTcpHost(device.tcpPeerHost, host);
+    if (sameHost && device.tcpPeerId == btpId) {
+        return;
+    }
+    // An address is on loan: after a while another robot may have it, or a
+    // fallback may lead to one. Said once, when it changes; the new robot is
+    // then the known one.
+    if (sameHost && !device.tcpPeerId.isEmpty()) {
+        postStatus(tr("%1: a different robot now answers at %2 (expected %3, got %4)")
+                       .arg(device.name.isEmpty() ? device.id : device.name, host,
+                            device.tcpPeerId, btpId),
+                   8000, StatusSeverity::Warning);
+    }
+    const KeepCleanGuard keepClean(this);  // learned, not edited
+    m_devicesGrid->setDeviceTcpPeer(device.id, host, btpId);
+}
+
 DeviceConnection* MainWindow::rebuildDeviceConnection(const Device& device) {
     // The hub.peers watch holds a handle into the SubscriptionManager of the
     // backend about to be destroyed, so it cannot outlive it. Dropped rather
     // than repointed: hubPeersFor() re-resolves against the new backend's
     // catalog on its next poll anyway.
     releaseHubPeerWatch(device.id);
-    if (DeviceConnection* old = m_deviceConnections.value(device.id)) {
+    // Out of the hash before it closes: closing reports the drop as a live
+    // change of this device, and applyDeviceChange() would find the old type
+    // still in place there and rebuild a second time, from inside this one.
+    if (DeviceConnection* old = m_deviceConnections.take(device.id)) {
         old->disconnectFrom();
+        // Nothing late from it may speak for the device any more.
+        old->disconnect(this);
+        old->backend()->disconnect(this);
         old->deleteLater();
     }
     // Same build steps onDeviceAdded() uses, so every signal connection keyed
@@ -425,6 +466,12 @@ const Device* MainWindow::findDevice(const QVector<Device>& devices, const QStri
     return nullptr;
 }
 
+QString MainWindow::deviceName(const QString& id) const {
+    const QVector<Device> devices = m_devicesGrid->devices();
+    const Device* device = findDevice(devices, id);
+    return device != nullptr ? device->name : QString();
+}
+
 void MainWindow::onDeviceAdded(const Device& device) {
     // One DiagramScriptRuntime per device, for its whole lifetime -- created
     // here (not lazily from onDeviceScriptRequested) so onTelemetry/
@@ -433,8 +480,10 @@ void MainWindow::onDeviceAdded(const Device& device) {
     // covering both a freshly added device (empty) and one loaded from a
     // project (whatever was saved).
     auto* runtime = new DiagramScriptRuntime(this);
-    runtime->setScript(device.script);
     m_scriptRuntimes.insert(device.id, runtime);
+    connect(runtime, &DiagramScriptRuntime::stateChanged, this,
+            [this, id = device.id] { onDeviceScriptStateChanged(id); });
+    runtime->setScript(device.script);
     connect(runtime, &DiagramScriptRuntime::sendCommandRequested, this,
             [this, id = device.id](const QString& text) {
                 if (DeviceConnection* target = m_deviceConnections.value(id)) {
@@ -480,9 +529,11 @@ void MainWindow::onDeviceRemoved(const QString& id) {
     m_hubChildOfflineTicks.remove(id);
     m_deviceLinkCyclers.remove(id);
     m_lastLinkError.remove(id);
+    m_lastSessionError.remove(id);
     m_agentFeed.forget(id);
     dropLinkProbes(id);
     m_deviceLinkSignatures.remove(id);
+    m_lastOtaEndpoints.remove(id);
     m_autoResolvedLinks.remove(id);
     updateHubBinding(id, QString());
     delete m_scriptRuntimes.take(id);
@@ -509,13 +560,82 @@ void MainWindow::onDeviceUpdated(const Device& edited) {
 }
 
 void MainWindow::onDeviceLiveStateChanged(const Device& device) {
-    // Same re-apply as an edit (in particular reattachHubChildren(): a hub
-    // child must be re-pointed the moment its parent comes up or goes down,
-    // see test_hubtransport), minus lifting the config dialog's pause.
+    // As an edit (in particular reattachHubChildren(): a hub child must be
+    // re-pointed the moment its parent comes up or goes down, see
+    // test_hubtransport), minus dialing and lifting the config dialog's pause.
     applyDeviceChange(device, /*userEdit=*/false);
 }
 
+void MainWindow::syncDeviceScript(const QString& deviceId) {
+    DiagramScriptRuntime* runtime = m_scriptRuntimes.value(deviceId);
+    const QVector<Device> devices = m_devicesGrid->devices();
+    const Device* device = findDevice(devices, deviceId);
+    if (runtime && device) {
+        runtime->syncScript(device->script);
+    }
+}
+
+void MainWindow::onDeviceScriptStateChanged(const QString& deviceId) {
+    const DiagramScriptRuntime* runtime = m_scriptRuntimes.value(deviceId);
+    const QVector<Device> devices = m_devicesGrid->devices();
+    const Device* device = findDevice(devices, deviceId);
+    if (!runtime || !device) {
+        return;
+    }
+    m_devicesGrid->setDeviceScriptOff(deviceId, runtime->isOff());
+    if (runtime->state() == DiagramScriptRuntime::State::Stopped) {
+        postStatus(tr("The script of \"%1\" was stopped: it froze the app for too long.")
+                       .arg(device->name),
+                   8000, StatusSeverity::Warning);
+    }
+}
+
+QVector<Device> MainWindow::heldScriptDevices() const {
+    QVector<Device> held;
+    for (const Device& device : m_devicesGrid->devices()) {
+        const DiagramScriptRuntime* runtime = m_scriptRuntimes.value(device.id);
+        if (runtime && runtime->state() == DiagramScriptRuntime::State::Blocked) {
+            held.append(device);
+        }
+    }
+    return held;
+}
+
+void MainWindow::runHeldScripts(const QStringList& scripts, bool remember) {
+    for (const Device& device : heldScriptDevices()) {
+        if (!scripts.contains(device.script)) {
+            continue;
+        }
+        if (remember) {
+            ScriptTrust::accept(device.script);
+        } else {
+            ScriptTrust::acceptForSession(device.script);
+        }
+        m_scriptRuntimes.value(device.id)->setScript(device.script);
+    }
+}
+
+void MainWindow::askAboutHeldScripts() {
+    delete m_scriptQuestion;
+    QStringList names;
+    QStringList scripts;
+    for (const Device& device : heldScriptDevices()) {
+        names.append(device.name.isEmpty() ? device.id : device.name);
+        scripts.append(device.script);
+    }
+    if (names.isEmpty()) {
+        return;
+    }
+    m_scriptQuestion = new ScriptReviewDialog(names, this);
+    connect(m_scriptQuestion, &QDialog::accepted, this,
+            [this, scripts] { runHeldScripts(scripts, /*remember=*/true); });
+    connect(m_scriptQuestion, &QDialog::finished, m_scriptQuestion, &QObject::deleteLater);
+    DialogPresenter::show(m_scriptQuestion, DialogPresenter::Style::Card);
+}
+
 void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
+    // Undo, redo and update_device change the script without the editor.
+    syncDeviceScript(edited.id);
     DeviceConnection* connection = m_deviceConnections.value(edited.id);
     if (!connection) {
         return;
@@ -533,7 +653,12 @@ void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
         stored.activeLink = 0;
     }
     const Device device = effectiveDevice(stored);
+    // A live change is no request to connect: it also arrives from inside the
+    // drop a Disconnect causes, and dialing then would undo it. Getting back
+    // to a device that dropped by itself is the connection's own business.
+    bool dial = userEdit;
     if (connection->transportType() != device.transportType) {
+        dial = dial || connection->wantsConnection();  // the new one starts without it
         // DeviceConnection's Transport/Backend pair is fixed at construction
         // (deviceconnection.h) -- can't repoint a live SerialManager-backed
         // connection at a HID path or vice versa. Rebuild it in place.
@@ -547,7 +672,9 @@ void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
     if (userEdit) {
         connection->setReconnectPaused(false);
     }
-    applyDeviceTarget(connection, device);
+    if (dial) {
+        applyDeviceTarget(connection, device);
+    }
     reattachHubChildren();
     refreshDeviceStatusLabel();
     // Renaming/reconfiguring a device changes what every widget's own
@@ -556,15 +683,26 @@ void MainWindow::applyDeviceChange(const Device& edited, bool userEdit) {
     refreshOtaTabDevices();
 }
 
+bool MainWindow::deviceConnectionWanted(const QString& deviceId) const {
+    const DeviceConnection* connection = m_deviceConnections.value(deviceId);
+    if (connection == nullptr) {
+        return false;
+    }
+    const auto resolved = m_autoResolvedLinks.constFind(deviceId);
+    return connection->wantsConnection() ||
+           (resolved != m_autoResolvedLinks.constEnd() && !deviceLinkConfigured(*resolved));
+}
+
 void MainWindow::onDeviceConnectToggleRequested(const QString& deviceId) {
     DeviceConnection* connection = m_deviceConnections.value(deviceId);
     if (!connection) {
         return;
     }
-    if (connection->wantsConnection()) {
+    if (deviceConnectionWanted(deviceId)) {
         m_autoResolvedLinks.remove(deviceId);  // stop looking for it, too
         dropLinkProbes(deviceId);
         connection->disconnectFrom();
+        refreshDeviceStatusLabel();
         return;
     }
     const QVector<Device> devices = m_devicesGrid->devices();
@@ -573,12 +711,14 @@ void MainWindow::onDeviceConnectToggleRequested(const QString& deviceId) {
         return;
     }
     m_deviceLinkCyclers[deviceId].restart(0, QDateTime::currentMSecsSinceEpoch());
+    m_lastSessionError.remove(deviceId);
     m_lastLinkError.remove(deviceId);  // a Connect the user asked for reports its failure
     if (device->activeLink != 0) {
         switchDeviceLink(deviceId, 0);  // dials it too
         return;
     }
     applyDeviceTarget(connection, *device);
+    refreshDeviceStatusLabel();
 }
 
 void MainWindow::onDeviceConnectionStateChanged(const QString& deviceId, bool connected) {
@@ -621,6 +761,10 @@ void MainWindow::onDeviceConnectionStateChanged(const QString& deviceId, bool co
         // frames actually arriving again, not assume it.
         m_devicesGrid->setDevicePeerState(deviceId, false, false, 0, 0, 0);
         m_hubChildOfflineTicks.remove(deviceId);
+        // A no-op for a device that was disconnected on purpose.
+        if (DeviceConnection* connection = m_deviceConnections.value(deviceId)) {
+            connection->retrySoon();
+        }
     } else {
         // A hub child coming up needs its parent's hub.peers watch, and the
         // reconcile that follows, promptly -- not on the next 1 s tick.

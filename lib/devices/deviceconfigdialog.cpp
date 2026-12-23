@@ -113,7 +113,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     // defaulting to Automatic (found by that name). See RobotLinksPanel.
     m_linksPanel = new RobotLinksPanel(
         m_device.robotName.isEmpty() ? m_device.name : m_device.robotName, links, connectionGroup);
-    m_linksPanel->setTcpFallbackHost(m_device.tcpFallbackHost);
+    m_linksPanel->setTcpFallback(m_device.tcpFallbackHost, m_device.tcpFallbackOwner);
     connectionLayout->addWidget(m_linksPanel);
     connect(m_linksPanel, &RobotLinksPanel::refreshPortsRequested, this,
             &DeviceConfigDialog::refreshPortsRequested);
@@ -241,6 +241,7 @@ DeviceConfigDialog::DeviceConfigDialog(const Device& initial, QWidget* parent)
     m_btpIdEdit->setPlaceholderText(tr("(not connected yet)"));
     // source_info, one "label: value" line each; selectable for copying.
     m_reportedInfoLabel = new QLabel(reportedGroup);
+    m_reportedInfoLabel->setTextFormat(Qt::PlainText);
     m_reportedInfoLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_reportedInfoLabel->setWordWrap(true);
     auto* reportedLayout = new QFormLayout(reportedGroup);
@@ -328,6 +329,7 @@ Device DeviceConfigDialog::result() const {
     device.peerPassword = m_peerPasswordEdit->text();
     device.otaAddress = m_otaAddressEdit->text().trimmed();
     device.tcpFallbackHost = m_linksPanel->tcpFallbackHost();
+    device.tcpFallbackOwner = m_linksPanel->tcpFallbackOwner();
     // btpVersion/btpId deliberately left as whatever m_device already held --
     // "Reported by device" is read-only (see the fields' own declarations).
     return device;
@@ -399,6 +401,10 @@ void DeviceConfigDialog::setReportedIdentity(const QString& btpVersion, const QS
     m_device.btpId = btpId;
     m_btpVersionEdit->setText(btpVersion);
     m_btpIdEdit->setText(btpId);
+}
+
+void DeviceConfigDialog::setTcpFallback(const QString& address, const QString& owner) {
+    m_linksPanel->setTcpFallback(address, owner);
 }
 
 void DeviceConfigDialog::setReportedInfo(const QVector<DeviceInfoRecord>& info) {

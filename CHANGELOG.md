@@ -7,6 +7,191 @@ release flow.
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-23
+
+### Added
+
+- The release workflow updates the previous version to the new one on
+  Windows, macOS, Android, AppImage and Flatpak before publishing, and checks
+  afterwards that the public Flatpak repository serves it.
+
+- **Update log**: `update.log`, next to the session logs, records each update
+  attempt (check, download, installer), including what happens after
+  TraceView closes. Bug reports carry it.
+- When an update fails, or TraceView opens again in the old version after
+  one, it says so and offers "Report a problem" and "Download manually".
+
+- "Report a bug" opens the GitHub issue with the report already filled in,
+  instead of asking the user to paste it. User folder names are masked.
+- Device scripts that arrive in a project file stay off until you accept
+  them. Opening the project asks once and names the devices. Your own
+  existing projects ask once after this update.
+- **Disconnect button** on every device card: Connect, Stop (while it keeps
+  retrying) or Disconnect. The status dot still works as a shortcut.
+- **AI assistants**: `connect_device` also reports whether TraceView is still
+  trying (`connecting`), and disconnecting never asks for permission.
+
+### Changed
+
+- Home reads gallery files only when they change; notification pop-ups
+  repaint only while fading.
+- "Yes to All" says what it allows and can be taken back in Settings.
+- The assistant can open Devices, Firmware update and BTP monitor only in
+  Developer mode, or with "Allow everything without asking" on (Devices
+  always needs Developer mode).
+- Dashboards with many charts use less CPU: charts repaint together and
+  receive only their own topic's samples.
+- Serial ports are listed less often in the background.
+
+### Fixed
+
+- Updating with unsaved changes: cancelling the question left the installer
+  waiting for TraceView to close. It is now asked before starting.
+- Windows: refusing the permission prompt left TraceView closed; it opens
+  again now.
+- Windows: the update never started when the user's folder had an accent or
+  an apostrophe; TraceView just closed. Installs with this problem need the
+  installer run by hand once.
+- "Confirm before sending" and "Confirm before toggling" now ask; they did
+  nothing before.
+- Releasing a held button always sends its stop command, even when the robot
+  is slow to answer, and after a short connection loss.
+- A button held while the workspace changes, or while it is removed, sends
+  its release.
+- Switches and sliders keep their position when you change workspaces, and a
+  switch goes back if its command could not be sent.
+- The mouse wheel no longer moves sliders; arrow keys now send the value in
+  "On release" mode.
+- Slider values are sent with all their digits.
+- Several commands timing out together are all reported.
+- Firmware update: devices connected over BLE, USB or an automatic Wi-Fi
+  link no longer lose their address when they restart into the recovery.
+- Firmware update: a stalled upload fails after 30 s, and a Cancel button
+  stops an upload or the wait for the recovery.
+- Firmware update: closing the panel, tab or window during an install asks
+  first.
+- Firmware update: the file is read again when Install is pressed, and a
+  wrong password is asked again in every language.
+- Fixed crashes when devices changed behind a firmware dialog, when a device
+  reconnected while TraceKit settings were being applied, and when closing
+  the app with a TraceKit panel open.
+- TraceKit settings show and send large numbers and decimals in full.
+- BTP monitor: a failed export now says why; fixed wrong rows once the log
+  is full.
+- A device script with an endless loop no longer freezes TraceView; it is
+  stopped after 2 s. Script timers run at most every 10 ms, 64 at a time.
+- Undo, redo and AI edits of a device script now reach the running script,
+  and a script that fails to load no longer leaves parts of itself running.
+- A device you disconnect stays disconnected, including a robot behind a
+  hub.
+- Disconnecting or changing the address while a device is still connecting
+  now cancels that attempt.
+- A robot that stops answering is shown as disconnected even with
+  auto-reconnect off.
+- Editing a device no longer brings back an old status or loses the identity
+  just learned.
+- A saved numeric address is used only for the host it was found at; a
+  different robot answering there is reported.
+- A robot that accepts the connection but never answers is retried less
+  often, and its error is shown once.
+- Changing a device's connection type no longer leaves a hidden second
+  connection.
+- Opening a project with a link type the build does not support no longer
+  crashes.
+- Reopening USB HID no longer shows a working link as disconnected.
+- Android: plugging a USB robot back in connects at once.
+- Notifications use the device's current name.
+- Closing the app with a device connected no longer risks a crash.
+- Android: saving a project, or exporting a dashboard, to a file picked in
+  the system picker.
+- Exporting a dashboard no longer loses the existing file when the copy
+  fails.
+- Gallery cards show the real number of workspaces and widgets, and the
+  first workspace's icon.
+- Creating or deleting a workspace shows the right appearance, and a pinned
+  look no longer becomes the app-wide one.
+- Numbers typed in Settings apply when finished; typing 20 in the recent
+  projects limit no longer cuts the list to 2.
+- Opening a project from a newer TraceView warns, and Save asks for a new
+  file instead of replacing it.
+- A dongle or a single damaged frame no longer shows a wrong-password
+  warning.
+- After a reconnect, reflash or robot swap, the topic list always matches
+  the connected device; removed topics disappear.
+- Topics the robot had no room for are asked again automatically.
+- Charts no longer freeze, nor sessions drop, when the computer's clock is
+  corrected.
+- A robot that is already streaming can no longer keep its own topic list
+  from loading.
+- Offline devices show the current firmware version, and a failure to save
+  the topic list is reported.
+- A damaged record in a .blog file no longer hides the records after it.
+- Script bridge and AI assistant answers no longer lose log lines after 500
+  lines.
+- Script bridge: clients that stop reading, or too many clients, are
+  disconnected.
+- Fixed a possible crash when a script bridge client drops while data is
+  being sent.
+- AI assistant access can be turned off in Settings even when an assistant
+  started TraceView.
+- Deleting a workspace no longer asks when "Allow everything without asking"
+  is on.
+- A username with spaces around it no longer creates a second account that
+  cannot log in.
+- Charts: a NaN or infinite sample shows as a gap instead of breaking the
+  axis range and the statistics.
+- Charts, gauges and LEDs no longer show the previous field's data after
+  being bound to another field, topic or device.
+- Charts: the info row's span and rate are right after a robot restarts.
+- Charts: typing a window limit no longer cuts the history at each digit.
+- Terminal: incoming output no longer clears the selection, so Ctrl+C copies
+  instead of interrupting the robot; the view stays put when auto-scroll is
+  off.
+- Terminal: output without line breaks no longer slows the app down.
+- Audio: an invalid sample rate from a device can no longer freeze the app,
+  and sound comes back after the output device is unplugged.
+- LED: goes out when its device disconnects.
+- Possible crash when closing the app after editing the dashboard.
+- The updater offers the highest version available for your system.
+- A server that stops responding no longer blocks update checks.
+- Android no longer shows a crash report after an update.
+- A Scene widget with an out-of-range parameter in the project file no
+  longer crashes or freezes the app.
+- Changing a Scene widget to an unknown scene while it was drawing no longer
+  crashes the app.
+- Widgets of a type this version doesn't know are kept when the project is
+  saved.
+- The app no longer crashes when a widget goes away while its gear menu is
+  open.
+- Undoing a delete puts the widget back in its own layer, and changing a
+  widget's type keeps its layer.
+- Growing or shrinking the phone/tablet canvas can be undone, and undo no
+  longer leaves a widget below the canvas.
+- A pasted widget always lands inside the canvas of every screen size.
+- Projects with repeated widget or workspace ids load correctly.
+- AI assistant: the firmware update tools still find a device connected over
+  BLE or USB after it restarts into the recovery.
+- Updating TraceView while a firmware install is running asks first.
+
+### Security
+
+- Names and messages sent by robots or found on the network are always shown
+  as plain text; a crafted robot name could make TraceView load a file or
+  network address.
+- A topic list relayed unencrypted by a dongle is never used for a direct
+  encrypted connection.
+- Script bridge: a web page open on the same computer can no longer send
+  commands through it.
+- AI assistant: asks before changing a device's firmware-update address,
+  before an undo or redo that brings back a device's connection or script,
+  and before overwriting another project file.
+- AI assistant: exported files always keep their own extension.
+- Developer passwords are stored with a stronger hash, and a username in the
+  settings file no longer logs in. Developers log in once more after
+  updating.
+- Updates are saved in a private folder and checked again before installing.
+- Android no longer backs up app data, which can include saved passwords.
+
 ## [5.2.0] - 2026-12-14
 
 ### Added

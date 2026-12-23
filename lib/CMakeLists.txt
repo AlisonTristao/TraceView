@@ -96,6 +96,8 @@ target_link_libraries(traceview_preferences PUBLIC
 add_library(traceview_applog STATIC
     core/applog.cpp
     core/applog.h
+    core/updatelog.cpp
+    core/updatelog.h
 )
 
 target_include_directories(traceview_applog PUBLIC
@@ -163,6 +165,7 @@ target_link_libraries(traceview_telemetry PUBLIC
 add_library(traceview_backend STATIC
     backend/backend.h
     backend/plaintext.h
+    backend/controlcommand.h
     backend/statusseverity.h
 )
 
@@ -213,6 +216,7 @@ add_library(traceview_protocol STATIC
     protocol/manifestclient.h
     protocol/manifeststore.cpp
     protocol/manifeststore.h
+    protocol/monotonicclock.h
     protocol/protocolrouter.cpp
     protocol/protocolrouter.h
     protocol/statusreport.cpp
@@ -583,6 +587,12 @@ add_library(traceview_diagram STATIC
     diagram/diagramscriptruntime.h
     diagram/diagramblockconfigdialog.cpp
     diagram/diagramblockconfigdialog.h
+    diagram/scriptreviewdialog.cpp
+    diagram/scriptreviewdialog.h
+    diagram/scripttrust.cpp
+    diagram/scripttrust.h
+    diagram/scriptwatchdog.cpp
+    diagram/scriptwatchdog.h
 )
 
 target_include_directories(traceview_diagram PUBLIC
@@ -614,6 +624,8 @@ target_link_libraries(traceview_diagram
 add_library(traceview_updater STATIC
     updater/semver.cpp
     updater/semver.h
+    updater/headlessupdate.cpp
+    updater/headlessupdate.h
     updater/updateinfo.h
     updater/updatechecker.cpp
     updater/updatechecker.h
@@ -632,6 +644,7 @@ target_include_directories(traceview_updater PUBLIC
 target_link_libraries(traceview_updater PUBLIC
     Qt6::Core
     Qt6::Network
+    traceview_applog
 )
 
 # traceview_crash: app lifecycle around crashes -- SessionMarker (did the last
@@ -869,6 +882,8 @@ add_library(traceview_ui STATIC
     core/donatedialog.h
     core/updateavailabledialog.cpp
     core/updateavailabledialog.h
+    core/updatefaileddialog.cpp
+    core/updatefaileddialog.h
     core/debugchartswindow.cpp
     core/debugchartswindow.h
     core/devicepreviewframe.cpp
@@ -1002,6 +1017,12 @@ target_link_libraries(traceview_ui
         traceview_agent
 )
 
+if(TRACEVIEW_ENABLE_SERIAL)
+    target_sources(traceview_ui PRIVATE
+        core/serialportlist.cpp
+        core/serialportlist.h
+    )
+endif()
 if(TRACEVIEW_ENABLE_SERIAL AND NOT ANDROID)
     target_link_libraries(traceview_ui PUBLIC Qt6::SerialPort)
 endif()

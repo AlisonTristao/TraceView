@@ -14,13 +14,16 @@
 #include "agent/toolregistry.h"
 #include "backend/backend.h"
 #include "core/agentapptools.h"
+#include "core/agentapptools_p.h"
 #include "core/deviceconnection.h"
 #include "core/mainwindow.h"
 #include "core/serialwidgetbridge.h"
 #include "dashboard/widgetconfigeditor.h"
+#include "devices/devicecommands.h"
 #include "devices/devicesgrid.h"
 #include "devices/tracekitdialog.h"
 #include "diagram/diagramscriptruntime.h"
+#include "diagram/scripttrust.h"
 #include "ota/otaclient.h"
 
 #ifdef TRACEVIEW_ENABLE_USB_HID
@@ -94,13 +97,40 @@ bool touchesLinks(const QJsonObject& changes) {
     static const QStringList kLinkKeys = {
         "transportType", "portName",   "baudRate",    "usbPath",        "tcpHost",
         "tcpPort",       "bleAddress", "blePeerUuid", "parentDeviceId", "peerSourceId",
-        "robotName",     "autoTarget", "extraLinks"};
+        "robotName",     "autoTarget", "extraLinks",  "otaAddress"};
     for (const QString& key : kLinkKeys) {
         if (changes.contains(key)) {
             return true;
         }
     }
     return false;
+}
+
+// The script `changes` would give a device, when it is one it does not have
+// yet; empty otherwise. Setting it starts it, so it takes the same permission
+// as set_device_script.
+QString newScript(const QJsonObject& changes, const Device& stored) {
+    const QString script = changes.value("script").toString();
+    return script == stored.script || script.trimmed().isEmpty() ? QString() : script;
+}
+
+QString scriptStateText(const DiagramScriptRuntime* runtime) {
+    if (!runtime) {
+        return QStringLiteral("none");
+    }
+    switch (runtime->state()) {
+        case DiagramScriptRuntime::State::Empty:
+            return QStringLiteral("none");
+        case DiagramScriptRuntime::State::Blocked:
+            return QStringLiteral("off: came with the project, the user has not accepted it");
+        case DiagramScriptRuntime::State::Running:
+            return QStringLiteral("running");
+        case DiagramScriptRuntime::State::Failed:
+            return QStringLiteral("off: did not evaluate");
+        case DiagramScriptRuntime::State::Stopped:
+            return QStringLiteral("off: stopped, a call ran too long");
+    }
+    return QString();
 }
 
 QString settingsHelp() {
@@ -145,6 +175,36 @@ QJsonArray logJson(const QVector<DeviceFeedBuffer::LogLine>& lines) {
 }
 
 }  // namespace
+
+bool agentapptools_detail::devicesHistoryReachesHardware(const QUndoStack* stack, bool undo,
+                                                         int steps) {
+    const int count = qMin(steps, undo ? stack->index() : stack->count() - stack->index());
+    for (int i = 0; i < count; ++i) {
+        const auto* command = dynamic_cast<const DeviceCommand*>(
+            stack->command(undo ? stack->index() - 1 - i : stack->index() + i));
+        if (!command) {
+            continue;
+        }
+        const Device from = undo ? command->after() : command->before();
+        const Device to = undo ? command->before() : command->after();
+        if (to.id.isEmpty()) {
+            continue;  // the device goes away
+        }
+        const QJsonObject old = deviceToJson(from);
+        const QJsonObject now = deviceToJson(to);
+        QJsonObject changes;
+        for (auto it = now.constBegin(); it != now.constEnd(); ++it) {
+            // Emptying a target or a script reaches nothing.
+            if (old.value(it.key()) != it.value() && it.value() != QJsonValue(QString())) {
+                changes[it.key()] = it.value();
+            }
+        }
+        if (touchesLinks(changes) || !newScript(changes, from).isEmpty()) {
+            return true;
+        }
+    }
+    return false;
+}
 
 void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* registry) {
     AgentTool get;
@@ -204,6 +264,16 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
                 AgentToolResult::error(QStringLiteral("Those settings don't describe a device.")));
             return;
         }
+        const QString script = newScript(changes, base);
+        if (!script.isEmpty()) {
+            if (!allowHardware(window,
+                               QCoreApplication::translate(
+                                   "AgentAppTools", "run a script that controls a device"))) {
+                reply(AgentToolResult::error(QStringLiteral("The user declined.")));
+                return;
+            }
+            ScriptTrust::accept(script);
+        }
         device.id.clear();
         device.peerPassword = changes.value("peerPassword").toString();
         const QString id = window->m_devicesGrid->addDevice(device);
@@ -251,6 +321,16 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
                 AgentToolResult::error(QStringLiteral("Those settings don't describe a device.")));
             return;
         }
+        const QString script = newScript(changes, *stored);
+        if (!script.isEmpty()) {
+            if (!allowHardware(window,
+                               QCoreApplication::translate(
+                                   "AgentAppTools", "run a script that controls a device"))) {
+                reply(AgentToolResult::error(QStringLiteral("The user declined.")));
+                return;
+            }
+            ScriptTrust::accept(script);
+        }
         window->m_devicesGrid->updateDevice(withLiveState(parsed, *stored, changes));
         const QVector<Device> after = window->m_devicesGrid->devices();
         reply(AgentToolResult::json(deviceJson(*findDevice(after, id),
@@ -289,9 +369,10 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
     connect.name = "connect_device";
     connect.title = "Connect device";
     connect.description =
-        "Connects (dialing its links in order) or disconnects a device. Connecting touches real "
-        "hardware, so the first time the user is asked to allow it. Returns once connected, or "
-        "after waitMs (default 5000) with the state so far.";
+        "Connects (dialing its links in order) or disconnects a device. A disconnected device "
+        "stays off until it is connected again, and disconnecting never asks the user. Connecting "
+        "touches real hardware, so the first time the user is asked to allow it. Returns once "
+        "connected, or after waitMs (default 5000), with connected and connecting (still trying).";
     connect.inputSchema = AgentSchema()
                               .string("deviceId", "Device id (get_app_state).", true)
                               .boolean("connected", "true connects, false disconnects.", true)
@@ -309,24 +390,31 @@ void AgentAppTools::registerDeviceTools(MainWindow* window, ToolRegistry* regist
             reply(AgentToolResult::error(QStringLiteral("The user declined.")));
             return;
         }
-        if (connection->wantsConnection() != wanted) {
+        if (window->deviceConnectionWanted(id) != wanted) {
             window->onDeviceConnectToggleRequested(id);
+            // Going back to the primary link may have rebuilt the connection.
+            connection = window->m_deviceConnections.value(id);
         }
-        if (!wanted || connection->isConnected()) {
-            reply(AgentToolResult::json(QJsonObject{{"connected", connection->isConnected()}}));
+        const auto state = [window, id] {
+            const DeviceConnection* current = window->m_deviceConnections.value(id);
+            const bool up = current != nullptr && current->isConnected();
+            return AgentToolResult::json(QJsonObject{
+                {"connected", up}, {"connecting", !up && window->deviceConnectionWanted(id)}});
+        };
+        if (!wanted || connection == nullptr || connection->isConnected()) {
+            reply(state());
             return;
         }
         // Answered on whichever comes first: the link coming up or the wait.
         // `waiter` scopes both, so neither outlives the answer.
         auto* waiter = new QObject(window);
-        QPointer<DeviceConnection> guard(connection);
         auto done = std::make_shared<bool>(false);
-        const auto finish = [waiter, guard, reply, done] {
+        const auto finish = [waiter, state, reply, done] {
             if (*done) {
                 return;
             }
             *done = true;
-            reply(AgentToolResult::json(QJsonObject{{"connected", guard && guard->isConnected()}}));
+            reply(state());
             waiter->deleteLater();
         };
         QObject::connect(connection, &DeviceConnection::connectionStateChanged, waiter,
@@ -418,15 +506,14 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
                                          const std::function<void()>& send,
                                          const AgentToolReply& reply) {
         const qint64 mark = window->m_agentFeed.terminalReceived(id);
-        const int logsBefore = window->m_agentFeed.logs(id).size();
+        const qint64 logMark = window->m_agentFeed.logsReceived(id);
         send();
         QTimer::singleShot(
-            qBound(0, waitMs, kMaxReplyWaitMs), window, [window, id, mark, logsBefore, reply] {
-                const QVector<DeviceFeedBuffer::LogLine> logs = window->m_agentFeed.logs(id);
+            qBound(0, waitMs, kMaxReplyWaitMs), window, [window, id, mark, logMark, reply] {
                 reply(AgentToolResult::json(QJsonObject{
                     {"sent", true},
                     {"terminal", window->m_agentFeed.terminalSince(id, mark)},
-                    {"log", logJson(logs.mid(qMin(logsBefore, int(logs.size()))))},
+                    {"log", logJson(window->m_agentFeed.logsSince(id, logMark))},
                 }));
             });
     };
@@ -625,12 +712,13 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
     getScript.title = "Get device script";
     getScript.readOnly = true;
     getScript.description =
-        "A device's JavaScript automation and its recent output (device.log() lines and "
+        "A device's JavaScript automation, whether it is running, and its recent output (device.log() lines and "
         "errors). The script may define onTelemetry(sample) {topicId, fieldId, elementIndex, "
         "value, timestampUs}, onTerminal(text), onConnectionChange(connected), "
         "onStatus(text, severity), onDeviceInfo(info); it can call device.sendCommand(text), "
-        "device.sendTerminal(text), device.log(text), setInterval/setTimeout and their clear "
-        "functions.";
+        "device.sendTerminal(text), device.log(text), device.setInterval/setTimeout and their "
+        "clear functions (10 ms at the shortest, 64 at once). It runs on the app's GUI thread: "
+        "a call that takes over 2 s stops the script.";
     getScript.inputSchema =
         AgentSchema().string("deviceId", "Device id (get_app_state).", true).toJson();
     getScript.handler = [window](const QJsonObject& args, const AgentToolReply& reply) {
@@ -644,6 +732,7 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
         DiagramScriptRuntime* runtime = window->m_scriptRuntimes.value(id);
         reply(AgentToolResult::json(QJsonObject{
             {"script", device->script},
+            {"state", scriptStateText(runtime)},
             {"recentOutput",
              QJsonArray::fromStringList(runtime ? runtime->recentLog() : QStringList())},
         }));
@@ -678,15 +767,18 @@ void AgentAppTools::registerDeviceIoTools(MainWindow* window, ToolRegistry* regi
             reply(AgentToolResult::error(QStringLiteral("The user declined.")));
             return;
         }
+        ScriptTrust::accept(script);
+        const qint64 logMark = runtime->logLinesWritten();
+        if (runtime->script() == script) {
+            runtime->setScript(script);  // asked to start it: from the beginning
+        }
         Device updated = *device;
         updated.script = script;
-        window->m_devicesGrid->updateDevice(updated);
-        const QStringList before = runtime->recentLog();
-        const bool ok = runtime->setScript(script);
-        const QStringList after = runtime->recentLog();
+        window->m_devicesGrid->updateDevice(updated);  // starts a new one
+        const bool ok = runtime->isRunning() || script.trimmed().isEmpty();
         reply(AgentToolResult::json(QJsonObject{
             {"evaluated", ok},
-            {"output", QJsonArray::fromStringList(after.mid(qMin(before.size(), after.size())))},
+            {"output", QJsonArray::fromStringList(runtime->logSince(logMark))},
         }));
     };
     registry->registerTool(setScript);
@@ -711,7 +803,7 @@ void AgentAppTools::registerOtaTools(MainWindow* window, ToolRegistry* registry)
             reply(AgentToolResult::error(QStringLiteral("Unknown device \"%1\".").arg(id)));
             return;
         }
-        const QString address = otaAddressFor(*device);
+        const QString address = window->otaAddressOf(*device);
         if (address.isEmpty()) {
             reply(AgentToolResult::error(QStringLiteral(
                 "No address for the device: connect it over TCP, or set otaAddress.")));
@@ -770,7 +862,7 @@ void AgentAppTools::registerOtaTools(MainWindow* window, ToolRegistry* registry)
             reply(AgentToolResult::error(QStringLiteral("Unknown device \"%1\".").arg(id)));
             return;
         }
-        const QString address = otaAddressFor(*device);
+        const QString address = window->otaAddressOf(*device);
         if (address.isEmpty()) {
             reply(AgentToolResult::error(QStringLiteral(
                 "No address for the device: connect it over TCP, or set otaAddress.")));
@@ -842,7 +934,7 @@ void AgentAppTools::registerOtaTools(MainWindow* window, ToolRegistry* registry)
             reply(AgentToolResult::error(QStringLiteral("Unknown device \"%1\".").arg(id)));
             return;
         }
-        const QString address = otaAddressFor(*device);
+        const QString address = window->otaAddressOf(*device);
         if (address.isEmpty()) {
             reply(AgentToolResult::error(QStringLiteral(
                 "No address for the device: connect it over TCP, or set otaAddress.")));
@@ -888,8 +980,13 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
     // nothing reaches the terminal or the log panel (a Wi-Fi password
     // included).
     using Done = std::function<void(bool ok, const QString& output)>;
-    const auto run = [window](const QString& id, const QString& line, const AgentToolReply& reply,
-                              Done done) {
+    const auto run = [window = QPointer<MainWindow>(window)](
+                         const QString& id, const QString& line, const AgentToolReply& reply,
+                         Done done) {
+        if (!window) {  // a query failing as the app closes may ask again
+            reply(AgentToolResult::error(QStringLiteral("TraceView is closing.")));
+            return;
+        }
         const QVector<Device> devices = window->m_devicesGrid->devices();
         const Device* device = findDevice(devices, id);
         if (!device) {
@@ -921,11 +1018,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
         if (start < 0 || end <= start) return QJsonObject();
         return QJsonDocument::fromJson(output.mid(start, end - start + 1).toUtf8()).object();
     };
-    const auto valueText = [](const QJsonValue& value) {
-        if (value.isBool()) return value.toBool() ? QStringLiteral("true") : QStringLiteral("false");
-        if (value.isDouble()) return QString::number(value.toDouble(), 'g', 9);
-        return value.toString();
-    };
+
 
     AgentTool getSettings;
     getSettings.name = "tracekit_get_settings";
@@ -989,7 +1082,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
                                   .string("deviceId", "Device id (get_app_state).", true)
                                   .object("values", "Setting name -> new value.", true)
                                   .toJson();
-    setSettings.handler = [run, valueText](const QJsonObject& args,
+    setSettings.handler = [run](const QJsonObject& args,
                                            const AgentToolReply& reply) {
         const QString id = args.value("deviceId").toString();
         const QJsonObject values = args.value("values").toObject();
@@ -1002,7 +1095,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
         // One `cfg -set` at a time; held the same way as in tracekit_get_settings.
         auto next = std::make_shared<std::function<void()>>();
         std::weak_ptr<std::function<void()>> weakNext = next;
-        *next = [run, valueText, id, values, reply, pending, results, weakNext] {
+        *next = [run, id, values, reply, pending, results, weakNext] {
             auto self = weakNext.lock();
             while (!pending->isEmpty()) {
                 const QString name = pending->takeFirst();
@@ -1010,7 +1103,7 @@ void AgentAppTools::registerTraceKitTools(MainWindow* window, ToolRegistry* regi
                     results->insert(name, QStringLiteral("not a setting name"));
                     continue;
                 }
-                const QString text = valueText(values.value(name));
+                const QString text = traceKitValueText(values.value(name));
                 run(id, QStringLiteral("cfg -set %1, %2").arg(name, text), reply,
                     [name, results, self](bool ok, const QString& output) {
                         const QString answer = output.trimmed();

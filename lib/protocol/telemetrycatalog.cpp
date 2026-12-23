@@ -1,6 +1,7 @@
 #include "protocol/telemetrycatalog.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace traceview {
 
@@ -57,6 +58,16 @@ quint64 TelemetryCatalog::makeKey(quint32 sourceId, quint16 topicId, quint16 sch
 
 void TelemetryCatalog::registerSchema(const TelemetryTopicSchema& schema) {
     m_schemas.insert(makeKey(schema.sourceId, schema.topicId, schema.schemaVersion), schema);
+}
+
+void TelemetryCatalog::replaceSource(quint32 sourceId,
+                                     const QVector<TelemetryTopicSchema>& topics) {
+    for (auto it = m_schemas.begin(); it != m_schemas.end();) {
+        it = it.value().sourceId == sourceId ? m_schemas.erase(it) : std::next(it);
+    }
+    for (const TelemetryTopicSchema& topic : topics) {
+        registerSchema(topic);
+    }
 }
 
 const TelemetryTopicSchema* TelemetryCatalog::lookup(quint32 sourceId, quint16 topicId,

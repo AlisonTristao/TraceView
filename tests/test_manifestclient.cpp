@@ -10,6 +10,7 @@
 
 #include "protocol/manifestclient.h"
 #include "protocol/manifeststore.h"
+#include "protocol/monotonicclock.h"
 #include "protocol/telemetrycatalog.h"
 
 using namespace traceview;
@@ -371,6 +372,10 @@ private slots:
     // Request side
     void sessionEstablishedEnumeratesEverything();
     void reconnectingToAnUnchangedCatalogAsksNothing();
+    void reconnectingAfterALostCatalogAsksAgain();
+    void anotherDongleWithTheSameRevisionIsEnumerated();
+    void anOutstandingCatalogIsAskedAgainUntilItArrives();
+    void aTopicGoneFromTheFirmwareLeavesTheCatalog();
     void aChangedCatalogRevisionReEnumerates();
     void requestCatalogForAsksOneSourceOnly();
     void requestCatalogForZeroIsRefusedRatherThanWidened();
@@ -403,7 +408,7 @@ private slots:
 
 void TestManifestClient::sessionEstablishedEnumeratesEverything() {
     Fixture fixture;
-    fixture.client.onSessionEstablished(42);
+    fixture.client.onSessionEstablished(kRobot, 42);
 
     QCOMPARE(fixture.written(), 1);
     quint32 target = 0xFFFFFFFFu;
@@ -420,23 +425,89 @@ void TestManifestClient::reconnectingToAnUnchangedCatalogAsksNothing() {
     // an unplug/replug is routine. HELLO_RESULT's config_revision is what
     // makes it skippable -- the catalog is still in memory and still valid.
     Fixture fixture;
-    fixture.client.onSessionEstablished(42);
+    fixture.client.onSessionEstablished(kRobot, 42);
     QCOMPARE(fixture.written(), 1);
+    fixture.deliver(twoTopicManifest());
 
-    fixture.client.onSessionEstablished(42);
-    fixture.client.onSessionEstablished(42);
+    fixture.client.onSessionEstablished(kRobot, 42);
+    fixture.client.onSessionEstablished(kRobot, 42);
     QCOMPARE(fixture.written(), 1);
+    QVERIFY(!fixture.client.catalogOutstanding());
+}
+
+void TestManifestClient::reconnectingAfterALostCatalogAsksAgain() {
+    // The enumeration went out and its answer never came: the revision was
+    // announced, but nothing of it is in the catalog.
+    Fixture fixture;
+    fixture.client.onSessionEstablished(kRobot, 42);
+    QVERIFY(fixture.client.catalogOutstanding());
+    fixture.client.onSessionEstablished(kRobot, 42);
+    QCOMPARE(fixture.written(), 2);
+}
+
+void TestManifestClient::anotherDongleWithTheSameRevisionIsEnumerated() {
+    // Two dongles running the same firmware announce the same revision.
+    Fixture fixture;
+    fixture.client.onSessionEstablished(kRobot, 42);
+    fixture.deliver(twoTopicManifest());
+    fixture.client.onSessionEstablished(0x0B0B0B0Bu, 42);
+    QCOMPARE(fixture.written(), 2);
+}
+
+void TestManifestClient::anOutstandingCatalogIsAskedAgainUntilItArrives() {
+    Fixture fixture;
+    fixture.client.onDirectSessionEstablished(kRobot);
+    QCOMPARE(fixture.written(), 1);
+    fixture.client.retryOutstandingCatalog();
+    QCOMPARE(fixture.written(), 2);
+    quint32 target = 0;
+    quint32 revision = 0;
+    QVERIFY(fixture.request(1, &target, &revision));
+    QCOMPARE(target, kRobot);  // never the wildcard, which a robot ignores
+
+    // A device that never answers is not flooded.
+    for (int i = 0; i < 100; ++i) {
+        fixture.client.retryOutstandingCatalog();
+    }
+    QVERIFY2(fixture.written() < 20, qPrintable(QString::number(fixture.written())));
+
+    fixture.deliver(twoTopicManifest());
+    const int written = fixture.written();
+    fixture.client.retryOutstandingCatalog();
+    QCOMPARE(fixture.written(), written);
+}
+
+void TestManifestClient::aTopicGoneFromTheFirmwareLeavesTheCatalog() {
+    constexpr quint32 kOther = 0x0B0B0B0Bu;
+    Fixture fixture;
+    ManifestOptions other = twoTopicManifest();
+    other.describedSourceId = kOther;
+    fixture.deliver(other);
+    fixture.deliver(twoTopicManifest());
+    QCOMPARE(fixture.catalog.allSchemas().size(), 4);
+
+    ManifestOptions reflashed = twoTopicManifest();
+    reflashed.configRevision = 8;
+    reflashed.topics.removeLast();
+    fixture.deliver(reflashed);
+
+    QCOMPARE(fixture.catalog.allSchemas().size(), 3);
+    QVERIFY(fixture.catalog.lookup(kRobot, 0x0001, 1) != nullptr);
+    QVERIFY(fixture.catalog.lookup(kRobot, 0x0002, 3) == nullptr);
+    QVERIFY(fixture.catalog.lookup(kOther, 0x0002, 3) != nullptr);  // another robot's
 }
 
 void TestManifestClient::aChangedCatalogRevisionReEnumerates() {
     Fixture fixture;
-    fixture.client.onSessionEstablished(42);
-    fixture.client.onSessionEstablished(43);
+    fixture.client.onSessionEstablished(kRobot, 42);
+    fixture.deliver(twoTopicManifest());
+    fixture.client.onSessionEstablished(kRobot, 43);
     QCOMPARE(fixture.written(), 2);
+    fixture.deliver(twoTopicManifest());
 
     // ...and the new revision becomes the one that now counts as unchanged,
     // rather than the check always comparing against the first ever seen.
-    fixture.client.onSessionEstablished(43);
+    fixture.client.onSessionEstablished(kRobot, 43);
     QCOMPARE(fixture.written(), 2);
 }
 
@@ -478,10 +549,19 @@ void TestManifestClient::unknownSchemaIsRateLimitedPerSource() {
     }
     QCOMPARE(fixture.written(), 1);
 
+    // Once the window has passed it is asked again.
+    qint64 now = MonotonicClock::nowMs();
+    MonotonicClock::setSource([&now] { return now; });
+    now += kCooldownMs + 1;
+    fixture.client.onUnknownSchema(kRobot, 0x0001, 9);
+    fixture.client.onUnknownSchema(kRobot, 0x0001, 9);
+    MonotonicClock::setSource({});
+    QCOMPARE(fixture.written(), 2);
+
     // Per source, not global: another robot's unknown schema is a separate
     // question and must not be silenced by the first one's cooldown.
     fixture.client.onUnknownSchema(0x0B0B0B0Bu, 0x0001, 9);
-    QCOMPARE(fixture.written(), 2);
+    QCOMPARE(fixture.written(), 3);
 }
 
 void TestManifestClient::unknownSchemaCarriesTheRevisionAlreadyCached() {

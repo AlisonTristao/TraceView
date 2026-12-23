@@ -30,7 +30,10 @@
 #include "updater/updatedownloader.h"
 #include "updater/updateinstaller.h"
 #include "crash/crashhandler.h"
+#include "crash/crashreportdialog.h"
 #include "crash/sessionmarker.h"
+#include "updatefaileddialog.h"
+#include "updatelog.h"
 #ifdef TRACEVIEW_ENABLE_USB_HID
 #include "usbhidmanager.h"
 #endif
@@ -119,6 +122,8 @@ void MainWindow::showUpdateAvailableDialog(const UpdateInfo& info, const QString
     connect(&dialog, &UpdateAvailableDialog::updateRequested, this,
             [this, info, downloadedFile, downloaded] {
                 if (downloaded) {
+                    // A check made while this was open may have replaced it.
+                    m_pendingUpdate = info;
                     installDownloadedUpdate(downloadedFile);
                 } else {
                     startUpdateDownload(info);
@@ -178,7 +183,8 @@ void MainWindow::startUpdateDownload(const UpdateInfo& info) {
     m_updateDownloader->download(info.assetUrl, info.assetName, info.checksumsUrl);
 }
 
-void MainWindow::onUpdateDownloadFinished(const QString& filePath) {
+void MainWindow::onUpdateDownloadFinished(const QString& filePath, const QString& sha256) {
+    m_pendingUpdate.sha256 = sha256;
     m_updateDownloadInFlight = false;
     if (m_updateDownloadInBackground) {
         m_updateDownloadInBackground = false;
@@ -189,23 +195,70 @@ void MainWindow::onUpdateDownloadFinished(const QString& filePath) {
 }
 
 void MainWindow::installDownloadedUpdate(const QString& filePath) {
+    // Updating ends TraceView, and a firmware install with it.
+    if (installRunning() && !confirmStopInstall(this)) {
+        UpdateLog::write(QStringLiteral("cancelled: a firmware install is running"));
+        return;
+    }
+#if !defined(Q_OS_ANDROID)
+    // Asked before install(): afterwards the installer is already waiting for
+    // TraceView to end, and a cancelled quit would leave it armed.
+    if (!confirmDiscardChanges(tr("Update"))) {
+        UpdateLog::write(QStringLiteral("cancelled at the unsaved changes question"));
+        return;
+    }
+#endif
     QString reason;
-    if (UpdateInstaller::install(filePath, &reason)) {
+    UpdateLog::write(QStringLiteral("installing %1").arg(filePath));
+    if (UpdateInstaller::install(filePath, m_pendingUpdate.sha256, &reason)) {
+        // Read back by the next launch: "Updated from vX to vY" in the splash,
+        // or UpdateFailedDialog if it is still this version.
+        SessionMarker::instance().markUpdating(QString::fromLatin1(kVersion),
+                                               m_pendingUpdate.version);
 #if defined(Q_OS_ANDROID)
         // The system installer is now on screen; Android stops TraceView
         // itself once the user confirms, so nothing to quit here.
         postStatus(tr("Confirm the installation in the Android installer."), 5000,
                    StatusSeverity::Info);
 #else
-        // Read back by the next launch's splash ("Updated from vX to vY").
         // quit() is a clean exit, so the session marker is removed and the
         // update is never mistaken for a crash.
-        SessionMarker::instance().markUpdating(QString::fromLatin1(kVersion));
+        m_quittingToUpdate = true;
         QCoreApplication::quit();
 #endif
         return;
     }
-    DialogPresenter::warning(this, tr("Update"), reason);
+    UpdateLog::write(QStringLiteral("install failed: %1").arg(reason));
+    showUpdateFailedDialog(reason, m_pendingUpdate.version);
+}
+
+void MainWindow::showUpdateFailedDialog(const QString& reason, const QString& version) {
+    UpdateFailedDialog dialog(reason, this);
+    connect(&dialog, &UpdateFailedDialog::reportRequested, this, [this, reason] {
+        CrashReportDialog report(
+            CrashReport::fromFailedUpdate(SessionMarker::instance().currentSession(), reason),
+            this);
+        DialogPresenter::exec(report, DialogPresenter::Style::Page);
+    });
+    connect(&dialog, &UpdateFailedDialog::manualDownloadRequested, this, [version] {
+        const QString releases =
+            QStringLiteral("https://github.com/AlisonTristao/TraceView/releases");
+        QDesktopServices::openUrl(
+            QUrl(version.isEmpty() ? releases : releases + QStringLiteral("/tag/v") + version));
+    });
+    DialogPresenter::exec(dialog, DialogPresenter::Style::Card);
+}
+
+void MainWindow::reportFailedUpdate() {
+    const QString version = SessionMarker::instance().failedUpdateVersion();
+    if (version.isEmpty()) {
+        return;
+    }
+    UpdateLog::write(QStringLiteral("still on this version: the update to v%1 was not completed")
+                         .arg(version));
+    showUpdateFailedDialog(tr("The update to v%1 was not completed. TraceView is still on v%2.")
+                               .arg(version, QString::fromLatin1(kVersion)),
+                           version);
 }
 
 void MainWindow::restartApplication() {
@@ -242,7 +295,7 @@ void MainWindow::onUpdateDownloadFailed(const QString& reason) {
         showUpdateAvailableDialog(m_pendingUpdate, QString());
         return;
     }
-    DialogPresenter::warning(this, tr("Update"), reason);
+    showUpdateFailedDialog(reason, m_pendingUpdate.version);
 }
 
 }  // namespace traceview

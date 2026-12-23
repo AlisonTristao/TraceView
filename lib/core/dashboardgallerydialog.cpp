@@ -1,7 +1,6 @@
 #include "core/dashboardgallerydialog.h"
 
 #include <QDialogButtonBox>
-#include <QFile>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -209,18 +208,11 @@ void DashboardGalleryDialog::onExportClicked() {
     if (target.isEmpty()) {
         return;
     }
-    // QFile::copy() never overwrites; the save dialog already confirmed that.
-    if (QFile::exists(target)) {
-        QFile::remove(target);
-    }
-    if (!QFile::copy(source, target)) {
+    QString error;
+    if (!DashboardGallery::exportTo(source, target, &error)) {
         DialogPresenter::warning(this, tr("Export Dashboard"),
-                                 tr("Couldn't write \"%1\".").arg(target));
-        return;
+                                 tr("Couldn't write \"%1\".").arg(target) + "\n\n" + error);
     }
-    // A copy out of the Qt resource system comes out read-only.
-    QFile::setPermissions(
-        target, QFile::permissions(target) | QFileDevice::WriteOwner | QFileDevice::WriteUser);
 }
 
 }  // namespace traceview

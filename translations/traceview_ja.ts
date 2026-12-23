@@ -4,7 +4,12 @@
 <context>
     <name>AgentAppTools</name>
     <message>
-        <location filename="../lib/core/agentapptools.cpp" line="+68"/>
+        <location filename="../lib/core/agentapptools.cpp" line="+56"/>
+        <source>&quot;Yes to All&quot; allows everything from now on without asking again, firmware updates, deletions and device scripts included. You can take it back in Settings &gt; Connections &gt; AI assistants.</source>
+        <translation>「すべてはい」を選ぶと、ファームウェア更新、削除、デバイスのスクリプトを含め、今後は確認なしですべて許可されます。設定 &gt; 接続 &gt; AI アシスタント で取り消せます。</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>AI Assistant</source>
         <translation>AI アシスタント</translation>
     </message>
@@ -18,7 +23,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 AI アシスタントのアクセスをオフにするか TraceView を閉じるまで、デバイスの接続とコマンド送信を許可しますか？</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+93"/>
+        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+91"/>
         <source>An AI assistant created workspace &quot;%1&quot;.</source>
         <translation>AI アシスタントがワークスペース「%1」を作成しました。</translation>
     </message>
@@ -43,6 +48,11 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ウィジェットを編集（AI アシスタント）</translation>
     </message>
     <message>
+        <location line="+74"/>
+        <source>bring back how a device is reached, or its script</source>
+        <translation>デバイスの接続方法またはスクリプトを元に戻す</translation>
+    </message>
+    <message>
         <location filename="../lib/core/agentapptools_project.cpp" line="+66"/>
         <source>New Project</source>
         <translation>新規プロジェクト</translation>
@@ -63,7 +73,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>AI アシスタントが「%1」を開こうとしています。現在のプロジェクトの未保存の変更は失われます。</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+103"/>
         <source>Add to Gallery</source>
         <translation>ギャラリーに追加</translation>
     </message>
@@ -83,7 +93,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>AI アシスタントがギャラリーのダッシュボード「%1」を削除しようとしています。この操作は元に戻せません。</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <source>Export Dashboard</source>
         <translation>ダッシュボードのエクスポート</translation>
     </message>
@@ -93,36 +103,48 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>AI アシスタントが「%1」をギャラリーのダッシュボードで上書きしようとしています。</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+65"/>
+        <source>Save Project</source>
+        <translation>プロジェクトを保存</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>An AI assistant wants to overwrite &quot;%1&quot; with the open project.</source>
+        <translation>AI アシスタントが「%1」を開いているプロジェクトで上書きしようとしています。</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>An AI assistant saved the project to %1.</source>
         <translation>AI アシスタントがプロジェクトを %1 に保存しました。</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentdevicetools.cpp" line="+188"/>
-        <location line="+49"/>
+        <location filename="../lib/core/agentdevicetools.cpp" line="+248"/>
+        <location line="+59"/>
         <source>set up how a device is reached</source>
         <translation>デバイスへの接続方法を設定する</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+81"/>
         <source>connect a device</source>
         <translation>デバイスを接続する</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+158"/>
         <location line="+41"/>
-        <location line="+351"/>
-        <location line="+59"/>
+        <location line="+356"/>
+        <location line="+64"/>
         <source>send commands to a device</source>
         <translation>デバイスにコマンドを送る</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-737"/>
+        <location line="+57"/>
+        <location line="+438"/>
         <source>run a script that controls a device</source>
         <translation>デバイスを制御するスクリプトを実行する</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+110"/>
         <source>Firmware Update</source>
         <translation>ファームウェア更新</translation>
     </message>
@@ -137,7 +159,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>%1 にファームウェアを転送中: %2%</translation>
     </message>
     <message>
-        <location line="+338"/>
+        <location line="+339"/>
         <source>Remove a network</source>
         <translation>ネットワークを削除</translation>
     </message>
@@ -177,7 +199,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>AI アシスタントがパレット「%1」を削除しようとしています。</translation>
     </message>
     <message>
-        <location line="+318"/>
+        <location line="+324"/>
         <source>Export Captured Frames</source>
         <translation>キャプチャしたフレームをエクスポート</translation>
     </message>
@@ -368,7 +390,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
     </message>
     <message>
         <location filename="../lib/dashboard/widgets/barchartwidget.cpp" line="+116"/>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+31"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+32"/>
         <location filename="../lib/dashboard/widgets/gaugepainting_p.h" line="+230"/>
         <source>--</source>
         <translation>--</translation>
@@ -385,12 +407,12 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>%1  %2</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+80"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+77"/>
         <source>Fig. %1</source>
         <translation>図 %1</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+578"/>
+        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+558"/>
         <source>A-B %1 s</source>
         <translation>A-B %1 s</translation>
     </message>
@@ -400,7 +422,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>A-B %1 サンプル</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>min %1</source>
         <translation>最小 %1</translation>
     </message>
@@ -435,7 +457,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>実効値 %1</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-61"/>
         <source>%1 Hz</source>
         <translation>%1 Hz</translation>
     </message>
@@ -450,7 +472,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>%1 s</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-41"/>
         <source>paused</source>
         <translation>一時停止中</translation>
     </message>
@@ -523,7 +545,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>離したとき</translation>
     </message>
     <message>
-        <location line="+421"/>
+        <location line="+428"/>
         <source>Red</source>
         <translation>赤</translation>
     </message>
@@ -604,12 +626,12 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ウィジェットを削除</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Remove Widgets</source>
         <translation>ウィジェットを削除</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+25"/>
         <source>Move Widget</source>
         <translation>ウィジェットを移動</translation>
     </message>
@@ -619,7 +641,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ウィジェットのサイズ変更</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+33"/>
         <source>Rename Widget</source>
         <translation>ウィジェット名を変更</translation>
     </message>
@@ -648,11 +670,17 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <source>Ungroup Widgets</source>
         <translation>ウィジェットのグループ化を解除</translation>
     </message>
+    <message>
+        <location filename="../lib/core/agentapptools_view.cpp" line="+254"/>
+        <location filename="../lib/dashboard/dashboardcommands.cpp" line="-117"/>
+        <source>Resize Canvas</source>
+        <translation>キャンバスのサイズを変更</translation>
+    </message>
 </context>
 <context>
     <name>DashboardGallery</name>
     <message>
-        <location filename="../lib/project/dashboardgallery.cpp" line="+98"/>
+        <location filename="../lib/project/dashboardgallery.cpp" line="+111"/>
         <source>The name can&apos;t be empty.</source>
         <translation>名前を空にすることはできません。</translation>
     </message>
@@ -672,24 +700,25 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>名前が長すぎます (最大 100 文字)。</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+73"/>
         <source>The built-in example can&apos;t be changed.</source>
         <translation>組み込みのサンプルは変更できません。</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+5"/>
+        <location line="+96"/>
         <source>Couldn&apos;t read the dashboard file.</source>
         <translation>ダッシュボードファイルを読み取れませんでした。</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-80"/>
         <location line="+4"/>
         <source>Couldn&apos;t write the dashboard file.</source>
         <translation>ダッシュボードファイルを書き込めませんでした。</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>A dashboard with that name already exists.</source>
         <translation>その名前のダッシュボードは既に存在します。</translation>
     </message>
@@ -702,6 +731,11 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <location line="+14"/>
         <source>Couldn&apos;t delete the dashboard file.</source>
         <translation>ダッシュボードファイルを削除できませんでした。</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>That is the dashboard&apos;s own file. Choose another place.</source>
+        <translation>それはダッシュボード自身のファイルです。別の場所を選んでください。</translation>
     </message>
 </context>
 <context>
@@ -732,7 +766,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>BLE</translation>
     </message>
     <message>
-        <location filename="../lib/devices/device.cpp" line="+292"/>
+        <location filename="../lib/devices/device.cpp" line="+321"/>
         <source>auto</source>
         <translation>自動</translation>
     </message>
@@ -758,7 +792,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
 <context>
     <name>DialogPresenter</name>
     <message>
-        <location filename="../lib/theme/dialogpresenter.cpp" line="+95"/>
+        <location filename="../lib/theme/dialogpresenter.cpp" line="+97"/>
         <source>Back</source>
         <translation>戻る</translation>
     </message>
@@ -959,7 +993,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>   jitter --</translation>
     </message>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+94"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+96"/>
         <source>Decode failure: %1</source>
         <translation>デコード失敗: %1</translation>
     </message>
@@ -1074,34 +1108,39 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>エラー</translation>
     </message>
     <message>
-        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+26"/>
+        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+29"/>
         <source>&lt;b&gt;JavaScript&lt;/b&gt;, run live against this device&apos;s real traffic.&lt;br&gt;&lt;br&gt;&lt;b&gt;Define to react to traffic:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- called for a telemetry value already subscribed elsewhere (e.g. a Dashboard chart). &lt;code&gt;sample&lt;/code&gt; has &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- called for each chunk of text this device&apos;s console/serial channel sends back.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- called when this device connects or disconnects.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- called for a one-off status update (session established/failed, a subscription rejected, a sendCommand() result, ...) -- the same text the status bar shows. &lt;code&gt;severity&lt;/code&gt; is one of &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- called when this device reports its info block (firmware version, chip, partition, ...). &lt;code&gt;info&lt;/code&gt; is an array of &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Call any time:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- write to the output pane.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- send a command to this device.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- send text over its console channel.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; every &lt;code&gt;ms&lt;/code&gt; milliseconds until cancelled.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; once, &lt;code&gt;ms&lt;/code&gt; milliseconds from now.</source>
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;。このデバイスの実際のトラフィックに対してライブで実行されます。&lt;br&gt;&lt;br&gt;&lt;b&gt;トラフィックに反応するには次を定義します:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- 他の場所 (例: ダッシュボードのチャート) で既に購読されているテレメトリ値ごとに呼ばれます。&lt;code&gt;sample&lt;/code&gt; は &lt;code&gt;topicId&lt;/code&gt;、&lt;code&gt;fieldId&lt;/code&gt;、&lt;code&gt;elementIndex&lt;/code&gt;、&lt;code&gt;value&lt;/code&gt;、&lt;code&gt;timestampUs&lt;/code&gt; を持ちます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- このデバイスのコンソール/シリアルチャンネルが返すテキストの断片ごとに呼ばれます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- このデバイスが接続または切断したときに呼ばれます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- 単発のステータス更新 (セッション確立/失敗、購読拒否、sendCommand() の結果など) で呼ばれます -- ステータスバーに表示されるのと同じテキストです。&lt;code&gt;severity&lt;/code&gt; は &lt;code&gt;&quot;info&quot;&lt;/code&gt;、&lt;code&gt;&quot;success&quot;&lt;/code&gt;、&lt;code&gt;&quot;warning&quot;&lt;/code&gt;、&lt;code&gt;&quot;error&quot;&lt;/code&gt; のいずれかです。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- このデバイスが情報ブロック (ファームウェアバージョン、チップ、パーティションなど) を報告したときに呼ばれます。&lt;code&gt;info&lt;/code&gt; は &lt;code&gt;{key, label, value}&lt;/code&gt; の配列です。&lt;br&gt;&lt;br&gt;&lt;b&gt;いつでも呼び出せるもの:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- 出力ペインに書き込みます。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- このデバイスにコマンドを送信します。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- コンソールチャンネル経由でテキストを送信します。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- キャンセルされるまで &lt;code&gt;ms&lt;/code&gt; ミリ秒ごとに &lt;code&gt;fn&lt;/code&gt; を実行します。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- &lt;code&gt;ms&lt;/code&gt; ミリ秒後に &lt;code&gt;fn&lt;/code&gt; を 1 回実行します。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+52"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+69"/>
         <source>No published releases found.</source>
         <translation>公開済みのリリースが見つかりません。</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+29"/>
         <source>Couldn&apos;t parse the latest release&apos;s version.</source>
         <translation>最新リリースのバージョンを解析できませんでした。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+24"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+31"/>
+        <source>The downloaded update changed after it was checked, so it was not installed. Check for updates again.</source>
+        <translation>ダウンロードした更新が検証後に変更されたため、インストールしませんでした。もう一度更新を確認してください。</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>アップデートは Flatpak で管理されています。&apos;flatpak update&apos; を使用してください。</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+62"/>
-        <location line="+104"/>
+        <location line="+17"/>
+        <location line="+99"/>
+        <location line="+128"/>
         <source>Downloaded installer not found: %1</source>
         <translation>ダウンロードしたインストーラーが見つかりません: %1</translation>
     </message>
     <message>
-        <location line="-161"/>
+        <location line="-219"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>Android パッケージインストーラーを起動できませんでした。</translation>
@@ -1112,12 +1151,17 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ダウンロードした APK をパッケージインストーラーに渡せませんでした。</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+93"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>アップデートスクリプトを書き込めませんでした。</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+17"/>
+        <source>Couldn&apos;t start the update script.</source>
+        <translation>更新スクリプトを開始できませんでした。</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自動インストールには AppImage での実行が必要です。リリースページから AppImage をダウンロードしてください。</translation>
     </message>
@@ -1137,12 +1181,12 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ダウンロードしたファイルは対応している AppImage ではありません。</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+43"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>アップデートはインストールされましたが、再起動に失敗しました。TraceView を閉じて AppImage をもう一度開いてください。</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+23"/>
         <source>Couldn&apos;t open the downloaded disk image: %1</source>
         <translation>ダウンロードしたディスクイメージを開けませんでした: %1</translation>
     </message>
@@ -1151,11 +1195,16 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <source>Automatic install isn&apos;t supported on this platform.</source>
         <translation>このプラットフォームでは自動インストールはサポートされていません。</translation>
     </message>
+    <message>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+43"/>
+        <source>the server stopped responding</source>
+        <translation>サーバーが応答しなくなりました</translation>
+    </message>
 </context>
 <context>
     <name>SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+564"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+581"/>
         <source>Scene</source>
         <translation>シーン</translation>
     </message>
@@ -1297,7 +1346,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
 <context>
     <name>WorkspaceManager</name>
     <message>
-        <location filename="../lib/project/workspacemanager.cpp" line="+203"/>
+        <location filename="../lib/project/workspacemanager.cpp" line="+219"/>
         <source>Default</source>
         <translation>デフォルト</translation>
     </message>
@@ -1404,7 +1453,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>%1 の USB アクセス許可が拒否されました。デバイスを抜き差しすると再度確認されます</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+96"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 baud では ESP32-S3 がブートローダーにリセットされるため、115200 を使用します</translation>
     </message>
@@ -1647,7 +1696,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
 <context>
     <name>traceview::AudioStreamWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+170"/>
+        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+171"/>
         <source>Play audio</source>
         <translation>音声を再生</translation>
     </message>
@@ -1682,7 +1731,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ミュート</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+183"/>
         <source>Pick a stream topic in the properties</source>
         <translation>プロパティでストリームトピックを選んでください</translation>
     </message>
@@ -1801,7 +1850,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
 <context>
     <name>traceview::BtpBackend</name>
     <message>
-        <location filename="../lib/protocol/btpbackend.cpp" line="+290"/>
+        <location filename="../lib/protocol/btpbackend.cpp" line="+303"/>
         <source>Robot 0x%1 is online but its catalog has not arrived — check the hub (hub -manifest)</source>
         <translation>ロボット 0x%1 はオンラインですが、カタログが届いていません — ハブを確認してください (hub -manifest)</translation>
     </message>
@@ -1826,7 +1875,12 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>%1 の SUBSCRIBE が拒否されました (ステータス 0x%2、エラー 0x%3)</translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+114"/>
+        <source>The device&apos;s topic list could not be saved for offline use (%1)</source>
+        <translation>デバイスのトピック一覧をオフライン用に保存できませんでした (%1)</translation>
+    </message>
+    <message>
+        <location line="+61"/>
         <source>HELLO rejected</source>
         <translation>HELLO が拒否されました</translation>
     </message>
@@ -1856,17 +1910,17 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>BTP セッションが確立されました (HELLO_RESULT=SUCCESS)</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+46"/>
         <source>BTP/%1</source>
         <translation>BTP/%1</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+23"/>
         <source>device returned to console (BTP/1 CONSOLE)</source>
         <translation>デバイスがコンソールに戻りました (BTP/1 CONSOLE)</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+210"/>
         <source>Dropped an unsealed frame on a sealed direct session (check the robot&apos;s channel-B password)</source>
         <translation>封印された直接セッションで、封印されていないフレームを破棄しました (ロボットのチャンネル B パスワードを確認してください)</translation>
     </message>
@@ -1876,27 +1930,27 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>封印されたハブチャンネルで未封印のフレームを破棄しました (ロボットのチャンネル B パスワードを確認してください)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+21"/>
         <source>the device encrypts its messages, and no password is set for it</source>
         <translation>デバイスはメッセージを暗号化していますが、パスワードが設定されていません</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+22"/>
         <source>its messages do not open with the password set (wrong password?)</source>
         <translation>設定されたパスワードでメッセージを復号できません (パスワードが違う?)</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <source>Can&apos;t read the device: %1</source>
         <translation>デバイスを読み取れません: %1</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+73"/>
         <source>transport rejected an outbound BTP frame: %1</source>
         <translation>トランスポートが送信 BTP フレームを拒否しました: %1</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>terminal input not sent: endpoint key not configured</source>
         <translation>ターミナル入力を送信できません: エンドポイントキーが未設定です</translation>
     </message>
@@ -1906,7 +1960,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>ターミナル入力を送信できません: 封印に失敗しました</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-465"/>
         <source>BTP handshake failed: %1</source>
         <translation>BTP ハンドシェイクに失敗しました: %1</translation>
     </message>
@@ -1914,7 +1968,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
 <context>
     <name>traceview::BtpMonitorTab</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+243"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+244"/>
         <location line="+85"/>
         <source>Pause</source>
         <translation>一時停止</translation>
@@ -2029,13 +2083,19 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
     </message>
     <message>
         <location line="+8"/>
+        <location line="+11"/>
         <source>Export Captured Frames</source>
         <translation>キャプチャしたフレームをエクスポート</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-10"/>
         <source>JSON Lines (*.jsonl);;CSV (*.csv)</source>
         <translation>JSON Lines (*.jsonl);;CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Couldn&apos;t write %1: %2</source>
+        <translation>%1 に書き込めませんでした: %2</translation>
     </message>
 </context>
 <context>
@@ -2091,7 +2151,7 @@ AI アシスタントのアクセスをオフにするか TraceView を閉じる
         <translation>サンプル間の時間(Ts)であり、フレームの到着時刻ではありません — N サンプル分の経過時間は Ts * N です。</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <location line="+436"/>
         <source> pts</source>
         <translation> pts</translation>
@@ -2382,7 +2442,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::ClockSync</name>
     <message>
-        <location filename="../lib/protocol/clocksync.cpp" line="+164"/>
+        <location filename="../lib/protocol/clocksync.cpp" line="+165"/>
         <source>clock sync failed: %1 [RTT %2ms]</source>
         <translation>時刻同期に失敗しました: %1 [RTT %2ms]</translation>
     </message>
@@ -2395,7 +2455,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::CommandClient</name>
     <message>
-        <location filename="../lib/protocol/commandclient.cpp" line="+49"/>
+        <location filename="../lib/protocol/commandclient.cpp" line="+52"/>
+        <source>the connection was closed</source>
+        <translation>接続が閉じられました</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>not connected to a device that takes commands</source>
         <translation>コマンドを受け付けるデバイスに接続されていません</translation>
     </message>
@@ -2416,18 +2481,39 @@ Allowed: %1</source>
     </message>
     <message numerus="yes">
         <location line="+1"/>
+        <location line="+131"/>
         <source>command not sent: %n command(s) still waiting for a result</source>
         <translation>
             <numerusform>コマンドを送信していません: %n 件のコマンドが結果待ちです</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="-22"/>
+        <source>%1: no connection, it goes out as soon as the robot is back</source>
+        <translation>%1: 接続がありません。ロボットが復帰しだい送信します</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>command not sent: no connection to the robot</source>
+        <translation>コマンドは送信されませんでした: ロボットに接続されていません</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>%1: not sent, the robot restarted meanwhile</source>
+        <translation>%1: 送信されませんでした。その間にロボットが再起動しました</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>connection lost: the commands still waiting were discarded</source>
+        <translation>接続が切れました: 待機中のコマンドは破棄されました</translation>
+    </message>
+    <message>
+        <location line="+94"/>
         <source>no result within 5 s</source>
         <translation>5 s 以内に結果がありません</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+9"/>
         <source>%1: no result within 5 s (it may still be running)</source>
         <translation>%1: 5 s 以内に結果がありません (まだ実行中の可能性があります)</translation>
     </message>
@@ -2437,7 +2523,7 @@ Allowed: %1</source>
         <translation>%1: 5 s 以内に結果がありません。まだ実行中の可能性があります</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+25"/>
         <source>command failed (status 0x%1, error 0x%2): %3</source>
         <translation>コマンドが失敗しました (ステータス 0x%1、エラー 0x%2): %3</translation>
     </message>
@@ -2505,7 +2591,7 @@ Allowed: %1</source>
         <translation>v%1 からアップデートした直後に発生しました。</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>What were you doing?</source>
         <translation>何をしていましたか？</translation>
     </message>
@@ -2525,12 +2611,17 @@ Allowed: %1</source>
         <translation>スタックトレース</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Update log (last %1 lines)</source>
+        <translation>更新ログ（最後の %1 行）</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Log (last %1 lines)</source>
         <translation>ログ（直近 %1 行）</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+14"/>
         <source>Copy report</source>
         <translation>レポートをコピー</translation>
     </message>
@@ -2567,19 +2658,25 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Open issue</source>
-        <translation>Issue を開く</translation>
+        <location line="+6"/>
+        <source>Open on GitHub</source>
+        <translation>GitHub で開く</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copies the report and opens the issue page — paste it there.</source>
-        <translation>レポートをコピーし、Issue ページを開きます。そこに貼り付けてください。</translation>
+        <source>The browser could not be opened. Use Save… instead.</source>
+        <translation>ブラウザーを開けませんでした。代わりに「保存…」を使用してください。</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Opens GitHub with this report already filled in; the text goes to GitHub at that moment. It becomes public when you submit it there.</source>
+        <translation>このレポートが入力済みの GitHub ページを開きます。その時点でテキストは GitHub に送信され、GitHub で投稿すると公開されます。</translation>
     </message>
 </context>
 <context>
     <name>traceview::DashboardCell</name>
     <message>
-        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+514"/>
+        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+512"/>
         <source>Sample rate</source>
         <translation>サンプリングレート</translation>
     </message>
@@ -2852,7 +2949,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardGalleryDialog</name>
     <message>
-        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+28"/>
+        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+27"/>
         <source>Dashboard Gallery</source>
         <translation>ダッシュボードギャラリー</translation>
     </message>
@@ -2920,17 +3017,17 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+26"/>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Export Dashboard</source>
         <translation>ダッシュボードのエクスポート</translation>
     </message>
     <message>
-        <location line="-9"/>
+        <location line="-6"/>
         <source>TraceView Project (*.tvproj)</source>
         <translation>TraceView プロジェクト (*.tvproj)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Couldn&apos;t write &quot;%1&quot;.</source>
         <translation>&quot;%1&quot; に書き込めませんでした。</translation>
     </message>
@@ -2938,7 +3035,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardGrid</name>
     <message>
-        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+151"/>
+        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+168"/>
         <source>Bring to Front</source>
         <translation>最前面へ移動</translation>
     </message>
@@ -3025,12 +3122,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceCard</name>
     <message>
-        <location filename="../lib/devices/devicecard.cpp" line="+287"/>
+        <location filename="../lib/devices/devicecard.cpp" line="+330"/>
         <source>%1 dBm</source>
         <translation>%1 dBm</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>ID %1</source>
         <translation>ID %1</translation>
     </message>
@@ -3080,9 +3177,29 @@ Allowed: %1</source>
         <translation>前回の接続で保存</translation>
     </message>
     <message>
+        <location line="+7"/>
+        <source>script off</source>
+        <translation>スクリプト オフ</translation>
+    </message>
+    <message>
         <location line="+22"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <location line="-240"/>
+        <source>Disconnect</source>
+        <translation>切断</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect</source>
+        <translation>接続</translation>
     </message>
 </context>
 <context>
@@ -3174,12 +3291,12 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+238"/>
+        <location line="+244"/>
         <source>e.g. robot1.local</source>
         <translation>例: robot1.local</translation>
     </message>
     <message>
-        <location line="-231"/>
+        <location line="-237"/>
         <source>Use reported</source>
         <translation>報告値を使用</translation>
     </message>
@@ -3205,25 +3322,25 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+225"/>
         <source>Connected</source>
         <translation>接続済み</translation>
     </message>
     <message>
-        <location line="-219"/>
-        <location line="+219"/>
+        <location line="-225"/>
+        <location line="+225"/>
         <source>Disconnected</source>
         <translation>切断されました</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-222"/>
         <location line="+3"/>
-        <location line="+132"/>
+        <location line="+134"/>
         <source>(not connected yet)</source>
         <translation>(未接続)</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-127"/>
         <source>Status:</source>
         <translation>状態:</translation>
     </message>
@@ -3258,7 +3375,7 @@ Allowed: %1</source>
         <translation>上記の設定を適用し、このダイアログを閉じずに今すぐ（再）接続します。</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>%1 (last connection)</source>
         <translation>%1（前回の接続）</translation>
     </message>
@@ -3269,7 +3386,7 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>(saved from the last connection)</source>
         <translation>（前回の接続で保存）</translation>
     </message>
@@ -3284,7 +3401,7 @@ Allowed: %1</source>
         <translation>デバイスの報告: %1</translation>
     </message>
     <message>
-        <location line="-215"/>
+        <location line="-221"/>
         <source>Reported by device</source>
         <translation>デバイスからの報告</translation>
     </message>
@@ -3292,7 +3409,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceConnection</name>
     <message>
-        <location filename="../lib/core/deviceconnection.cpp" line="+171"/>
+        <location filename="../lib/core/deviceconnection.cpp" line="+130"/>
+        <source>This version of TraceView has no support for this kind of connection</source>
+        <translation>このバージョンの TraceView はこの種類の接続に対応していません</translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>transport rejected %1 bytes</source>
         <translation>トランスポートが %1 バイトを拒否しました</translation>
     </message>
@@ -3300,7 +3422,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceLinksTable</name>
     <message>
-        <location filename="../lib/devices/devicelinkstable.cpp" line="+91"/>
+        <location filename="../lib/devices/devicelinkstable.cpp" line="+93"/>
         <source>On</source>
         <translation>有効</translation>
     </message>
@@ -3509,7 +3631,7 @@ Allowed: %1</source>
         <translation>// このブロックのスクリプト</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>No log output yet</source>
         <translation>ログ出力はまだありません</translation>
     </message>
@@ -3518,20 +3640,44 @@ Allowed: %1</source>
         <source>Error: %1</source>
         <translation>エラー: %1</translation>
     </message>
+    <message>
+        <location line="+8"/>
+        <source>Run script</source>
+        <translation>スクリプトを実行</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>This script came with the project file and is off. Read it before running it: it can send commands to the device.</source>
+        <translation>このスクリプトはプロジェクトファイルに含まれていたもので、オフになっています。デバイスにコマンドを送信できるため、実行前に内容を確認してください。</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This script was stopped because one of its calls took too long.</source>
+        <translation>呼び出しの 1 つに時間がかかりすぎたため、このスクリプトを停止しました。</translation>
+    </message>
 </context>
 <context>
     <name>traceview::DiagramScriptRuntime</name>
     <message>
-        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+40"/>
-        <location line="+99"/>
+        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+54"/>
+        <location line="+152"/>
         <source>Line %1: %2</source>
         <translation>%1 行目: %2</translation>
     </message>
     <message>
-        <location line="-96"/>
-        <location line="+99"/>
+        <location line="-116"/>
         <source>Error: %1</source>
         <translation>エラー: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>The script was stopped: one call ran for more than %1 s.</source>
+        <translation>スクリプトを停止しました: 1 回の呼び出しが %1 秒を超えました。</translation>
+    </message>
+    <message>
+        <location line="+109"/>
+        <source>Too many timers: only %1 can run at once.</source>
+        <translation>タイマーが多すぎます: 同時に実行できるのは %1 個までです。</translation>
     </message>
 </context>
 <context>
@@ -3561,7 +3707,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::FrameTableModel</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-354"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-366"/>
         <source>decode error</source>
         <translation>デコードエラー</translation>
     </message>
@@ -3737,7 +3883,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::HomePage</name>
     <message>
-        <location filename="../lib/core/homepage.cpp" line="+291"/>
+        <location filename="../lib/core/homepage.cpp" line="+293"/>
         <source>The deep scan found nothing new.</source>
         <translation>詳細スキャンで新しいものは見つかりませんでした。</translation>
     </message>
@@ -3842,7 +3988,7 @@ Allowed: %1</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+16"/>
+        <location line="+18"/>
         <location line="+114"/>
         <source>%n widget(s)</source>
         <translation>
@@ -4253,11 +4399,11 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Enter your developer username and password.</source>
-        <translation>開発者のユーザー名とパスワードを入力してください。</translation>
+        <source>Enter your developer username and password. This only locks the editing tools: it does not protect your files, your settings or the robot.</source>
+        <translation>開発者のユーザー名とパスワードを入力してください。これは編集ツールをロックするだけで、ファイル、設定、ロボットは保護されません。</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Username:</source>
         <translation>ユーザー名:</translation>
     </message>
@@ -4280,7 +4426,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::MainWindow</name>
     <message numerus="yes">
-        <location filename="../lib/core/mainwindow.cpp" line="+248"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+250"/>
         <source>This device carries %n other device(s) (%1). Remove or repoint them first.</source>
         <translation>
             <numerusform>このデバイスは他に %n 台のデバイス (%1) を中継しています。先に削除するか、参照先を変更してください。</numerusform>
@@ -4292,7 +4438,7 @@ Allowed: %1</source>
         <translation>、</translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+350"/>
         <source>Script bridge is off.</source>
         <translation>スクリプトブリッジはオフです。</translation>
     </message>
@@ -4343,7 +4489,7 @@ Allowed: %1</source>
         <translation>AI アシスタントが切断しました: %1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+409"/>
+        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+430"/>
         <source>Pending</source>
         <translation>保留中</translation>
     </message>
@@ -4488,7 +4634,7 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+224"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+277"/>
         <source>Later</source>
         <translation>後で</translation>
     </message>
@@ -4624,7 +4770,7 @@ Drops: %2</source>
         <translation>グループ解除</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+303"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
@@ -4666,12 +4812,12 @@ Drops: %2</source>
         <translation>キャンバスを縮小</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Grow the canvas</source>
         <translation>キャンバスを拡大</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <source>Grid 1× (standard)</source>
         <translation>グリッド 1×（標準）</translation>
     </message>
@@ -4729,12 +4875,12 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+62"/>
+        <location line="+70"/>
         <source>Delete Palette</source>
         <translation>パレットを削除</translation>
     </message>
     <message>
-        <location line="-56"/>
+        <location line="-64"/>
         <source>&amp;Workspace Appearance</source>
         <translation>ワークスペースの外観(&amp;W)</translation>
     </message>
@@ -4744,7 +4890,7 @@ Drops: %2</source>
         <translation>現在の外観をこのワークスペースに固定</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+29"/>
         <source>Save Appearance Preset</source>
         <translation>外観プリセットを保存</translation>
     </message>
@@ -4769,7 +4915,7 @@ Drops: %2</source>
         <translation>パレット「%1」を削除しますか?</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+43"/>
         <source>This workspace now keeps its own appearance.</source>
         <translation>このワークスペースは独自の外観を持つようになりました。</translation>
     </message>
@@ -4803,17 +4949,17 @@ Drops: %2</source>
 %3</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-322"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-332"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+140"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_links.cpp" line="+245"/>
+        <location filename="../lib/core/mainwindow_links.cpp" line="+237"/>
         <source>%1: found at %2</source>
         <translation>%1: %2 で見つかりました</translation>
     </message>
@@ -4823,26 +4969,26 @@ Drops: %2</source>
         <translation>%1: %2 を試行中</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="+108"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="+109"/>
         <source>The current project has unsaved changes. Save them first?</source>
         <translation>現在のプロジェクトには未保存の変更があります。先に保存しますか？</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <location line="+8"/>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+8"/>
         <location line="+12"/>
         <source>Add to Gallery</source>
         <translation>ギャラリーに追加</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-34"/>
         <source>Dashboard name:</source>
         <translation>ダッシュボード名:</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>The gallery already has a dashboard named &quot;%1&quot;. Replace it?</source>
         <translation>ギャラリーには既に &quot;%1&quot; という名前のダッシュボードがあります。置き換えますか?</translation>
     </message>
@@ -4875,6 +5021,11 @@ Drops: %2</source>
         <location line="+2"/>
         <source>Saved &quot;%1&quot; to the gallery.</source>
         <translation>&quot;%1&quot; をギャラリーに保存しました。</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>This project was saved by a newer version of TraceView. Parts of it may be missing here, so Save asks for a new file instead of replacing this one.</source>
+        <translation>このプロジェクトは新しいバージョンの TraceView で保存されました。一部がここでは欠けている可能性があるため、保存時はこのファイルを置き換えず、新しいファイルを指定します。</translation>
     </message>
     <message>
         <location filename="../lib/core/mainwindow_home.cpp" line="+153"/>
@@ -4925,7 +5076,7 @@ Drops: %2</source>
         <translation>「%1」をプロジェクトに追加しました。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="+313"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="+345"/>
         <source>not connected</source>
         <translation>未接続</translation>
     </message>
@@ -4935,12 +5086,12 @@ Drops: %2</source>
         <translation>ファームウェア</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-134"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-184"/>
         <source>Update available: v%1</source>
         <translation>アップデートあり: v%1</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+45"/>
         <source>Up to date (v%1)</source>
         <translation>最新です (v%1)</translation>
     </message>
@@ -4958,13 +5109,12 @@ Drops: %2</source>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+40"/>
-        <location line="+37"/>
+        <location line="+33"/>
         <source>Update</source>
         <translation>アップデート</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-49"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自動インストールには AppImage での実行が必要です。リリースページから AppImage をダウンロードしてください。</translation>
     </message>
@@ -4979,18 +5129,23 @@ Drops: %2</source>
         <translation>このリリースにはダウンロードを検証する SHA256SUMS.txt がないため、自動インストールできません。代わりにリリースページを開きます。</translation>
     </message>
     <message>
-        <location line="-61"/>
-        <location line="+66"/>
+        <location line="-63"/>
+        <location line="+68"/>
         <source>Downloading TraceView %1...</source>
         <translation>TraceView %1 をダウンロード中...</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+42"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>Android インストーラーでインストールを確認してください。</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+38"/>
+        <source>The update to v%1 was not completed. TraceView is still on v%2.</source>
+        <translation>v%1 への更新は完了しませんでした。TraceView は v%2 のままです。</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Close TraceView</source>
         <translation>TraceView を閉じる</translation>
     </message>
@@ -5009,7 +5164,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>アプリを閉じる</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+74"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+79"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="-49"/>
         <source>Devices</source>
         <translation>デバイス</translation>
@@ -5031,12 +5186,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>名前:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-852"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="-395"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="-401"/>
         <source>&amp;Help</source>
         <translation>ヘルプ(&amp;H)</translation>
     </message>
@@ -5071,7 +5226,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>ワークスペース「%1」を作成しました。</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Delete Workspace</source>
         <translation>ワークスペースを削除</translation>
     </message>
@@ -5081,12 +5236,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>ワークスペース「%1」を削除しますか?この操作は元に戻せません。</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Deleted workspace &quot;%1&quot;.</source>
         <translation>ワークスペース「%1」を削除しました。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+840"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>ウィジェットを追加</translation>
@@ -5188,7 +5343,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>レイヤー/プロパティパネルを表示</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+77"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+79"/>
         <source>New Device</source>
         <translation>新しいデバイス</translation>
     </message>
@@ -5203,7 +5358,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1: ロボットが応答を停止しました (ハブリンクは接続中)</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+57"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+61"/>
         <source>No devices configured</source>
         <translation>デバイスが設定されていません</translation>
     </message>
@@ -5212,6 +5367,16 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <location filename="../lib/core/mainwindow_hub.cpp" line="-2"/>
         <source>(unnamed)</source>
         <translation>(名前なし)</translation>
+    </message>
+    <message>
+        <location line="+270"/>
+        <source>%1: a different robot now answers at %2 (expected %3, got %4)</source>
+        <translation>%1: %2 で別のロボットが応答しています (想定 %3、実際 %4)</translation>
+    </message>
+    <message>
+        <location line="+165"/>
+        <source>The script of &quot;%1&quot; was stopped: it froze the app for too long.</source>
+        <translation>「%1」のスクリプトを停止しました: アプリを長時間停止させていました。</translation>
     </message>
     <message>
         <location filename="../lib/core/appearancecatalog.cpp" line="-183"/>
@@ -5269,7 +5434,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>ダッシュボード</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+137"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="-292"/>
         <source>%1: this BLE address now answers as a different robot (expected %2, got %3)</source>
         <translation>%1: この BLE アドレスは別のロボットとして応答しています (期待値 %2、実際 %3)</translation>
     </message>
@@ -5279,17 +5444,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>キー「%1」は既に別のウィジェットで使用されています。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="-180"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="-217"/>
         <source>New Project</source>
         <translation>新規プロジェクト</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+77"/>
         <source>Started a new project.</source>
         <translation>新しいプロジェクトを開始しました。</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <location line="+17"/>
         <source>Save Project</source>
         <translation>プロジェクトを保存</translation>
@@ -5301,13 +5466,14 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+15"/>
-        <location line="+72"/>
+        <location line="+73"/>
         <location line="+4"/>
+        <location line="+5"/>
         <source>Open Project</source>
         <translation>プロジェクトを開く</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="-285"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="-316"/>
         <source>Open Log File</source>
         <translation>ログファイルを開く</translation>
     </message>
@@ -5322,7 +5488,27 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>OTA アップデート</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+20"/>
+        <source>Firmware Upload</source>
+        <translation>ファームウェアのアップロード</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A firmware is being installed. Closing now stops it, and the device stays in its recovery until it receives a whole image.</source>
+        <translation>ファームウェアをインストール中です。今閉じると中断され、デバイスは完全なイメージを受け取るまでリカバリーに留まります。</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop and close</source>
+        <translation>中断して閉じる</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep installing</source>
+        <translation>インストールを続ける</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>BTP Traffic</source>
         <translation>BTP トラフィック</translation>
     </message>
@@ -5333,7 +5519,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="+377"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="+383"/>
         <source>(No Recent Projects)</source>
         <translation>(最近使用したプロジェクトはありません)</translation>
     </message>
@@ -5497,12 +5683,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     <name>traceview::ManageUsersDialog</name>
     <message>
         <location filename="../lib/core/manageusersdialog.cpp" line="+18"/>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Manage Developer Users</source>
         <translation>開発者ユーザーの管理</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-14"/>
         <source>Add...</source>
         <translation>追加...</translation>
     </message>
@@ -5517,7 +5703,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>パスワードを変更...</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+13"/>
+        <source>These accounts only lock the editing tools. They do not protect your files, your settings or the robot from someone using this computer.</source>
+        <translation>これらのアカウントは編集ツールをロックするだけです。このコンピューターを使う人からファイル、設定、ロボットを保護するものではありません。</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <location line="+5"/>
         <location line="+6"/>
         <source>Add User</source>
@@ -5749,7 +5940,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::OtaClient</name>
     <message>
-        <location filename="../lib/ota/otaclient.cpp" line="+153"/>
+        <location filename="../lib/ota/otaclient.cpp" line="+161"/>
         <source>Something answered at this address, but not a TraceKit recovery.</source>
         <translation>このアドレスで応答がありましたが、TraceKit のリカバリーではありません。</translation>
     </message>
@@ -5759,43 +5950,53 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>このデバイスのアドレスがありません: TCP で接続するか、デバイス設定で OTA アドレスを設定してください。</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
+        <source>Upload cancelled. A device already in its recovery stays there until it receives a whole image.</source>
+        <translation>アップロードをキャンセルしました。すでにリカバリーにあるデバイスは、完全なイメージを受け取るまでそこに留まります。</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <location line="+110"/>
         <source>No address for this device.</source>
         <translation>このデバイスのアドレスがありません。</translation>
     </message>
     <message>
-        <location line="-103"/>
+        <location line="-104"/>
         <source>Couldn&apos;t open %1</source>
         <translation>%1 を開けませんでした</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>%1 is not an ESP application image (use the firmware.bin of the build, not the merged or bootloader one).</source>
         <translation>%1 は ESP アプリケーションイメージではありません (ビルドの firmware.bin を使ってください。merged や bootloader のものではありません)。</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+31"/>
         <source>The recovery is already writing another upload.</source>
         <translation>リカバリーは別のアップロードを書き込み中です。</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>The image has %1 KB; the app partition holds %2 KB.</source>
         <translation>イメージは %1 KB です。アプリパーティションは %2 KB までです。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>No device password to sign the upload with.</source>
         <translation>アップロードに署名するデバイスのパスワードがありません。</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
         <source>The device refused the signature: wrong password (the device&apos;s password E). %1</source>
         <translation>デバイスが署名を拒否しました: パスワードが違います (デバイスのパスワード E)。%1</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+4"/>
+        <source>The device stopped answering during the upload. If it had received the whole image, it may still start it.</source>
+        <translation>アップロード中にデバイスが応答しなくなりました。イメージ全体を受信済みであれば、起動する可能性があります。</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>No device password to sign with.</source>
         <translation>署名に使うデバイスのパスワードがありません。</translation>
     </message>
@@ -5823,7 +6024,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>有効なアプリケーションがないか、ブート時に選択されました。</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Cannot read the file: %1</source>
         <translation>ファイルを読み取れません: %1</translation>
     </message>
@@ -5833,12 +6034,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>ESP アプリケーションイメージではありません (0xE9 で始まる必要があります)。merged ではなく build/ のアプリケーション .bin を使ってください。</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+166"/>
         <source>Installed</source>
         <translation>インストール済み</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Firmware</source>
         <translation>ファームウェア</translation>
     </message>
@@ -5859,13 +6060,13 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+19"/>
-        <location line="+126"/>
-        <location line="+365"/>
+        <location line="+129"/>
+        <location line="+395"/>
         <source>Choose file…</source>
         <translation>ファイルを選択…</translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-536"/>
         <source>New firmware</source>
         <translation>新しいファームウェア</translation>
     </message>
@@ -5886,36 +6087,36 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+6"/>
-        <location line="+79"/>
+        <location line="+82"/>
         <source>Back to the application</source>
         <translation>アプリケーションに戻る</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-81"/>
         <source>Leave the recovery for the application already installed.</source>
         <translation>リカバリーを終了し、インストール済みのアプリケーションに戻ります。</translation>
     </message>
     <message>
         <location line="-9"/>
-        <location line="+87"/>
-        <location line="+501"/>
+        <location line="+90"/>
+        <location line="+531"/>
         <source>Install</source>
         <translation>インストール</translation>
     </message>
     <message>
-        <location line="-501"/>
-        <location line="+365"/>
+        <location line="-531"/>
+        <location line="+395"/>
         <source>Change…</source>
         <translation>変更…</translation>
     </message>
     <message>
-        <location line="-364"/>
-        <location line="+500"/>
+        <location line="-394"/>
+        <location line="+530"/>
         <source>Restart and install</source>
         <translation>再起動してインストール</translation>
     </message>
     <message>
-        <location line="-468"/>
+        <location line="-498"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer reaches? Without a known network the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 は %2 s 以内にリカバリーとして応答しませんでした。このコンピューターから到達できる Wi-Fi ネットワークにありますか? 既知のネットワークがない場合、リカバリーは独自のネットワーク (&quot;btp-&lt;name&gt;&quot;) を立ち上げます。</translation>
     </message>
@@ -5930,7 +6131,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>リカバリーがイメージを受け入れて起動しました。動作を確認するにはデバイスを接続してください。</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>%1 is running %2.</source>
         <translation>%1 は %2 を実行中です。</translation>
     </message>
@@ -5940,13 +6141,13 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1: %2 を実行中</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+22"/>
+        <location line="+15"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+49"/>
         <source>Select Firmware</source>
         <translation>ファームウェアを選択</translation>
     </message>
@@ -5957,17 +6158,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+20"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Install Firmware</source>
         <translation>ファームウェアをインストール</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
         <source>Password of %1 (the one its key was provisioned with). It stays on this computer: the upload is signed with it.</source>
         <translation>%1 のパスワード (鍵のプロビジョニングに使ったもの)。このコンピューターにのみ保存され、アップロードの署名に使われます。</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>This image was built for %1, and %2 is an %3. Install it anyway?</source>
         <translation>このイメージは %1 用にビルドされていますが、%2 は %3 です。それでもインストールしますか?</translation>
     </message>
@@ -5977,17 +6178,23 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>それでもインストール</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-312"/>
+        <location line="+312"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+35"/>
+        <source>Cancelled before anything was sent.</source>
+        <translation>何も送信する前にキャンセルしました。</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Leaving the recovery…</source>
         <translation>リカバリーを終了中…</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+53"/>
         <source>In the recovery</source>
         <translation>リカバリー中</translation>
     </message>
@@ -6170,7 +6377,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>名前</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+85"/>
         <source>Checking…</source>
         <translation>確認中…</translation>
     </message>
@@ -6180,17 +6387,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>アップロード…</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+264"/>
         <source>Uploading… %p%</source>
         <translation>アップロード中… %p%</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>Offline</source>
         <translation>オフライン</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-284"/>
         <source>asked for (btp -recovery)</source>
         <translation>要求による (btp -recovery)</translation>
     </message>
@@ -6230,14 +6437,14 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>リカバリー</translation>
     </message>
     <message>
-        <location line="+62"/>
-        <location line="+70"/>
         <location line="+75"/>
+        <location line="+77"/>
+        <location line="+91"/>
         <source>(none)</source>
         <translation>(なし)</translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-165"/>
         <source>Connect the device over TCP (or once, so it reports its address), or set its OTA address in Device Settings.</source>
         <translation>デバイスを TCP で接続する (または一度接続してアドレスを報告させる) か、デバイス設定で OTA アドレスを設定してください。</translation>
     </message>
@@ -6267,18 +6474,18 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>リカバリーを終了し、既存のアプリケーションに戻ります。</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+192"/>
+        <location line="+22"/>
+        <location line="+218"/>
         <source>Restarting…</source>
         <translation>再起動中…</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-151"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer can reach? Without a known network, the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 は %2 s 以内にリカバリーとして応答しませんでした。このコンピューターから到達できる Wi-Fi ネットワークにありますか? 既知のネットワークがない場合、リカバリーは独自のネットワーク (&quot;btp-&lt;name&gt;&quot;) を立ち上げます。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+39"/>
         <source>In recovery</source>
         <translation>リカバリー中</translation>
     </message>
@@ -6318,7 +6525,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>到達できません</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+73"/>
         <source>%1 will restart into its recovery and receive %2. Then it starts the new firmware by itself.</source>
         <translation>%1 はリカバリーで再起動して %2 を受信します。その後、新しいファームウェアを自動で起動します。</translation>
     </message>
@@ -6328,30 +6535,37 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>再起動してアップロード</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-228"/>
+        <location line="+228"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+67"/>
+        <source>%1: upload cancelled.</source>
+        <translation>%1: アップロードをキャンセルしました。</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+4"/>
         <location line="+6"/>
-        <location line="+9"/>
-        <location line="+2"/>
+        <location line="+10"/>
+        <location line="+3"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="-197"/>
-        <location line="+61"/>
-        <location line="+22"/>
-        <location line="+25"/>
-        <location line="+78"/>
-        <location line="+11"/>
+        <location line="-254"/>
+        <location line="+85"/>
+        <location line="+20"/>
+        <location line="+35"/>
+        <location line="+101"/>
+        <location line="+13"/>
         <source>Firmware Upload</source>
         <translation>ファームウェアのアップロード</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-182"/>
         <source>Reported by the running application.</source>
         <translation>実行中のアプリケーションからの報告。</translation>
     </message>
@@ -6361,7 +6575,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1 のパスワード E (鍵のプロビジョニングに使ったもの)。このコンピューターにのみ保存され、アップロードの署名に使われます。</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+20"/>
         <source>%1 is not in the recovery, and TraceView is not connected to it to restart it there. Connect it, or send &quot;btp -recovery&quot; from its terminal.</source>
         <translation>%1 はリカバリーに入っておらず、TraceView も接続されていないためリカバリーで再起動できません。接続するか、ターミナルから &quot;btp -recovery&quot; を送信してください。</translation>
     </message>
@@ -6558,7 +6772,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::PushButtonConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-743"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-750"/>
         <source>Which device this button&apos;s commands are sent to.</source>
         <translation>このボタンのコマンドの送信先デバイス。</translation>
     </message>
@@ -6669,14 +6883,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <source>Debounce</source>
         <translation>チャタリング防止</translation>
     </message>
+    <message>
+        <location line="+88"/>
+        <source>Only for Pulse buttons: a Momentary button acts while it is held, which a question would interrupt.</source>
+        <translation>パルスボタン専用です。瞬間動作のボタンは押している間だけ動作するため、確認を出すと中断されてしまいます。</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Asks before the command goes out.</source>
+        <translation>コマンドを送信する前に確認します。</translation>
+    </message>
 </context>
 <context>
     <name>traceview::PushButtonWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+227"/>
-        <location line="+34"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+270"/>
+        <location line="+44"/>
         <source>Push Button</source>
         <translation>プッシュボタン</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Send command</source>
+        <translation>コマンドを送信</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>これをデバイスに送信しますか？</translation>
     </message>
 </context>
 <context>
@@ -6768,7 +7002,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>ロボットの .local 名に mDNS が応答しないときに使います。最後に見つかったアドレスが自動で入ります。手動で設定するには編集してください。</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+109"/>
         <location line="+11"/>
         <source>Automatic (%1)</source>
         <translation>自動 (%1)</translation>
@@ -6930,15 +7164,50 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-206"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-211"/>
         <source>Unknown scene &quot;%1&quot;</source>
         <translation>不明なシーン「%1」</translation>
     </message>
 </context>
 <context>
+    <name>traceview::ScriptReviewDialog</name>
+    <message>
+        <location filename="../lib/diagram/scriptreviewdialog.cpp" line="+20"/>
+        <source>Run this project&apos;s scripts?</source>
+        <translation>このプロジェクトのスクリプトを実行しますか？</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>These devices have a script that came with the project file and was not accepted on this computer yet. A running script can send commands to the device.</source>
+        <translation>これらのデバイスには、プロジェクトファイルに含まれ、このコンピューターでまだ承認されていないスクリプトがあります。実行中のスクリプトはデバイスにコマンドを送信できます。</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>and %n more</source>
+        <translation>
+            <numerusform>ほか %n 件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>To read a script or turn it on later, click the script icon on the device&apos;s card.</source>
+        <translation>スクリプトを確認したり後でオンにしたりするには、デバイスのカードにあるスクリプトアイコンをクリックしてください。</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Run scripts</source>
+        <translation>スクリプトを実行</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep off</source>
+        <translation>オフのままにする</translation>
+    </message>
+</context>
+<context>
     <name>traceview::SerialManager</name>
     <message>
-        <location filename="../lib/core/serialmanager.cpp" line="+119"/>
+        <location filename="../lib/core/serialmanager.cpp" line="+132"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 baud では ESP32-S3 がブートローダーにリセットされるため、115200 を使用します</translation>
     </message>
@@ -7033,19 +7302,19 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="-217"/>
-        <location line="+383"/>
+        <location line="+390"/>
         <source>Diagnostics</source>
         <translation>診断</translation>
     </message>
     <message>
-        <location line="-382"/>
-        <location line="+478"/>
+        <location line="-389"/>
+        <location line="+484"/>
         <location line="+5"/>
         <source>Updates</source>
         <translation>アップデート</translation>
     </message>
     <message>
-        <location line="-458"/>
+        <location line="-464"/>
         <source>Project and startup preferences shared by the application.</source>
         <translation>アプリケーション全体で共有されるプロジェクトと起動の設定。</translation>
     </message>
@@ -7333,7 +7602,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Claude などの AI アシスタントに TraceView の操作を許可する</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>An assistant connected over MCP can then create workspaces and widgets, read telemetry and take screenshots of this window. Its dashboard edits can be undone.</source>
         <translation>MCP で接続したアシスタントは、ワークスペースやウィジェットの作成、テレメトリの読み取り、このウィンドウのスクリーンショット撮影ができます。ダッシュボードへの変更は元に戻せます。</translation>
     </message>
@@ -7343,12 +7612,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>確認せずにすべて許可</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>The assistant can then connect devices, send them commands, flash firmware, delete things and overwrite files without a confirmation each time. Only for assistants you trust.</source>
         <translation>アシスタントは毎回確認せずに、デバイスの接続、コマンド送信、ファームウェアの書き込み、削除、ファイルの上書きを行えるようになります。信頼できるアシスタントにのみ使用してください。</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+52"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
@@ -7443,7 +7712,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation> 秒</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Each notification is deleted this many seconds after it arrived.</source>
         <translation>各通知は届いてからこの秒数が経つと削除されます。</translation>
     </message>
@@ -7528,8 +7797,8 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>最終確認</translation>
     </message>
     <message>
-        <location line="-92"/>
-        <location line="+98"/>
+        <location line="-91"/>
+        <location line="+97"/>
         <source>Never</source>
         <translation>なし</translation>
     </message>
@@ -7539,7 +7808,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>今すぐ確認</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
         <source>Close app</source>
         <translation>アプリを閉じる</translation>
     </message>
@@ -7586,7 +7855,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SliderConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+199"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+116"/>
         <source>Which device this slider&apos;s commands are sent to.</source>
         <translation>このスライダーのコマンドの送信先デバイス。</translation>
     </message>
@@ -7710,7 +7979,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::TcpTransport</name>
     <message>
-        <location filename="../lib/core/tcptransport.cpp" line="+169"/>
+        <location filename="../lib/core/tcptransport.cpp" line="+183"/>
         <source>TCP connection timed out</source>
         <translation>TCP 接続がタイムアウトしました</translation>
     </message>
@@ -7854,7 +8123,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::ToggleSwitchWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+222"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+191"/>
+        <source>Send command</source>
+        <translation>コマンドを送信</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>これをデバイスに送信しますか？</translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>off</source>
         <translation>オフ</translation>
     </message>
@@ -7867,7 +8146,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::TraceKitDialog</name>
     <message>
-        <location filename="../lib/devices/tracekitdialog.cpp" line="+74"/>
+        <location filename="../lib/devices/tracekitdialog.cpp" line="+81"/>
         <source>%1 — TraceKit</source>
         <translation>%1 — TraceKit</translation>
     </message>
@@ -7887,7 +8166,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>操作</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+71"/>
         <source>Firmware %1</source>
         <translation>ファームウェア %1</translation>
     </message>
@@ -7928,18 +8207,18 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+0"/>
-        <location line="+130"/>
+        <location line="+132"/>
         <source>Default</source>
         <translation>デフォルト</translation>
     </message>
     <message>
-        <location line="-121"/>
-        <location line="+201"/>
+        <location line="-123"/>
+        <location line="+216"/>
         <source>Reload</source>
         <translation>再読み込み</translation>
     </message>
     <message>
-        <location line="-199"/>
+        <location line="-214"/>
         <source>Apply</source>
         <translation>適用</translation>
     </message>
@@ -7949,7 +8228,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>変更したすべての値をデバイスに保存します (cfg -set)。</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Reading the settings…</source>
         <translation>設定を読み取り中…</translation>
     </message>
@@ -7991,17 +8270,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>範囲 %1 ～ %2</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Back to the default, now (cfg -reset).</source>
         <translation>今すぐデフォルトに戻します (cfg -reset)。</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+39"/>
         <source>Nothing changed.</source>
         <translation>変更はありません。</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+49"/>
         <source>Add…</source>
         <translation>追加…</translation>
     </message>
@@ -8255,7 +8534,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+44"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+48"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>アップデートは Flatpak で管理されています。&apos;flatpak update&apos; を使用してください。</translation>
     </message>
@@ -8263,27 +8542,27 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+36"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+17"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>アップデートは Flatpak で管理されています。&apos;flatpak update&apos; を使用してください。</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+21"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>SHA256SUMS.txt をダウンロードできませんでした: %1</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+73"/>
         <source>Couldn&apos;t download %1: %2</source>
         <translation>%1 をダウンロードできませんでした: %2</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-67"/>
         <source>%1 is not listed in SHA256SUMS.txt.</source>
         <translation>%1 は SHA256SUMS.txt に記載されていません。</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+79"/>
         <source>Checksum mismatch for %1 -- the download may be corrupted.</source>
         <translation>%1 のチェックサムが一致しません -- ダウンロードが破損している可能性があります。</translation>
     </message>
@@ -8296,6 +8575,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
 </context>
 <context>
+    <name>traceview::UpdateFailedDialog</name>
+    <message>
+        <location filename="../lib/core/updatefaileddialog.cpp" line="+13"/>
+        <source>Update not completed</source>
+        <translation>更新が完了していません</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the new version by hand, or report the problem.</source>
+        <translation>新しいバージョンを手動でダウンロードするか、問題を報告してください。</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Later</source>
+        <translation>後で</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>問題を報告</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download manually</source>
+        <translation>手動でダウンロード</translation>
+    </message>
+</context>
+<context>
     <name>traceview::UsbHidManager</name>
     <message>
         <location filename="../lib/core/usbhidmanager.cpp" line="+75"/>
@@ -8303,7 +8610,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>HID デバイスを開けませんでした: %1</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+128"/>
         <source>HID device disconnected</source>
         <translation>HID デバイスが切断されました</translation>
     </message>
@@ -8311,7 +8618,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::WorkspaceStrip</name>
     <message>
-        <location filename="../lib/core/workspacestrip.cpp" line="+204"/>
+        <location filename="../lib/core/workspacestrip.cpp" line="+205"/>
         <source>New Workspace…</source>
         <translation>新しいワークスペース…</translation>
     </message>

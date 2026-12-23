@@ -231,6 +231,7 @@ QString MainWindow::createWorkspace(const QString& name) {
     m_subscriptionsWorkspaceActive = false;
     m_ribbon->setCurrentIndex(m_dashboardTabIndex);
     onRibbonTabChanged(m_dashboardTabIndex);
+    applyWorkspaceAppearance();  // not the look the previous one may have pinned
     loadDashboardJson(QJsonObject());
     m_dashboardGrid->undoStack()->clear();
     refreshPropertiesPanel();
@@ -267,6 +268,7 @@ void MainWindow::deleteWorkspace(const QString& id) {
     const bool wasActive = id == workspaces.activeId();
     workspaces.removeWorkspace(id);
     if (wasActive) {
+        applyWorkspaceAppearance();
         loadDashboardJson(workspaces.dashboardFor(workspaces.activeId()));
         m_dashboardGrid->undoStack()->clear();
         refreshPropertiesPanel();

@@ -46,19 +46,26 @@ public:
     // for a device nothing rides, which is every device until someone
     // configures a hub channel.
     QStringList childDeviceIds(const QString& id) const;
-    // A user edit, undoable. Live state goes through the setDevice*()
-    // mirrors below instead, which are not undoable.
+    // A user edit, undoable. The live fields of `device` are ignored: that
+    // state goes through the setDevice*() mirrors below, which are not
+    // undoable.
     void updateDevice(const Device& device);
     // Live mirror, not undoable. Emits deviceLiveStateChanged(), not
     // deviceUpdated().
     void setDeviceConnected(const QString& id, bool connected);
+    // Connection intent, for the card's button (DeviceCard::
+    // setConnectionWanted()). Emits nothing.
+    void setDeviceConnectionWanted(const QString& id, bool wanted);
     // Device::keyRejected, live state like setDeviceConnected().
     void setDeviceKeyRejected(const QString& id, bool rejected);
     // Device::recoveryAddress, live state like setDeviceKeyRejected().
     void setDeviceRecovery(const QString& id, const QString& address);
     // Learns Device::tcpFallbackHost from a successful mDNS lookup. Persisted
     // like setDeviceBlePeerUuid(), and like it bypasses the undo stack.
-    void setDeviceTcpFallbackHost(const QString& id, const QString& address);
+    void setDeviceTcpFallbackHost(const QString& id, const QString& host, const QString& address);
+    // Device::tcpPeerId/tcpPeerHost, kept the same way. Unlike the BLE
+    // identity it is replaced when another robot answers (MainWindow warns).
+    void setDeviceTcpPeer(const QString& id, const QString& host, const QString& peerId);
     // Live mirror of Backend::deviceIdentified; empty on disconnect.
     void setDeviceIdentity(const QString& id, const QString& btpVersion, const QString& btpId);
     // Live mirror of Device::activeLink. No deviceUpdated(): MainWindow is
@@ -76,6 +83,9 @@ public:
     // Live mirror of Backend::deviceInfoReported, no deviceUpdated(). Also
     // refreshes an open dialog (deviceReportedInfoChanged()).
     void setDeviceReportedInfo(const QString& id, const QVector<DeviceInfoRecord>& info);
+    // DeviceCard::setScriptOff(). Not part of Device: undo must not bring an
+    // old value back.
+    void setDeviceScriptOff(const QString& id, bool off);
     // Makes an open config dialog re-pull its catalog (MainWindow calls it on
     // Backend::catalogChanged, which comes after the handshake). Not through
     // deviceUpdated, which would re-apply the connection.
@@ -185,7 +195,10 @@ private:
     // undo commands.
     void applyInsertDevice(const Device& device, int index);
     void applyRemoveDeviceById(const QString& id);
-    void applyUpdateDevice(const Device& device);
+    // Makes `device` the stored entry, going from the snapshot `replaced`.
+    // Both may be older than the entry: its live fields are kept, and so is a
+    // field the app learned by itself unless the two snapshots differ in it.
+    void applyUpdateDevice(const Device& device, const Device& replaced);
 
     QVector<Device> m_devices;     // insertion order = display order
     QVector<DeviceCard*> m_cards;  // parallel to m_devices, same order/index

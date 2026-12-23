@@ -1,5 +1,6 @@
 #include "controlwidgets.h"
 
+#include <QDialog>
 #include <QEasingCurve>
 #include <QEvent>
 #include <QFontMetricsF>
@@ -11,10 +12,12 @@
 #include <QStyleOption>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 #include <QtMath>
 
 #include "dashboard/widgets/controlpainting.h"
 #include "preferences/appsettings.h"
+#include "theme/dialogpresenter.h"
 #include "traceview/thememanager.h"
 
 namespace traceview {
@@ -37,6 +40,10 @@ constexpr QSize kMaxButtonSize(232, 72);
 // Matches kSelectionAnimMs (dashboardcell.cpp) / the ~150ms discrete-state
 // transition convention in docs/VISUAL_IDENTITY.md's Motion section.
 constexpr int kSwitchAnimMs = 150;
+
+// Keyboard steps on a slider count as released after this long without one:
+// longer than the key repeat, short enough to feel immediate.
+constexpr int kKeyboardSettleMs = 250;
 
 // The LED lamp's largest radius: past this a bigger cell only adds room
 // around it.
@@ -66,6 +73,42 @@ StyledControlWidget::StyledControlWidget(QWidget* parent) : DashboardWidget(pare
             [this] { refreshControlStyle(); });
     connect(&ThemeManager::instance(), &ThemeManager::appearanceChanged, this,
             [this] { refreshControlStyle(); });
+}
+
+StyledControlWidget::~StyledControlWidget() {
+    withdrawQuestion();
+}
+
+void StyledControlWidget::askFirst(const QString& title, const QString& text,
+                                   std::function<void()> accepted) {
+    if (m_question) {
+        return;
+    }
+    // A withdrawn question also reports No, later or now: the pointer tells
+    // whether the answer is still wanted.
+    const QPointer<StyledControlWidget> self(this);
+    m_question = DialogPresenter::ask(window(), title, text,
+                                      [self, accepted = std::move(accepted)](bool yes) {
+                                          if (!self || !self->m_question) {
+                                              return;
+                                          }
+                                          self->m_question = nullptr;
+                                          if (yes) {
+                                              accepted();
+                                          }
+                                      });
+}
+
+void StyledControlWidget::withdrawQuestion() {
+    if (QDialog* question = m_question) {
+        m_question = nullptr;
+        question->reject();
+    }
+}
+
+void StyledControlWidget::hideEvent(QHideEvent* event) {
+    withdrawQuestion();
+    DashboardWidget::hideEvent(event);
 }
 
 QMargins StyledControlWidget::contentMargins() const {
@@ -232,16 +275,17 @@ PushButtonWidget::PushButtonWidget(QWidget* parent) : StyledControlWidget(parent
     // not a button (see docs/LAYOUT.md for the sizes).
 
     m_repeatTimer = new QTimer(this);
-    connect(m_repeatTimer, &QTimer::timeout, this, [this]() { sendCommand(m_config.onPress); });
+    connect(m_repeatTimer, &QTimer::timeout, this,
+            [this]() { sendCommand(m_config.onPress, ControlCommandKind::Repeat); });
 
     m_longPressTimer = new QTimer(this);
     m_longPressTimer->setSingleShot(true);
     connect(m_longPressTimer, &QTimer::timeout, this,
-            [this]() { sendCommand(m_config.longPressCommand); });
-
+            [this]() { sendCommand(m_config.longPressCommand, ControlCommandKind::Press); });
 
     connect(m_button, &QAbstractButton::pressed, this, &PushButtonWidget::onButtonPressed);
-    connect(m_button, &QAbstractButton::released, this, &PushButtonWidget::onButtonReleased);
+    connect(m_button, &QAbstractButton::released, this, &PushButtonWidget::finishPress);
+    connect(m_button, &QAbstractButton::clicked, this, &PushButtonWidget::onButtonClicked);
 
     refreshControlStyle();
 }
@@ -257,7 +301,16 @@ void PushButtonWidget::resizeEvent(QResizeEvent* event) {
 }
 
 void PushButtonWidget::setConfig(const QJsonObject& config) {
-    m_config = parsePushButtonCommandConfig(config);
+    const PushButtonCommandConfig next = parsePushButtonCommandConfig(config);
+    // Edited while held or while asking: end what was started under the old
+    // commands, not the new ones.
+    if (next.onPress != m_config.onPress || next.onRelease != m_config.onRelease ||
+        next.longPressCommand != m_config.longPressCommand || next.mode != m_config.mode ||
+        next.confirmBeforeSend != m_config.confirmBeforeSend) {
+        finishPress();
+        withdrawQuestion();
+    }
+    m_config = next;
     m_button->setText(m_config.label.isEmpty() ? tr("Push Button") : m_config.label);
     setStyleChoice(config);
     applyControlStyle();
@@ -268,15 +321,19 @@ void PushButtonWidget::applyControlStyle() {
 }
 
 void PushButtonWidget::onButtonPressed() {
-    m_pressSuppressed = m_config.debounceMs > 0 && m_debounceValid &&
-                        m_debounceElapsed.elapsed() < m_config.debounceMs;
-    if (m_pressSuppressed) {
+    if (m_config.confirmBeforeSend) {
+        m_heldElapsed.start();  // the question comes with the click
+        return;
+    }
+    if (m_config.debounceMs > 0 && m_debounceValid &&
+        m_debounceElapsed.elapsed() < m_config.debounceMs) {
         return;
     }
     m_debounceElapsed.start();
     m_debounceValid = true;
+    m_pressActive = true;
 
-    sendCommand(m_config.onPress);
+    sendCommand(m_config.onPress, ControlCommandKind::Press);
     if (m_config.repeatWhileHeld && m_config.repeatIntervalMs > 0) {
         m_repeatTimer->start(m_config.repeatIntervalMs);
     }
@@ -285,24 +342,73 @@ void PushButtonWidget::onButtonPressed() {
     }
 }
 
-void PushButtonWidget::onButtonReleased() {
+void PushButtonWidget::finishPress() {
     m_repeatTimer->stop();
     m_longPressTimer->stop();
-
-    if (m_pressSuppressed) {
-        m_pressSuppressed = false;
-        return;
+    if (!m_pressActive) {
+        return;  // debounced, or already ended by a hide
     }
+    m_pressActive = false;
     if (m_config.mode == PushButtonMode::Momentary) {
-        sendCommand(m_config.onRelease);
+        sendCommand(m_config.onRelease, ControlCommandKind::Release);
     }
 }
 
-void PushButtonWidget::sendCommand(const QString& text) {
+void PushButtonWidget::onButtonClicked() {
+    if (!m_config.confirmBeforeSend) {
+        return;
+    }
+    struct Step {
+        QString command;
+        ControlCommandKind kind;
+    };
+    QVector<Step> steps{{m_config.onPress, ControlCommandKind::Press}};
+    if (m_config.longPressEnabled && m_heldElapsed.isValid() &&
+        m_heldElapsed.elapsed() >= m_config.longPressThresholdMs) {
+        steps.append({m_config.longPressCommand, ControlCommandKind::Press});
+    }
+    if (m_config.mode == PushButtonMode::Momentary) {
+        steps.append({m_config.onRelease, ControlCommandKind::Release});
+    }
+    QStringList lines;
+    for (const Step& step : steps) {
+        if (!step.command.isEmpty()) {
+            lines.append(step.command);
+        }
+    }
+    if (lines.isEmpty()) {
+        return;
+    }
+    askFirst(tr("Send command"), tr("Send this to the device?") + "\n\n" + lines.join('\n'),
+             [this, steps]() {
+                 for (const Step& step : steps) {
+                     sendCommand(step.command, step.kind);
+                 }
+             });
+}
+
+void PushButtonWidget::aboutToBeRemoved() {
+    finishPress();
+    StyledControlWidget::aboutToBeRemoved();
+}
+
+void PushButtonWidget::hideEvent(QHideEvent* event) {
+    finishPress();
+    StyledControlWidget::hideEvent(event);
+}
+
+void PushButtonWidget::changeEvent(QEvent* event) {
+    if (event->type() == QEvent::EnabledChange && !isEnabled()) {
+        finishPress();
+    }
+    StyledControlWidget::changeEvent(event);
+}
+
+void PushButtonWidget::sendCommand(const QString& text, ControlCommandKind kind) {
     if (text.isEmpty()) {
         return;
     }
-    emit sendRequested(text.toUtf8());
+    emit sendRequested(text.toUtf8(), kind);
 }
 
 ToggleSwitch::ToggleSwitch(QWidget* parent) : QAbstractButton(parent) {
@@ -332,6 +438,21 @@ void ToggleSwitch::setLook(const ControlStyle& style, const ControlColors& color
 
 QSize ToggleSwitch::sizeHint() const {
     return controlSwitchSize(m_style, font(), m_offText, m_onText).toSize();
+}
+
+void ToggleSwitch::nextCheckState() {
+    if (m_askBeforeFlip) {
+        emit flipRequested(!isChecked());
+        return;
+    }
+    QAbstractButton::nextCheckState();
+}
+
+void ToggleSwitch::showPosition(bool checked) {
+    const QSignalBlocker blocker(this);
+    m_slideAnim.stop();
+    setChecked(checked);
+    update();
 }
 
 void ToggleSwitch::onToggled(bool checked) {
@@ -434,20 +555,51 @@ ToggleSwitchWidget::ToggleSwitchWidget(QWidget* parent) : StyledControlWidget(pa
     m_layout->addStretch(1);
 
     connect(m_switch, &QAbstractButton::toggled, this, [this](bool checked) {
+        m_touched = true;
         updateStateText();
         emit toggled(checked);
 
         const QString& command = checked ? m_config.onCommand : m_config.offCommand;
         if (!command.isEmpty()) {
-            emit sendRequested(command.toUtf8());
+            emit sendRequested(command.toUtf8(), ControlCommandKind::State);
         }
+    });
+    connect(m_switch, &ToggleSwitch::flipRequested, this, [this](bool checked) {
+        const QString& command = checked ? m_config.onCommand : m_config.offCommand;
+        if (command.isEmpty()) {
+            m_switch->setChecked(checked);  // sends nothing, nothing to ask
+            return;
+        }
+        askFirst(tr("Send command"), tr("Send this to the device?") + "\n\n" + command,
+                 [this, checked]() { m_switch->setChecked(checked); });
     });
 
     refreshControlStyle();
 }
 
+QVariant ToggleSwitchWidget::runtimeState() const {
+    return m_touched ? QVariant(m_switch->isChecked()) : QVariant();
+}
+
+void ToggleSwitchWidget::restoreRuntimeState(const QVariant& state) {
+    m_touched = true;
+    m_switch->showPosition(state.toBool());
+    updateStateText();
+}
+
+void ToggleSwitchWidget::revertFlip() {
+    m_switch->showPosition(!m_switch->isChecked());
+    updateStateText();
+}
+
 void ToggleSwitchWidget::setConfig(const QJsonObject& config) {
-    m_config = parseToggleCommandConfig(config);
+    const ToggleCommandConfig next = parseToggleCommandConfig(config);
+    if (next.onCommand != m_config.onCommand || next.offCommand != m_config.offCommand ||
+        next.confirmBeforeToggle != m_config.confirmBeforeToggle) {
+        withdrawQuestion();
+    }
+    m_config = next;
+    m_switch->setAskBeforeFlip(m_config.confirmBeforeToggle);
     m_title->setText(m_config.label);
     m_title->setVisible(!m_config.label.isEmpty());
 
@@ -560,6 +712,10 @@ void ControlSlider::mouseReleaseEvent(QMouseEvent* event) {
     update();
 }
 
+void ControlSlider::wheelEvent(QWheelEvent* event) {
+    event->ignore();
+}
+
 void ControlSlider::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     const int span = maximum() - minimum();
@@ -644,6 +800,11 @@ SliderWidget::SliderWidget(QWidget* parent) : StyledControlWidget(parent) {
     connect(m_slider, &QAbstractSlider::valueChanged, this, &SliderWidget::onSliderValueChanged);
     connect(m_slider, &QAbstractSlider::sliderReleased, this, &SliderWidget::onSliderReleased);
 
+    m_settleTimer = new QTimer(this);
+    m_settleTimer->setSingleShot(true);
+    m_settleTimer->setInterval(kKeyboardSettleMs);
+    connect(m_settleTimer, &QTimer::timeout, this, &SliderWidget::onSliderReleased);
+
     refreshControlStyle();
 }
 
@@ -689,10 +850,11 @@ void SliderWidget::applyControlStyle() {
 }
 
 QString SliderWidget::formatValue(double value) const {
-    return QString::number(value) + m_config.unit;
+    return sliderValueText(m_config, value) + m_config.unit;
 }
 
 void SliderWidget::onSliderValueChanged(int index) {
+    m_touched = true;
     const double value = sliderIndexToValue(m_config, index);
     updateValueLabel(value);
     // Kept as the raw tick index (this control's existing external signal,
@@ -703,12 +865,52 @@ void SliderWidget::onSliderValueChanged(int index) {
     if (m_config.sendMode == SliderSendMode::Continuous) {
         scheduleContinuousSend(value);
     }
+    if (!m_slider->isSliderDown()) {
+        m_settleTimer->start();
+    }
 }
 
 void SliderWidget::onSliderReleased() {
+    m_settleTimer->stop();
+    const double value = sliderIndexToValue(m_config, m_slider->value());
     if (m_config.sendMode == SliderSendMode::OnRelease) {
-        sendCommandFor(sliderIndexToValue(m_config, m_slider->value()));
+        sendCommandFor(value, ControlCommandKind::State);
+        return;
     }
+    if (m_hasPendingSend) {
+        m_hasPendingSend = false;
+        sendCommandFor(m_pendingValue, ControlCommandKind::Value);
+    }
+    sendCommandFor(value, ControlCommandKind::ValueSettled);
+}
+
+void SliderWidget::flushPending() {
+    if (m_settleTimer->isActive() || m_hasPendingSend) {
+        onSliderReleased();
+    }
+}
+
+void SliderWidget::aboutToBeRemoved() {
+    flushPending();
+    StyledControlWidget::aboutToBeRemoved();
+}
+
+void SliderWidget::hideEvent(QHideEvent* event) {
+    flushPending();
+    StyledControlWidget::hideEvent(event);
+}
+
+QVariant SliderWidget::runtimeState() const {
+    return m_touched ? QVariant(sliderIndexToValue(m_config, m_slider->value())) : QVariant();
+}
+
+void SliderWidget::restoreRuntimeState(const QVariant& state) {
+    m_touched = true;
+    {
+        const QSignalBlocker blocker(m_slider);
+        m_slider->setValue(sliderValueToIndex(m_config, state.toDouble()));
+    }
+    updateValueLabel(sliderIndexToValue(m_config, m_slider->value()));
 }
 
 void SliderWidget::updateValueLabel(double value) {
@@ -722,22 +924,22 @@ void SliderWidget::scheduleContinuousSend(double value) {
         return;
     }
 
-    sendCommandFor(value);
     m_hasPendingSend = false;
+    sendCommandFor(value, ControlCommandKind::Value);
     m_throttleActive = true;
     QTimer::singleShot(qMax(1, m_config.throttleMs), this, [this]() {
         m_throttleActive = false;
         if (m_hasPendingSend) {
-            sendCommandFor(m_pendingValue);
             m_hasPendingSend = false;
+            sendCommandFor(m_pendingValue, ControlCommandKind::Value);
         }
     });
 }
 
-void SliderWidget::sendCommandFor(double value) {
+void SliderWidget::sendCommandFor(double value, ControlCommandKind kind) {
     const QByteArray command = buildSliderCommand(m_config, value);
     if (!command.isEmpty()) {
-        emit sendRequested(command);
+        emit sendRequested(command, kind);
     }
 }
 
@@ -812,9 +1014,10 @@ LedWidget::LedWidget(QWidget* parent) : StyledControlWidget(parent) {
 
 void LedWidget::setConfig(const QJsonObject& config) {
     const LedConfig previous = m_config;
+    const QString previousDeviceId = m_deviceId;
     m_config = parseLedConfig(config);
     m_deviceId = config.value("deviceId").toString();
-    if (previous.sourceId != m_config.sourceId || previous.topicId != m_config.topicId ||
+    if (previousDeviceId != m_deviceId || previous.sourceId != m_config.sourceId || previous.topicId != m_config.topicId ||
         previous.fieldId != m_config.fieldId) {
         // A value read from another field says nothing about this one.
         m_hasValue = false;
@@ -900,6 +1103,13 @@ void LedWidget::onTextSample(quint32 sourceId, quint16 topicId, quint64 timestam
     Q_UNUSED(topicId);
     Q_UNUSED(timestampUs);
     Q_UNUSED(text);
+}
+
+void LedWidget::deviceConnectionChanged(bool connected) {
+    if (!connected) {
+        m_hasValue = false;  // an alarm lamp must not stay lit on old news
+        updateLamp();
+    }
 }
 
 void LedWidget::setValue(double value) {

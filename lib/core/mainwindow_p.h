@@ -5,7 +5,7 @@
 #include <QCoreApplication>
 #include <QMenuBar>
 #if defined(TRACEVIEW_ENABLE_SERIAL) && !defined(Q_OS_ANDROID)
-#include <QSerialPortInfo>
+#include "serialportlist.h"
 #endif
 #include <algorithm>
 
@@ -251,25 +251,15 @@ inline DashboardBreakpoint breakpointFromActionData(int value) {
 #ifdef TRACEVIEW_ENABLE_SERIAL
 // Every serial port the OS lists, labelled with (and carrying) the product
 // name its USB device reports -- a bally_OS robot names its USB port after
-// itself, so the picker reads "COM5 -- Robo2". Feeds both the config
-// dialog's pickers and automatic Serial links (resolveLinkByName()).
+// itself, so the picker reads "COM5 -- Robo2". Asked fresh, for the config
+// dialog's pickers; whatever polls uses recentSerialPorts().
 inline QVector<SerialPortOption> currentSerialPorts() {
-#ifdef Q_OS_ANDROID
-    return AndroidUsbSerialTransport::availablePorts();
-#else
     QVector<SerialPortOption> ports;
-    const QList<QSerialPortInfo> infos = QSerialPortInfo::availablePorts();
-    const QHash<QString, QString> products = SerialManager::portProductNames();
-    ports.reserve(infos.size());
-    for (const QSerialPortInfo& info : infos) {
-        if (SerialManager::isDuplicateDialInPort(info.portName())) {
-            continue;
-        }
-        const QString product = products.value(info.portName());
-        ports.append({info.portName(), serialPortLabel(info.portName(), product), product});
+    const QVector<SerialPortEntry> entries = listSerialPorts();
+    for (const SerialPortEntry& entry : entries) {
+        ports.append(entry.option);
     }
     return ports;
-#endif
 }
 #endif
 

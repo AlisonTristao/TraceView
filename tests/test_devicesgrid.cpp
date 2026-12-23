@@ -1,5 +1,6 @@
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QtTest>
 
@@ -49,14 +50,123 @@ private slots:
     void toJsonFromJsonRoundTripsTheWholeList();
     void fromJsonReplacesRatherThanMerges();
     void removingAHubWithChildrenIsRefusedAndExplained();
+    void editingKeepsTheLiveStateOfTheMoment();
+    void undoingAnEditKeepsWhatWasLearnedSince();
+    void undoingARemovalStartsDisconnected();
+    void connectButtonFollowsStateAndIntent();
 };
+
+// The config dialog hands back a snapshot taken when it opened.
+void TestDevicesGrid::editingKeepsTheLiveStateOfTheMoment() {
+    DevicesGrid grid;
+    const QString id = grid.addDevice(makeDevice("Robot"));
+    grid.setDeviceKeyRejected(id, true);
+    Device snapshot = grid.devices().first();
+
+    grid.setDeviceKeyRejected(id, false);
+    grid.setDeviceConnected(id, true);
+    grid.setDeviceIdentity(id, "BTP/1", "0x01020304");
+    grid.setDeviceReportedInfo(id, {{"fw_version", "Firmware", "1.0"}});
+    grid.setDevicePeerState(id, true, true, 7, -40, 12);
+    snapshot.peerPassword = "right";
+    QSignalSpy updates(&grid, &DevicesGrid::deviceUpdated);
+    grid.updateDevice(snapshot);
+
+    const auto checkLive = [&grid](const Device& device) {
+        QVERIFY(!device.keyRejected);
+        QVERIFY(device.connected);
+        QCOMPARE(device.btpId, QString("0x01020304"));
+        QCOMPARE(device.reportedInfo.size(), 1);
+        QVERIFY(device.peerOnline);
+        QCOMPARE(device.peerBootId, 7u);
+    };
+    checkLive(grid.devices().first());
+    checkLive(cardFor(grid, id)->device());
+    checkLive(updates.at(0).at(0).value<Device>());
+    QCOMPARE(grid.devices().first().peerPassword, QString("right"));
+
+    grid.undoStack()->undo();
+    checkLive(grid.devices().first());
+    QVERIFY(grid.devices().first().peerPassword.isEmpty());
+}
+
+void TestDevicesGrid::undoingAnEditKeepsWhatWasLearnedSince() {
+    DevicesGrid grid;
+    const QString id = grid.addDevice(makeDevice("Robot"));
+    Device renamed = grid.devices().first();
+    renamed.name = "Renamed";
+    grid.updateDevice(renamed);
+    grid.setDeviceBlePeerUuid(id, "0x01020304");
+    grid.setDeviceTcpFallbackHost(id, "robot.local", "192.168.0.7");
+
+    grid.undoStack()->undo();
+    QCOMPARE(grid.devices().first().name, QString("Robot"));
+    QCOMPARE(grid.devices().first().blePeerUuid, QString("0x01020304"));
+    QCOMPARE(grid.devices().first().tcpFallbackHost, QString("192.168.0.7"));
+
+    // An address typed by hand is an edit like any other.
+    Device typed = grid.devices().first();
+    typed.tcpFallbackHost = "192.168.0.9";
+    grid.updateDevice(typed);
+    QCOMPARE(grid.devices().first().tcpFallbackHost, QString("192.168.0.9"));
+    grid.undoStack()->undo();
+    QCOMPARE(grid.devices().first().tcpFallbackHost, QString("192.168.0.7"));
+}
+
+void TestDevicesGrid::undoingARemovalStartsDisconnected() {
+    DevicesGrid grid;
+    const QString id = grid.addDevice(makeDevice("Robot"));
+    grid.setDeviceConnected(id, true);
+    grid.setDeviceKeyRejected(id, true);
+    grid.setDeviceIdentity(id, "BTP/1", "0x01020304");
+    grid.removeDevice(id);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // its card
+
+    grid.undoStack()->undo();
+    QCOMPARE(grid.devices().size(), 1);
+    QVERIFY(!grid.devices().first().connected);
+    QVERIFY(!grid.devices().first().keyRejected);
+    QVERIFY(grid.devices().first().btpId.isEmpty());
+    QVERIFY(!cardFor(grid, id)->device().connected);
+}
+
+void TestDevicesGrid::connectButtonFollowsStateAndIntent() {
+    DevicesGrid grid;
+    Device device = makeDevice("Alpha");
+    const QString id = grid.addDevice(device);
+    auto* button = cardFor(grid, id)->findChild<QPushButton*>("deviceConnectButton");
+    QVERIFY(button);
+    QCOMPARE(button->text(), QString("Connect"));
+    QVERIFY(!button->isEnabled());  // nothing to dial yet
+
+    device.id = id;
+    device.transportType = TransportType::Tcp;
+    device.tcpHost = "robot.local";
+    grid.updateDevice(device);
+    QVERIFY(button->isEnabled());
+
+    // Offline but still being retried: the button stops that.
+    grid.setDeviceConnectionWanted(id, true);
+    QCOMPARE(button->text(), QString("Stop"));
+    grid.setDeviceConnected(id, true);
+    QCOMPARE(button->text(), QString("Disconnect"));
+
+    QSignalSpy toggled(&grid, &DevicesGrid::connectToggleRequested);
+    button->click();
+    QCOMPARE(toggled.size(), 1);
+    QCOMPARE(toggled.first().first().toString(), id);
+
+    grid.setDeviceConnectionWanted(id, false);
+    grid.setDeviceConnected(id, false);
+    QCOMPARE(button->text(), QString("Connect"));
+}
 
 void TestDevicesGrid::addDeviceReturnsUsableIdAndOrdersLeftToRightThenWraps() {
     DevicesGrid grid;
     // Both dimensions <= 849 so gutter() clamps to its 8px floor
     // deterministically (see kMinGutter/kGutterFraction in
     // devicesgrid.cpp) no matter the exact rounding: 600 * 0.01 = 6, below
-    // the floor either way. At an 8px gutter, kDeviceCardSize (260x180)
+    // the floor either way. At an 8px gutter, kDeviceCardSize (260x212)
     // gives a 268px row pitch; 600 - 8 = 592px usable width fits exactly 2
     // cards per row (2*268=536 <= 592 < 3*268=804).
     grid.resize(600, 600);
@@ -76,9 +186,9 @@ void TestDevicesGrid::addDeviceReturnsUsableIdAndOrdersLeftToRightThenWraps() {
     DeviceCard* cardC = cardFor(grid, idC);
     QVERIFY(cardA && cardB && cardC);
 
-    QCOMPARE(cardA->geometry(), QRect(8, 8, 260, 180));
-    QCOMPARE(cardB->geometry(), QRect(276, 8, 260, 180));
-    QCOMPARE(cardC->geometry(), QRect(8, 196, 260, 180));  // wraps to row 2
+    QCOMPARE(cardA->geometry(), QRect(8, 8, 260, 212));
+    QCOMPARE(cardB->geometry(), QRect(276, 8, 260, 212));
+    QCOMPARE(cardC->geometry(), QRect(8, 228, 260, 212));  // wraps to row 2
 }
 
 void TestDevicesGrid::removeDeviceCompactsRemainingLayout() {
@@ -107,8 +217,8 @@ void TestDevicesGrid::removeDeviceCompactsRemainingLayout() {
 
     // idC re-flows from row 2, col 0 into idB's old row 1, col 1 slot --
     // no gap left where idB used to be.
-    QCOMPARE(cardA->geometry(), QRect(8, 8, 260, 180));
-    QCOMPARE(cardC->geometry(), QRect(276, 8, 260, 180));
+    QCOMPARE(cardA->geometry(), QRect(8, 8, 260, 212));
+    QCOMPARE(cardC->geometry(), QRect(276, 8, 260, 212));
 }
 
 void TestDevicesGrid::updateDeviceRefreshesCardData() {
@@ -117,14 +227,12 @@ void TestDevicesGrid::updateDeviceRefreshesCardData() {
 
     Device updated = grid.devices().first();
     updated.name = "Alpha Renamed";
-    updated.connected = true;
     updated.description = "Updated description";
     grid.updateDevice(updated);
 
     DeviceCard* card = cardFor(grid, id);
     QVERIFY(card != nullptr);
     QCOMPARE(card->device().name, QString("Alpha Renamed"));
-    QVERIFY(card->device().connected);
     QCOMPARE(card->device().description, QString("Updated description"));
 
     // updateDevice() must not disturb the other entries/order -- only one

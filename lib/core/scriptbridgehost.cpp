@@ -247,7 +247,7 @@ void ScriptBridgeHost::sendCommand(const QString& device, const QString& text, i
     };
     auto state = std::make_shared<State>();
     const qint64 mark = m_window->m_agentFeed.terminalReceived(id);
-    const int logsBefore = int(m_window->m_agentFeed.logs(id).size());
+    const qint64 logMark = m_window->m_agentFeed.logsReceived(id);
     connection->backend()->runCommand(text, [state](bool ok, const QString& output) {
         if (state->inCall && !ok) {
             state->failedToSend = true;
@@ -266,7 +266,7 @@ void ScriptBridgeHost::sendCommand(const QString& device, const QString& text, i
         return;
     }
     QPointer<MainWindow> window(m_window);
-    QTimer::singleShot(waitMs, this, [window, id, mark, logsBefore, state, done] {
+    QTimer::singleShot(waitMs, this, [window, id, mark, logMark, state, done] {
         if (!window) {
             return;
         }
@@ -278,9 +278,8 @@ void ScriptBridgeHost::sendCommand(const QString& device, const QString& text, i
         if (!terminal.isEmpty()) {
             parts.append(terminal);
         }
-        const QVector<DeviceFeedBuffer::LogLine> logs = window->m_agentFeed.logs(id);
-        for (int i = qMin(logsBefore, int(logs.size())); i < logs.size(); ++i) {
-            parts.append(logs[i].message);
+        for (const DeviceFeedBuffer::LogLine& line : window->m_agentFeed.logsSince(id, logMark)) {
+            parts.append(line.message);
         }
         if (state->answered && !state->ok) {
             done(false, parts.isEmpty() ? QStringLiteral("command failed") : parts.join('\n'));

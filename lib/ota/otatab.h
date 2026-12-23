@@ -59,9 +59,17 @@ public:
     // Polls every row with an address now.
     void refreshNow();
 
+    // Upload... once a file is chosen: asks what is still missing (the
+    // password, leave to restart the device) and sends it.
+    void uploadFile(const QString& deviceId, const QString& filePath);
+
+    // An upload that closing the tab would cut short.
+    bool uploading() const { return !m_waiting.isEmpty() || !m_uploading.isEmpty(); }
+
     // How long an upload waits for a device sent `btp -recovery` to answer
     // as a recovery: the restart plus joining Wi-Fi.
     static constexpr int kRecoveryWaitMs = 90000;
+    void setRecoveryWait(int ms) { m_recoveryWaitMs = ms; }
 
 signals:
     void selectionChanged();
@@ -76,9 +84,11 @@ private:
         QPushButton* uploadButton = nullptr;
         QProgressBar* progressBar = nullptr;
         QPushButton* toAppButton = nullptr;
+        QPushButton* cancelButton = nullptr;  // in place of toAppButton while busy
     };
     // An upload waiting for its device to restart into the recovery.
     struct Waiting {
+        QString address;  // known when it started: the connection that told it is gone now
         QString filePath;
         QByteArray keyE;
         qint64 deadlineMs = 0;
@@ -86,12 +96,23 @@ private:
 
     void onStatusChecked(const QString& deviceId, bool reachable, const RecoveryStatus& status,
                          const QString& errorMessage);
+    void showStatus(int row, bool reachable, const RecoveryStatus& status,
+                    const QString& errorMessage);
     void onUploadProgress(const QString& deviceId, qint64 sent, qint64 total);
-    void onUploadFinished(const QString& deviceId, bool success, const QString& message);
-    void onRebootFinished(const QString& deviceId, bool success, const QString& message);
+    void onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
+    void onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                          OtaFailure failure);
     void startUpload(const QString& deviceId);
     void rebootToApp(const QString& deviceId);
-    void beginUpload(const QString& deviceId, const QString& filePath, const QByteArray& keyE);
+    void beginUpload(const QString& deviceId, const QString& address, const QString& filePath,
+                     const QByteArray& keyE);
+    // Gives up on the uploads whose device did not reach the recovery in time.
+    void expireWaiting();
+    void rememberEndpoint(const Device& device);
+    QString addressOf(const Device& device) const;
+    void cancelUpload(const QString& deviceId);
+    static void setRowBusy(const RowWidgets& widgets, bool busy);
     void finishRow(const QString& deviceId);
     // Key E for this device, asking for the password when none is known.
     // Empty (and `cancelled` true) when the user cancels the prompt.
@@ -106,6 +127,8 @@ private:
     QVector<Device> m_devices;                // parallel to m_table's rows
     QHash<QString, int> m_rowByDeviceId;      // Device::id -> row index
     QHash<QString, RowWidgets> m_rowWidgets;  // Device::id -> that row's cell widgets
+    int m_recoveryWaitMs = kRecoveryWaitMs;
+    QHash<QString, QString> m_lastEndpoints;        // last reportedOtaEndpoint() of each device
     QHash<QString, QString> m_sessionPasswords;     // typed in the prompt, memory only
     QHash<QString, RecoveryStatus> m_inRecovery;    // last status of rows answering as a recovery
     QHash<QString, bool> m_uploading;               // an upload (or reboot) in flight

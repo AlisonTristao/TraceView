@@ -212,10 +212,11 @@ cmake --build --preset linux-ninja-release
 bash scripts/build_linux_appimage.sh build/linux-ninja-release
 ```
 
-The script downloads linuxdeploy and linuxdeploy-plugin-qt into the build
-folder, installs into a fresh AppDir and produces
+The script downloads linuxdeploy, linuxdeploy-plugin-qt and the AppImage
+runtime (fixed files, checked by SHA-256) into the build folder, installs into a fresh AppDir and produces
 `build/linux-ninja-release/TraceView-<version>-linux-x64.AppImage`.
-Set `LINUXDEPLOY` and `LINUXDEPLOY_PLUGIN_QT` to use existing tools.
+Set `LINUXDEPLOY`, `LINUXDEPLOY_PLUGIN_QT` and `LDAI_RUNTIME_FILE` to use
+existing ones.
 The Qt plugin bundles libraries, plugins and translations; see its
 [configuration](https://github.com/linuxdeploy/linuxdeploy-plugin-qt).
 The legacy manual Qt bundling script has been replaced by linuxdeploy.
@@ -327,6 +328,12 @@ Release flow:
    After publication, the workflow deletes other GitHub releases and their
    assets in the same `MAJOR.MINOR` line, preserving Git tags. Account for
    this before publishing an older patch or rebuilding a release.
+   Before publishing, [update-test.yml](.github/workflows/update-test.yml)
+   installs the previous release on Windows, macOS, Android, AppImage and
+   Flatpak and updates it to the new packages; a failure there stops the
+   release. After publishing, `verify-published` checks that the release list
+   and the public Flatpak repository (GitHub Pages, branch `gh-pages`) serve
+   the new version. Never delete `gh-pages`: GitHub turns Pages off with it.
    The packaging workflow does not run CTest: complete the test gate before
    pushing the tag. Download and launch the packaged builds on clean target
    systems to check bundled runtime dependencies.

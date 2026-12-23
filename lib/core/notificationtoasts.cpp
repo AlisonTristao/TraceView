@@ -1,6 +1,8 @@
 #include "notificationtoasts.h"
 
 #include <algorithm>
+#include <limits>
+#include <utility>
 
 #include <QFontMetrics>
 #include <QMouseEvent>
@@ -52,7 +54,8 @@ NotificationToasts::NotificationToasts(QWidget* parent) : QWidget(parent) {
     setFocusPolicy(Qt::NoFocus);
     m_clock.start();
     m_timer = new QTimer(this);
-    m_timer->setInterval(kTickMs);
+    m_timer->setSingleShot(true);
+    m_timer->setTimerType(Qt::PreciseTimer);  // a fade starts on time
     connect(m_timer, &QTimer::timeout, this, &NotificationToasts::tick);
     hide();
 }
@@ -71,6 +74,7 @@ void NotificationToasts::post(const QString& text, int timeoutMs, StatusSeverity
             ++newest.repeats;
             newest.expiresAtMs = now + lifetime;
             relayout();
+            scheduleTick();
             return;
         }
     }
@@ -84,10 +88,8 @@ void NotificationToasts::post(const QString& text, int timeoutMs, StatusSeverity
     while (m_cards.size() > kMaxCards) {
         m_cards.removeFirst();
     }
-    if (!m_timer->isActive()) {
-        m_timer->start();
-    }
     relayout();
+    scheduleTick();
 }
 
 void NotificationToasts::clear() {
@@ -107,14 +109,27 @@ void NotificationToasts::tick() {
     m_cards.erase(std::remove_if(m_cards.begin(), m_cards.end(),
                                  [now](const Card& card) { return card.expiresAtMs <= now; }),
                   m_cards.end());
-    if (m_cards.isEmpty()) {
-        m_timer->stop();
-    }
     if (int(m_cards.size()) != before) {
         relayout();
     } else {
         update();  // fades
     }
+    scheduleTick();
+}
+
+void NotificationToasts::scheduleTick() {
+    if (m_cards.isEmpty()) {
+        m_timer->stop();
+        return;
+    }
+    const qint64 now = m_clock.elapsed();
+    qint64 next = std::numeric_limits<int>::max();
+    for (const Card& card : std::as_const(m_cards)) {
+        const qint64 fadeOutIn = card.expiresAtMs - kFadeMs - now;
+        const bool fading = now - card.shownAtMs < kFadeMs || fadeOutIn <= 0;
+        next = qMin(next, fading ? qint64(kTickMs) : fadeOutIn);
+    }
+    m_timer->start(int(next));
 }
 
 int NotificationToasts::cardWidth() const {

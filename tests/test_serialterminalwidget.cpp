@@ -1,13 +1,17 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QImage>
+#include <QScrollBar>
+#include <QSettings>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QtTest>
 
 #include "dashboard/widgets/serialterminalwidget.h"
+#include "preferences/appsettings.h"
 #include "traceview/theme.h"
 #include "traceview/thememanager.h"
 
@@ -28,10 +32,14 @@ class TestSerialTerminalWidget : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase();
     void printableKeySendsUtf8BytesAndDoesNotEchoLocally();
     void enterBackspaceTabSendExpectedBytes();
     void ctrlLetterSendsAsciiControlCode();
     void ctrlCWithSelectionCopiesInsteadOfSendingSigint();
+    void outputKeepsTheSelection();
+    void typingEndsTheSelection();
+    void outputLeavesAViewThatDoesNotFollowAlone();
     void ctrlShiftCAlwaysCopies();
     void ctrlShiftVSendsClipboardText();
     void ctrlLeftRightRequestTabSwitchInsteadOfSending();
@@ -41,6 +49,7 @@ private slots:
     void appendDataFastPathBackspaceErasesLastChar();
     void appendDataFullRedrawOverwritesLineAndRepositionsCursor();
     void appendDataNewlineCommitsLineAndStartsFresh();
+    void appendDataBreaksALineThatNeverEnds();
     void appendDataRandomChunksDoNotCrash();
     void appendDataExpandsTabsAtTerminalStops();
     void appendDataSplitsMultibyteUtf8AcrossCallsWithoutMojibake();
@@ -53,7 +62,19 @@ private slots:
     void csiSplitAcrossAppendDataStillResolves();
     void eraseInLineClearsFromCursorToEnd();
     void themeSwitchRetintsColouredScrollback();
+
+private:
+    QTemporaryDir m_settingsDir;
 };
+
+void TestSerialTerminalWidget::initTestCase() {
+    // The preferences this test changes stay out of the user's own settings.
+    QVERIFY(m_settingsDir.isValid());
+    QCoreApplication::setOrganizationName("TraceViewTest");
+    QCoreApplication::setApplicationName("test_serialterminalwidget");
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_settingsDir.path());
+}
 
 void TestSerialTerminalWidget::printableKeySendsUtf8BytesAndDoesNotEchoLocally() {
     SerialTerminalWidget widget;
@@ -114,6 +135,62 @@ void TestSerialTerminalWidget::ctrlCWithSelectionCopiesInsteadOfSendingSigint() 
     // Copied, not forwarded -- 0x03 would kill the running command instead.
     QCOMPARE(spy.count(), 0);
     QVERIFY(QGuiApplication::clipboard()->text().contains(QStringLiteral("hello world")));
+}
+
+void TestSerialTerminalWidget::outputKeepsTheSelection() {
+    SerialTerminalWidget widget;
+    widget.appendData(QByteArrayLiteral("hello\r\n"));
+    QTextCursor cursor(widget.document()->firstBlock());
+    cursor.select(QTextCursor::LineUnderCursor);
+    widget.setTextCursor(cursor);
+
+    // A device that keeps logging must not drop the selection: the Ctrl+C
+    // meant to copy it would interrupt the robot instead.
+    widget.appendData(QByteArrayLiteral("log line\r\nprompt> "));
+    QCOMPARE(widget.textCursor().selectedText(), QStringLiteral("hello"));
+
+    QSignalSpy spy(&widget, &SerialTerminalWidget::sendRequested);
+    QGuiApplication::clipboard()->clear();
+    QTest::keyClick(&widget, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(spy.count(), 0);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("hello"));
+
+    // Copied: the next one is an interrupt again.
+    QTest::keyClick(&widget, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.at(0).at(0).toByteArray(), QByteArray(1, '\x03'));
+}
+
+void TestSerialTerminalWidget::typingEndsTheSelection() {
+    SerialTerminalWidget widget;
+    widget.appendData(QByteArrayLiteral("hello\r\nprompt> "));
+    QTextCursor cursor(widget.document()->firstBlock());
+    cursor.select(QTextCursor::LineUnderCursor);
+    widget.setTextCursor(cursor);
+
+    QSignalSpy spy(&widget, &SerialTerminalWidget::sendRequested);
+    QTest::keyClick(&widget, Qt::Key_X);
+    QVERIFY(!widget.textCursor().hasSelection());
+    QTest::keyClick(&widget, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(spy.count(), 2);
+    QCOMPARE(spy.at(1).at(0).toByteArray(), QByteArray(1, '\x03'));
+}
+
+void TestSerialTerminalWidget::outputLeavesAViewThatDoesNotFollowAlone() {
+    traceview::AppSettings& settings = traceview::AppSettings::instance();
+    const bool previous = settings.terminalAutoScroll();
+    settings.setTerminalAutoScroll(false);
+    SerialTerminalWidget widget;
+    widget.resize(300, 100);
+    widget.show();
+    for (int i = 0; i < 100; ++i) {
+        widget.appendData(QByteArrayLiteral("line\r\n"));
+    }
+    widget.verticalScrollBar()->setValue(10);
+    widget.appendData(QByteArrayLiteral("more\r\n"));
+    const int shown = widget.verticalScrollBar()->value();
+    settings.setTerminalAutoScroll(previous);
+    QCOMPARE(shown, 10);
 }
 
 void TestSerialTerminalWidget::ctrlShiftCAlwaysCopies() {
@@ -244,6 +321,19 @@ void TestSerialTerminalWidget::appendDataNewlineCommitsLineAndStartsFresh() {
 // Random chunks of text, control bytes and escapes, with and without a
 // visible widget and a scrollback limit. Placing the caret inside
 // appendData()'s edit block crashed here (and on a robot's "BTP" reply).
+void TestSerialTerminalWidget::appendDataBreaksALineThatNeverEnds() {
+    SerialTerminalWidget widget;
+    for (int i = 0; i < 10; ++i) {
+        widget.appendData(QByteArray(1000, 'x'));
+    }
+    int total = 0;
+    for (QTextBlock block = widget.document()->begin(); block.isValid(); block = block.next()) {
+        QVERIFY(block.text().size() <= 4096);
+        total += block.text().size();
+    }
+    QCOMPARE(total, 10000);  // broken up, not dropped
+}
+
 void TestSerialTerminalWidget::appendDataRandomChunksDoNotCrash() {
     QRandomGenerator rng(1234);
     const QList<QByteArray> pieces = {

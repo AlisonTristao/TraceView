@@ -25,7 +25,9 @@ void DeviceFeedBuffer::appendTerminal(const QString& deviceId, const QByteArray&
 }
 
 void DeviceFeedBuffer::appendLog(const QString& deviceId, const LogLine& line) {
-    QVector<LogLine>& lines = m_logs[deviceId];
+    Log& log = m_logs[deviceId];
+    ++log.received;
+    QVector<LogLine>& lines = log.lines;
     lines.append(line);
     if (lines.size() > kLogCapacity) {
         lines.remove(0, lines.size() - kLogCapacity);
@@ -47,11 +49,22 @@ QString DeviceFeedBuffer::terminal(const QString& deviceId, int maxBytes) const 
 
 QVector<DeviceFeedBuffer::LogLine> DeviceFeedBuffer::logs(const QString& deviceId,
                                                           int maxLines) const {
-    const QVector<LogLine> lines = m_logs.value(deviceId);
+    const QVector<LogLine> lines = m_logs.value(deviceId).lines;
     if (maxLines <= 0 || maxLines >= lines.size()) {
         return lines;
     }
     return lines.mid(lines.size() - maxLines);
+}
+
+qint64 DeviceFeedBuffer::logsReceived(const QString& deviceId) const {
+    return m_logs.value(deviceId).received;
+}
+
+QVector<DeviceFeedBuffer::LogLine> DeviceFeedBuffer::logsSince(const QString& deviceId,
+                                                               qint64 mark) const {
+    const Log log = m_logs.value(deviceId);
+    const qint64 fresh = qBound<qint64>(0, log.received - mark, log.lines.size());
+    return log.lines.mid(log.lines.size() - fresh);
 }
 
 qint64 DeviceFeedBuffer::terminalReceived(const QString& deviceId) const {

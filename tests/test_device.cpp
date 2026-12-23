@@ -56,6 +56,7 @@ private slots:
     void cyclerMovesOnSoonAfterAFailure();
 
     void serialPortLabelShowsTheRobotNameWhenReported();
+    void tcpFallbackServesOnlyTheHostItWasLearnedFor();
 
     // One name for every link (Device::robotName, DeviceLink::autoTarget)
     void mdnsHostFromNameMakesAValidLabel();
@@ -144,6 +145,31 @@ void TestDevice::roundTripsAllFieldsExceptLiveState() {
     QCOMPARE(roundTripped.portName, device.portName);
     QCOMPARE(roundTripped.baudRate, device.baudRate);
     QCOMPARE(roundTripped.lineTerminator, device.lineTerminator);
+}
+
+void TestDevice::tcpFallbackServesOnlyTheHostItWasLearnedFor() {
+    // A project saved before the owner was: the address stays good for the
+    // host saved with it, automatic or not.
+    QJsonObject saved{{"id", "robot"},
+                      {"transportType", int(TransportType::Tcp)},
+                      {"tcpHost", "robot-a.local"},
+                      {"tcpFallbackHost", "192.168.0.7"}};
+    bool ok = false;
+    Device device = deviceFromJson(saved, &ok);
+    QVERIFY(ok);
+    QCOMPARE(traceview::tcpFallbackFor(device, "Robot-A.local"), QString("192.168.0.7"));
+    QCOMPARE(traceview::tcpFallbackFor(device, "robot-b.local"), QString());
+
+    saved["robotName"] = "Robot B";
+    saved["autoTarget"] = true;
+    device = deviceFromJson(saved, &ok);
+    QCOMPARE(traceview::tcpFallbackFor(device, "robot-b.local"), QString("192.168.0.7"));
+
+    // The owner survives a save after the device moved to another robot.
+    device.robotName = "Robot C";
+    device = deviceFromJson(deviceToJson(device), &ok);
+    QCOMPARE(traceview::tcpFallbackFor(device, "robot-c.local"), QString());
+    QCOMPARE(traceview::tcpFallbackFor(device, "robot-b.local"), QString("192.168.0.7"));
 }
 
 void TestDevice::roundTripsUsbHidTransport() {

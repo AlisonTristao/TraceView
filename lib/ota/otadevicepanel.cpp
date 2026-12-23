@@ -99,6 +99,7 @@ QLabel* keyLabel(const QString& text, QWidget* parent) {
 
 QLabel* valueLabel(QWidget* parent) {
     auto* label = new QLabel(parent);
+    label->setTextFormat(Qt::PlainText);  // what the device reports
     label->setObjectName(QStringLiteral("otaValue"));
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     label->setWordWrap(true);
@@ -253,7 +254,8 @@ private:
 };
 
 OtaDevicePanel::OtaDevicePanel(const Device& device, QWidget* parent)
-    : QWidget(parent), m_device(device), m_wasConnected(device.connected) {
+    : QWidget(parent), m_device(device), m_lastEndpoint(reportedOtaEndpoint(device)),
+      m_wasConnected(device.connected) {
     m_client = new OtaClient(this);
     connect(m_client, &OtaClient::statusChecked, this, &OtaDevicePanel::onStatusChecked);
     connect(m_client, &OtaClient::uploadProgress, this, &OtaDevicePanel::onUploadProgress);
@@ -288,6 +290,7 @@ void OtaDevicePanel::buildUi() {
     deviceCard->addTitleWidget(m_stateBadge);
     m_stateHint = DialogChrome::hintLabel(QString(), m_deviceCard);
     m_appValue = valueLabel(m_deviceCard);
+    m_appValue->setTextFormat(Qt::RichText);  // bold version; its values are escaped
     m_builtValue = valueLabel(m_deviceCard);
     m_recoveryValue = valueLabel(m_deviceCard);
     m_addressValue = valueLabel(m_deviceCard);
@@ -371,6 +374,8 @@ void OtaDevicePanel::buildUi() {
     m_toAppButton = new QPushButton(tr("Back to the application"), installCard);
     m_toAppButton->setToolTip(tr("Leave the recovery for the application already installed."));
     connect(m_toAppButton, &QPushButton::clicked, this, &OtaDevicePanel::backToApp);
+    m_cancelButton = new QPushButton(tr("Cancel"), installCard);
+    connect(m_cancelButton, &QPushButton::clicked, this, &OtaDevicePanel::cancelInstall);
     m_installButton = new QPushButton(installCard);
     DialogChrome::setButtonVariant(m_installButton, "primary");
     m_installButton->setCursor(Qt::PointingHandCursor);
@@ -378,6 +383,7 @@ void OtaDevicePanel::buildUi() {
 
     auto* buttons = new QHBoxLayout();
     buttons->addWidget(m_progressText, 1);
+    buttons->addWidget(m_cancelButton);
     buttons->addWidget(m_toAppButton);
     buttons->addWidget(m_installButton);
 
@@ -452,7 +458,7 @@ void OtaDevicePanel::sizeButtons() {
         width = std::max(width, metrics.horizontalAdvance(label));
     }
     const QSize size(width + 40, metrics.height() + 16);
-    for (QPushButton* button : {m_chooseButton, m_toAppButton, m_installButton}) {
+    for (QPushButton* button : {m_chooseButton, m_cancelButton, m_toAppButton, m_installButton}) {
         button->setFixedSize(size);
     }
 }
@@ -501,8 +507,8 @@ void OtaDevicePanel::poll() {
     }
 
     if (m_phase != Phase::Uploading && !m_client->statusRequestInFlight(m_device.id)) {
-        const QString address = otaAddressFor(m_device);
-        if (!address.isEmpty()) m_client->checkStatus(m_device.id, address);
+        const QString recoveryAddress = address();
+        if (!recoveryAddress.isEmpty()) m_client->checkStatus(m_device.id, recoveryAddress);
     }
     if (!busy() && !isVisible()) m_pollTimer->stop();
 }
@@ -530,6 +536,8 @@ void OtaDevicePanel::onStatusChecked(const QString& deviceId, bool reachable, co
 void OtaDevicePanel::setDevice(const Device& device) {
     const bool cameBack = device.connected && !m_wasConnected;
     m_device = device;
+    const QString endpoint = reportedOtaEndpoint(device);
+    if (!endpoint.isEmpty()) m_lastEndpoint = endpoint;
     m_wasConnected = device.connected;
     if (m_phase == Phase::Starting && device.connected) {
         const QString running = reported("fw_version");
@@ -550,7 +558,8 @@ void OtaDevicePanel::onUploadProgress(const QString& deviceId, qint64 sent, qint
     refreshProgress();
 }
 
-void OtaDevicePanel::onUploadFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaDevicePanel::onUploadFinished(const QString& deviceId, bool success, const QString& message,
+                                      OtaFailure failure) {
     if (deviceId != m_device.id) return;
     if (success) {
         m_recovery.reset();
@@ -559,19 +568,21 @@ void OtaDevicePanel::onUploadFinished(const QString& deviceId, bool success, con
         emit statusMessage(tr("%1: %2").arg(m_device.name, message));
         return;
     }
-    if (message.contains(QLatin1String("wrong password"), Qt::CaseInsensitive)) {
+    if (failure == OtaFailure::BadPassword) {
         m_sessionPassword.clear();  // ask again next time
     }
     setPhase(Phase::Failed, message);
 }
 
-void OtaDevicePanel::onRebootFinished(const QString& deviceId, bool success, const QString& message) {
+void OtaDevicePanel::onRebootFinished(const QString& deviceId, bool success, const QString& message,
+                                      OtaFailure failure) {
     if (deviceId != m_device.id) return;
     if (success) {
         m_recovery.reset();
         setPhase(Phase::Idle);
         emit statusMessage(tr("%1: %2").arg(m_device.name, message));
     } else {
+        if (failure == OtaFailure::BadPassword) m_sessionPassword.clear();
         setPhase(Phase::Failed, message);
     }
 }
@@ -655,8 +666,19 @@ QByteArray OtaDevicePanel::keyFor(bool* cancelled) {
 
 void OtaDevicePanel::install() {
     if (busy() || !m_image.valid) return;
+    // The file may have been rebuilt since it was chosen: what is checked and
+    // shown has to be what is sent.
+    m_image = readFirmwareImageInfo(m_filePath);
+    if (!m_image.valid) {
+        refreshView();
+        return;
+    }
     const bool inRecovery = m_recovery.has_value() && m_recovery->otaReady;
     if (!inRecovery && !m_device.connected) return;  // the button is disabled then
+    m_installAddress = address();
+    // Read now: polling goes on behind the dialogs below and resets m_recovery
+    // when the recovery stops answering. A DEVELOPMENT recovery needs no key.
+    const bool needsKey = !inRecovery || m_recovery->authRequired;
 
     const QString deviceChip = m_recovery ? m_recovery->chip : reported("chip");
     if (!m_image.chip.isEmpty() && !deviceChip.isEmpty() && m_image.chip != deviceChip &&
@@ -669,7 +691,7 @@ void OtaDevicePanel::install() {
     }
 
     QByteArray keyE;
-    if (!inRecovery || m_recovery->authRequired) {  // a DEVELOPMENT recovery needs none
+    if (needsKey) {
         bool cancelled = false;
         keyE = keyFor(&cancelled);
         if (cancelled) return;
@@ -686,11 +708,21 @@ void OtaDevicePanel::install() {
 }
 
 void OtaDevicePanel::beginUpload(const QByteArray& keyE) {
+    m_image = readFirmwareImageInfo(m_filePath);  // the client reads the file now as well
     m_percent = 0;
     m_sendTotal = 0;
     setPhase(Phase::Uploading);
     m_pollTimer->start();
-    m_client->uploadFirmware(m_device.id, otaAddressFor(m_device), keyE, m_filePath);
+    m_client->uploadFirmware(m_device.id, address(), keyE, m_filePath);
+}
+
+void OtaDevicePanel::cancelInstall() {
+    if (m_phase == Phase::Uploading) {
+        m_client->cancelUpload(m_device.id);  // ends in onUploadFinished()
+    } else if (m_phase == Phase::Restarting) {
+        m_pendingKey.clear();
+        setPhase(Phase::Failed, tr("Cancelled before anything was sent."));
+    }
 }
 
 void OtaDevicePanel::backToApp() {
@@ -703,7 +735,7 @@ void OtaDevicePanel::backToApp() {
     }
     m_toAppButton->setEnabled(false);
     m_progressText->setText(tr("Leaving the recovery\xE2\x80\xA6"));
-    m_client->rebootToApp(m_device.id, otaAddressFor(m_device), keyE);
+    m_client->rebootToApp(m_device.id, address(), keyE);
 }
 
 void OtaDevicePanel::setPhase(Phase phase, const QString& detail) {
@@ -719,8 +751,12 @@ void OtaDevicePanel::setPhase(Phase phase, const QString& detail) {
     refreshView();
 }
 
+QString OtaDevicePanel::address() const {
+    return busy() ? m_installAddress : otaAddressFor(m_device, m_lastEndpoint);
+}
+
 bool OtaDevicePanel::busy() const {
-    return m_phase == Phase::Restarting || m_phase == Phase::Uploading || m_phase == Phase::Starting;
+    return installing() || m_phase == Phase::Starting;
 }
 
 QString OtaDevicePanel::reported(const char* key) const {
@@ -745,7 +781,7 @@ void OtaDevicePanel::refreshView() {
 }
 
 void OtaDevicePanel::refreshDeviceCard() {
-    const QString address = otaAddressFor(m_device);
+    const QString recoveryAddress = address();
 
     QString badge;
     StatusBadge::Tone tone = StatusBadge::Tone::Neutral;
@@ -761,7 +797,7 @@ void OtaDevicePanel::refreshDeviceCard() {
         badge = tr("Running");
         tone = StatusBadge::Tone::Success;
         hint = tr("Install restarts it into the recovery, sends the image and starts it.");
-    } else if (address.isEmpty()) {
+    } else if (recoveryAddress.isEmpty()) {
         badge = tr("No address");
         hint = tr("Connect it once over Wi-Fi so it reports where its recovery answers, or set "
                   "the OTA address in Device Settings.");
@@ -771,7 +807,7 @@ void OtaDevicePanel::refreshDeviceCard() {
         badge = tr("Offline");
         hint = tr("Not connected and no recovery answers at %1%2. Connect it to install a "
                   "firmware.")
-                   .arg(address, m_lastError.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_lastError));
+                   .arg(recoveryAddress, m_lastError.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(m_lastError));
     }
     m_stateBadge->setStatus(badge, tone);
     m_stateHint->setText(hint);
@@ -800,7 +836,7 @@ void OtaDevicePanel::refreshDeviceCard() {
         m_recoveryValue->setText(chip.isEmpty() ? tr("details once it is in the recovery")
                                                 : tr("%1 · details once it is in the recovery").arg(chip));
     }
-    m_addressValue->setText(address.isEmpty() ? dash : address);
+    m_addressValue->setText(recoveryAddress.isEmpty() ? dash : recoveryAddress);
     m_addressValue->setToolTip(m_device.otaAddress.trimmed().isEmpty()
                                    ? tr("From the device itself (the address it reported, or its TCP host).")
                                    : tr("Set in Device Settings."));
@@ -844,7 +880,7 @@ void OtaDevicePanel::refreshFileCard() {
     } else {
         line = tr("ESP application image");
     }
-    if (!m_image.chip.isEmpty()) line += QStringLiteral(" · ") + m_image.chip;
+    if (!m_image.chip.isEmpty()) line += QStringLiteral(" · ") + m_image.chip.toHtmlEscaped();
 
     const QString deviceChip = m_recovery ? m_recovery->chip : reported("chip");
     const QString installed = installedVersion();
@@ -950,7 +986,7 @@ void OtaDevicePanel::refreshButtons() {
     const bool reachable = inRecovery || m_device.connected;
     m_installButton->setText(inRecovery ? tr("Install") : tr("Restart and install"));
     m_installButton->setEnabled(!busy() && m_image.valid && !tooLarge && reachable &&
-                                !otaAddressFor(m_device).isEmpty());
+                                !address().isEmpty());
     if (!m_image.valid) {
         m_installButton->setToolTip(tr("Choose a firmware image first."));
     } else if (!reachable) {
@@ -958,7 +994,10 @@ void OtaDevicePanel::refreshButtons() {
     } else {
         m_installButton->setToolTip(QString());
     }
-    m_toAppButton->setVisible(m_recovery.has_value() && m_recovery->appValid);
+    // Not while Starting: the image is already on the device.
+    m_cancelButton->setVisible(installing());
+    m_toAppButton->setVisible(m_recovery.has_value() && m_recovery->appValid &&
+                              !m_cancelButton->isVisibleTo(this));
     m_toAppButton->setEnabled(!busy() && inRecovery);
 }
 

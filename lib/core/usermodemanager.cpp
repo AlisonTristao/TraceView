@@ -1,6 +1,8 @@
 #include "core/usermodemanager.h"
 
 #include <QCryptographicHash>
+#include <QMessageAuthenticationCode>
+#include <QPasswordDigestor>
 #include <QRandomGenerator>
 #include <QSettings>
 
@@ -13,6 +15,11 @@ constexpr char kAccountsGroup[] = "developerAccounts";
 // Username of the developer session to resume on the next launch; absent
 // while in User mode.
 constexpr char kSessionUserKey[] = "session/developerUser";
+constexpr char kSessionTokenKey[] = "session/developerToken";
+// A login runs this on the UI thread, phones included: about a quarter of a
+// second on a desktop.
+constexpr int kPasswordIterations = 50000;
+constexpr int kPasswordHashLength = 32;
 // Multiple of sizeof(quint32) -- randomSalt() fills it via
 // QRandomGenerator::fillRange(), which works in quint32 units.
 constexpr int kSaltLength = 16;
@@ -34,9 +41,12 @@ UserModeManager::UserModeManager() {
 void UserModeManager::restoreSession() {
     QSettings settings;
     const int index = indexOfAccount(settings.value(kSessionUserKey).toString());
-    if (index < 0) {
-        // Never logged in, logged out, or the account is gone since.
+    if (index < 0 ||
+        settings.value(kSessionTokenKey).toByteArray() != sessionToken(m_accounts[index])) {
+        // Never logged in, logged out, or the account or its password is gone
+        // since.
         settings.remove(kSessionUserKey);
+        settings.remove(kSessionTokenKey);
         return;
     }
     m_currentUserName = m_accounts[index].username;
@@ -45,10 +55,13 @@ void UserModeManager::restoreSession() {
 
 void UserModeManager::saveSession() const {
     QSettings settings;
-    if (m_mode == UserMode::Developer) {
+    const int index = m_mode == UserMode::Developer ? indexOfAccount(m_currentUserName) : -1;
+    if (index >= 0) {
         settings.setValue(kSessionUserKey, m_currentUserName);
+        settings.setValue(kSessionTokenKey, sessionToken(m_accounts[index]));
     } else {
         settings.remove(kSessionUserKey);
+        settings.remove(kSessionTokenKey);
     }
 }
 
@@ -78,11 +91,29 @@ QByteArray UserModeManager::randomSalt() {
     return salt;
 }
 
-QByteArray UserModeManager::hashPassword(const QString& password, const QByteArray& salt) {
+QByteArray UserModeManager::hashPassword(const QString& password, const QByteArray& salt,
+                                         int iterations) {
+    if (iterations > 0) {
+        return QPasswordDigestor::deriveKeyPbkdf2(QCryptographicHash::Sha256, password.toUtf8(),
+                                                  salt, iterations, kPasswordHashLength);
+    }
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(salt);
     hash.addData(password.toUtf8());
     return hash.result();
+}
+
+void UserModeManager::setPassword(Account& account, const QString& password) {
+    account.salt = randomSalt();
+    account.iterations = kPasswordIterations;
+    account.passwordHash = hashPassword(password, account.salt, account.iterations);
+    account.defaultPassword = password == QString::fromLatin1(kDefaultAdminPassword);
+}
+
+QByteArray UserModeManager::sessionToken(const Account& account) {
+    return QMessageAuthenticationCode::hash(account.username.toUtf8(), account.passwordHash,
+                                            QCryptographicHash::Sha256)
+        .toHex();
 }
 
 bool UserModeManager::usingDefaultPassword() const {
@@ -95,22 +126,14 @@ bool UserModeManager::usingDefaultPassword() const {
         return false;
     }
     const int index = indexOfAccount(QString::fromLatin1(kDefaultAdminUsername));
-    if (index < 0) {
-        return false;
-    }
-    // Reuses the same hashPassword() the real login() path uses, against
-    // that account's own salt -- true only if nobody has changed "admin"'s
-    // password away from the seeded default since.
-    const Account& account = m_accounts[index];
-    return hashPassword(QString::fromLatin1(kDefaultAdminPassword), account.salt) ==
-           account.passwordHash;
+    return index >= 0 && m_accounts[index].defaultPassword;
 }
 
 void UserModeManager::seedDefaultAccount() {
-    const QByteArray salt = randomSalt();
-    m_accounts.append(Account{QString::fromLatin1(kDefaultAdminUsername),
-                              hashPassword(QString::fromLatin1(kDefaultAdminPassword), salt),
-                              salt});
+    Account account;
+    account.username = QString::fromLatin1(kDefaultAdminUsername);
+    setPassword(account, QString::fromLatin1(kDefaultAdminPassword));
+    m_accounts.append(account);
     saveAccounts();
 }
 
@@ -119,9 +142,14 @@ bool UserModeManager::login(const QString& username, const QString& password) {
     if (index < 0) {
         return false;
     }
-    const Account& account = m_accounts[index];
-    if (hashPassword(password, account.salt) != account.passwordHash) {
+    Account& account = m_accounts[index];
+    if (hashPassword(password, account.salt, account.iterations) != account.passwordHash) {
         return false;
+    }
+    if (account.iterations != kPasswordIterations) {
+        // Only here is the password itself at hand.
+        setPassword(account, password);
+        saveAccounts();
     }
     m_currentUserName = account.username;
     m_mode = UserMode::Developer;
@@ -141,14 +169,17 @@ void UserModeManager::logout() {
 }
 
 bool UserModeManager::addAccount(const QString& username, const QString& password) {
-    if (m_mode != UserMode::Developer || username.trimmed().isEmpty() || password.isEmpty()) {
+    const QString name = username.trimmed();
+    if (m_mode != UserMode::Developer || name.isEmpty() || password.isEmpty()) {
         return false;
     }
-    if (indexOfAccount(username) >= 0) {
+    if (indexOfAccount(name) >= 0) {
         return false;
     }
-    const QByteArray salt = randomSalt();
-    m_accounts.append(Account{username.trimmed(), hashPassword(password, salt), salt});
+    Account account;
+    account.username = name;
+    setPassword(account, password);
+    m_accounts.append(account);
     saveAccounts();
     emit accountsChanged();
     return true;
@@ -176,10 +207,9 @@ bool UserModeManager::changePassword(const QString& username, const QString& new
     if (index < 0) {
         return false;
     }
-    const QByteArray salt = randomSalt();
-    m_accounts[index].salt = salt;
-    m_accounts[index].passwordHash = hashPassword(newPassword, salt);
+    setPassword(m_accounts[index], newPassword);
     saveAccounts();
+    saveSession();  // the current user may be the one whose token just changed
     emit accountsChanged();
     return true;
 }
@@ -195,6 +225,12 @@ void UserModeManager::loadAccounts() {
         account.username = settings.value("username").toString();
         account.passwordHash = settings.value("passwordHash").toByteArray();
         account.salt = settings.value("salt").toByteArray();
+        account.iterations = settings.value("iterations", 0).toInt();
+        account.defaultPassword =
+            account.iterations > 0
+                ? settings.value("defaultPassword").toBool()
+                : hashPassword(QString::fromLatin1(kDefaultAdminPassword), account.salt, 0) ==
+                      account.passwordHash;
         if (!account.username.isEmpty()) {
             m_accounts.append(account);
         }
@@ -210,6 +246,8 @@ void UserModeManager::saveAccounts() const {
         settings.setValue("username", m_accounts[i].username);
         settings.setValue("passwordHash", m_accounts[i].passwordHash);
         settings.setValue("salt", m_accounts[i].salt);
+        settings.setValue("iterations", m_accounts[i].iterations);
+        settings.setValue("defaultPassword", m_accounts[i].defaultPassword);
     }
     settings.endArray();
 }

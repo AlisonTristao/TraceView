@@ -4,7 +4,12 @@
 <context>
     <name>AgentAppTools</name>
     <message>
-        <location filename="../lib/core/agentapptools.cpp" line="+68"/>
+        <location filename="../lib/core/agentapptools.cpp" line="+56"/>
+        <source>&quot;Yes to All&quot; allows everything from now on without asking again, firmware updates, deletions and device scripts included. You can take it back in Settings &gt; Connections &gt; AI assistants.</source>
+        <translation>«Да для всех» разрешает с этого момента всё без повторных вопросов, включая обновление прошивки, удаление и скрипты устройств. Отменить это можно в разделе «Настройки &gt; Подключения &gt; ИИ-ассистенты».</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>AI Assistant</source>
         <translation>ИИ-ассистент</translation>
     </message>
@@ -18,7 +23,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 Разрешить ему подключать устройства и отправлять им команды, пока доступ ИИ-ассистентов не будет выключен или TraceView не закроется?</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+93"/>
+        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+91"/>
         <source>An AI assistant created workspace &quot;%1&quot;.</source>
         <translation>ИИ-ассистент создал рабочее пространство «%1».</translation>
     </message>
@@ -43,6 +48,11 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Изменить виджет (ИИ-ассистент)</translation>
     </message>
     <message>
+        <location line="+74"/>
+        <source>bring back how a device is reached, or its script</source>
+        <translation>восстановить способ подключения устройства или его скрипт</translation>
+    </message>
+    <message>
         <location filename="../lib/core/agentapptools_project.cpp" line="+66"/>
         <source>New Project</source>
         <translation>Новый проект</translation>
@@ -63,7 +73,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>ИИ-ассистент хочет открыть «%1». Несохранённые изменения текущего проекта будут потеряны.</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+103"/>
         <source>Add to Gallery</source>
         <translation>Добавить в галерею</translation>
     </message>
@@ -83,7 +93,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>ИИ-ассистент хочет удалить панель «%1» из галереи. Это действие нельзя отменить.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <source>Export Dashboard</source>
         <translation>Экспорт дашборда</translation>
     </message>
@@ -93,36 +103,48 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>ИИ-ассистент хочет перезаписать «%1» панелью из галереи.</translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+65"/>
+        <source>Save Project</source>
+        <translation>Сохранить проект</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>An AI assistant wants to overwrite &quot;%1&quot; with the open project.</source>
+        <translation>ИИ-ассистент хочет перезаписать «%1» открытым проектом.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>An AI assistant saved the project to %1.</source>
         <translation>ИИ-ассистент сохранил проект в %1.</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentdevicetools.cpp" line="+188"/>
-        <location line="+49"/>
+        <location filename="../lib/core/agentdevicetools.cpp" line="+248"/>
+        <location line="+59"/>
         <source>set up how a device is reached</source>
         <translation>настроить подключение к устройству</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+81"/>
         <source>connect a device</source>
         <translation>подключить устройство</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+158"/>
         <location line="+41"/>
-        <location line="+351"/>
-        <location line="+59"/>
+        <location line="+356"/>
+        <location line="+64"/>
         <source>send commands to a device</source>
         <translation>отправить команды устройству</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-737"/>
+        <location line="+57"/>
+        <location line="+438"/>
         <source>run a script that controls a device</source>
         <translation>запустить скрипт, управляющий устройством</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+110"/>
         <source>Firmware Update</source>
         <translation>Обновление прошивки</translation>
     </message>
@@ -137,7 +159,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Загрузка прошивки на %1: %2%</translation>
     </message>
     <message>
-        <location line="+338"/>
+        <location line="+339"/>
         <source>Remove a network</source>
         <translation>Удалить сеть</translation>
     </message>
@@ -177,7 +199,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>ИИ-ассистент хочет удалить палитру «%1».</translation>
     </message>
     <message>
-        <location line="+318"/>
+        <location line="+324"/>
         <source>Export Captured Frames</source>
         <translation>Экспорт захваченных фреймов</translation>
     </message>
@@ -368,7 +390,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
     </message>
     <message>
         <location filename="../lib/dashboard/widgets/barchartwidget.cpp" line="+116"/>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+31"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+32"/>
         <location filename="../lib/dashboard/widgets/gaugepainting_p.h" line="+230"/>
         <source>--</source>
         <translation>--</translation>
@@ -385,12 +407,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>%1  %2</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+80"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+77"/>
         <source>Fig. %1</source>
         <translation>Рис. %1</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+578"/>
+        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+558"/>
         <source>A-B %1 s</source>
         <translation>A-B %1 с</translation>
     </message>
@@ -400,7 +422,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>A-B %1 отсчётов</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>min %1</source>
         <translation>мин %1</translation>
     </message>
@@ -435,7 +457,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>скз %1</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-61"/>
         <source>%1 Hz</source>
         <translation>%1 Гц</translation>
     </message>
@@ -450,7 +472,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>%1 с</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-41"/>
         <source>paused</source>
         <translation>пауза</translation>
     </message>
@@ -523,7 +545,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>При отпускании</translation>
     </message>
     <message>
-        <location line="+421"/>
+        <location line="+428"/>
         <source>Red</source>
         <translation>Красный</translation>
     </message>
@@ -604,12 +626,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Удалить виджет</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Remove Widgets</source>
         <translation>Удалить виджеты</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+25"/>
         <source>Move Widget</source>
         <translation>Переместить виджет</translation>
     </message>
@@ -619,7 +641,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Изменить размер виджета</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+33"/>
         <source>Rename Widget</source>
         <translation>Переименовать виджет</translation>
     </message>
@@ -648,11 +670,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <source>Ungroup Widgets</source>
         <translation>Разгруппировать виджеты</translation>
     </message>
+    <message>
+        <location filename="../lib/core/agentapptools_view.cpp" line="+254"/>
+        <location filename="../lib/dashboard/dashboardcommands.cpp" line="-117"/>
+        <source>Resize Canvas</source>
+        <translation>Изменить размер холста</translation>
+    </message>
 </context>
 <context>
     <name>DashboardGallery</name>
     <message>
-        <location filename="../lib/project/dashboardgallery.cpp" line="+98"/>
+        <location filename="../lib/project/dashboardgallery.cpp" line="+111"/>
         <source>The name can&apos;t be empty.</source>
         <translation>Имя не может быть пустым.</translation>
     </message>
@@ -672,24 +700,25 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Имя слишком длинное (не более 100 символов).</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+73"/>
         <source>The built-in example can&apos;t be changed.</source>
         <translation>Встроенный пример нельзя изменить.</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+5"/>
+        <location line="+96"/>
         <source>Couldn&apos;t read the dashboard file.</source>
         <translation>Не удалось прочитать файл дашборда.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-80"/>
         <location line="+4"/>
         <source>Couldn&apos;t write the dashboard file.</source>
         <translation>Не удалось записать файл дашборда.</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>A dashboard with that name already exists.</source>
         <translation>Дашборд с таким именем уже существует.</translation>
     </message>
@@ -702,6 +731,11 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <location line="+14"/>
         <source>Couldn&apos;t delete the dashboard file.</source>
         <translation>Не удалось удалить файл дашборда.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>That is the dashboard&apos;s own file. Choose another place.</source>
+        <translation>Это файл самой панели. Выберите другое место.</translation>
     </message>
 </context>
 <context>
@@ -732,7 +766,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>BLE</translation>
     </message>
     <message>
-        <location filename="../lib/devices/device.cpp" line="+292"/>
+        <location filename="../lib/devices/device.cpp" line="+321"/>
         <source>auto</source>
         <translation>авто</translation>
     </message>
@@ -758,7 +792,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>DialogPresenter</name>
     <message>
-        <location filename="../lib/theme/dialogpresenter.cpp" line="+95"/>
+        <location filename="../lib/theme/dialogpresenter.cpp" line="+97"/>
         <source>Back</source>
         <translation>Назад</translation>
     </message>
@@ -959,7 +993,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>   jitter --</translation>
     </message>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+94"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+96"/>
         <source>Decode failure: %1</source>
         <translation>Ошибка декодирования: %1</translation>
     </message>
@@ -1074,34 +1108,39 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Ошибка</translation>
     </message>
     <message>
-        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+26"/>
+        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+29"/>
         <source>&lt;b&gt;JavaScript&lt;/b&gt;, run live against this device&apos;s real traffic.&lt;br&gt;&lt;br&gt;&lt;b&gt;Define to react to traffic:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- called for a telemetry value already subscribed elsewhere (e.g. a Dashboard chart). &lt;code&gt;sample&lt;/code&gt; has &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- called for each chunk of text this device&apos;s console/serial channel sends back.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- called when this device connects or disconnects.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- called for a one-off status update (session established/failed, a subscription rejected, a sendCommand() result, ...) -- the same text the status bar shows. &lt;code&gt;severity&lt;/code&gt; is one of &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- called when this device reports its info block (firmware version, chip, partition, ...). &lt;code&gt;info&lt;/code&gt; is an array of &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Call any time:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- write to the output pane.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- send a command to this device.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- send text over its console channel.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; every &lt;code&gt;ms&lt;/code&gt; milliseconds until cancelled.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; once, &lt;code&gt;ms&lt;/code&gt; milliseconds from now.</source>
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;, выполняется в реальном времени на настоящем трафике этого устройства.&lt;br&gt;&lt;br&gt;&lt;b&gt;Определите, чтобы реагировать на трафик:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- вызывается для значения телеметрии, на которое уже есть подписка в другом месте (например, график на Dashboard). &lt;code&gt;sample&lt;/code&gt; содержит &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- вызывается для каждого фрагмента текста, который возвращает консольный/последовательный канал этого устройства.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- вызывается при подключении или отключении этого устройства.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- вызывается для разового обновления статуса (сессия установлена/не удалась, подписка отклонена, результат sendCommand(), ...) -- тот же текст, что показывает строка состояния. &lt;code&gt;severity&lt;/code&gt; — одно из &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- вызывается, когда устройство сообщает свой информационный блок (версия прошивки, чип, раздел, ...). &lt;code&gt;info&lt;/code&gt; — массив &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Можно вызывать в любой момент:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- вывести в панель вывода.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- отправить команду этому устройству.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- отправить текст по его консольному каналу.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- выполнять &lt;code&gt;fn&lt;/code&gt; каждые &lt;code&gt;ms&lt;/code&gt; миллисекунд до отмены.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- выполнить &lt;code&gt;fn&lt;/code&gt; один раз через &lt;code&gt;ms&lt;/code&gt; миллисекунд.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+52"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+69"/>
         <source>No published releases found.</source>
         <translation>Опубликованные версии не найдены.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+29"/>
         <source>Couldn&apos;t parse the latest release&apos;s version.</source>
         <translation>Не удалось разобрать версию последнего релиза.</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+24"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+31"/>
+        <source>The downloaded update changed after it was checked, so it was not installed. Check for updates again.</source>
+        <translation>Загруженное обновление изменилось после проверки, поэтому оно не установлено. Проверьте наличие обновлений ещё раз.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Обновлениями управляет Flatpak. Используйте &apos;flatpak update&apos;.</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+62"/>
-        <location line="+104"/>
+        <location line="+17"/>
+        <location line="+99"/>
+        <location line="+128"/>
         <source>Downloaded installer not found: %1</source>
         <translation>Загруженный установщик не найден: %1</translation>
     </message>
     <message>
-        <location line="-161"/>
+        <location line="-219"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>Не удалось запустить установщик пакетов Android.</translation>
@@ -1112,12 +1151,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Не удалось передать загруженный APK установщику пакетов.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+93"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>Не удалось записать скрипт обновления.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+17"/>
+        <source>Couldn&apos;t start the update script.</source>
+        <translation>Не удалось запустить скрипт обновления.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>Для автоматической установки нужно запускать AppImage. Скачайте AppImage со страницы релиза.</translation>
     </message>
@@ -1137,12 +1181,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Загруженный файл не является поддерживаемым AppImage.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+43"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>Обновление установлено, но перезапуск не удался. Закройте TraceView и снова откройте AppImage.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+23"/>
         <source>Couldn&apos;t open the downloaded disk image: %1</source>
         <translation>Не удалось открыть загруженный образ диска: %1</translation>
     </message>
@@ -1151,11 +1195,16 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <source>Automatic install isn&apos;t supported on this platform.</source>
         <translation>Автоматическая установка не поддерживается на этой платформе.</translation>
     </message>
+    <message>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+43"/>
+        <source>the server stopped responding</source>
+        <translation>сервер перестал отвечать</translation>
+    </message>
 </context>
 <context>
     <name>SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+564"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+581"/>
         <source>Scene</source>
         <translation>Сцена</translation>
     </message>
@@ -1297,7 +1346,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>WorkspaceManager</name>
     <message>
-        <location filename="../lib/project/workspacemanager.cpp" line="+203"/>
+        <location filename="../lib/project/workspacemanager.cpp" line="+219"/>
         <source>Default</source>
         <translation>По умолчанию</translation>
     </message>
@@ -1404,7 +1453,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Доступ к USB для %1 запрещён; отключите и снова подключите устройство, чтобы запрос появился снова</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+96"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 бод перезагружает ESP32-S3 в загрузчик; используется 115200</translation>
     </message>
@@ -1647,7 +1696,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::AudioStreamWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+170"/>
+        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+171"/>
         <source>Play audio</source>
         <translation>Воспроизводить звук</translation>
     </message>
@@ -1682,7 +1731,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>без звука</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+183"/>
         <source>Pick a stream topic in the properties</source>
         <translation>Выберите потоковый топик в свойствах</translation>
     </message>
@@ -1801,7 +1850,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::BtpBackend</name>
     <message>
-        <location filename="../lib/protocol/btpbackend.cpp" line="+290"/>
+        <location filename="../lib/protocol/btpbackend.cpp" line="+303"/>
         <source>Robot 0x%1 is online but its catalog has not arrived — check the hub (hub -manifest)</source>
         <translation>Робот 0x%1 в сети, но его каталог не пришёл — проверьте хаб (hub -manifest)</translation>
     </message>
@@ -1826,7 +1875,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>SUBSCRIBE отклонён для %1 (статус 0x%2, ошибка 0x%3)</translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+114"/>
+        <source>The device&apos;s topic list could not be saved for offline use (%1)</source>
+        <translation>Не удалось сохранить список топиков устройства для работы без подключения (%1)</translation>
+    </message>
+    <message>
+        <location line="+61"/>
         <source>HELLO rejected</source>
         <translation>HELLO отклонён</translation>
     </message>
@@ -1856,17 +1910,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Сессия BTP установлена (HELLO_RESULT=SUCCESS)</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+46"/>
         <source>BTP/%1</source>
         <translation>BTP/%1</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+23"/>
         <source>device returned to console (BTP/1 CONSOLE)</source>
         <translation>устройство вернулось в консоль (BTP/1 CONSOLE)</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+210"/>
         <source>Dropped an unsealed frame on a sealed direct session (check the robot&apos;s channel-B password)</source>
         <translation>Отброшен незапечатанный фрейм в запечатанном прямом сеансе (проверьте пароль канала B робота)</translation>
     </message>
@@ -1876,27 +1930,27 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Отброшен незапечатанный фрейм в запечатанном канале хаба (проверьте пароль канала B робота)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+21"/>
         <source>the device encrypts its messages, and no password is set for it</source>
         <translation>устройство шифрует свои сообщения, а пароль для него не задан</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+22"/>
         <source>its messages do not open with the password set (wrong password?)</source>
         <translation>его сообщения не расшифровываются заданным паролем (неверный пароль?)</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <source>Can&apos;t read the device: %1</source>
         <translation>Не удаётся прочитать устройство: %1</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+73"/>
         <source>transport rejected an outbound BTP frame: %1</source>
         <translation>транспорт отклонил исходящий фрейм BTP: %1</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>terminal input not sent: endpoint key not configured</source>
         <translation>ввод терминала не отправлен: ключ конечной точки не настроен</translation>
     </message>
@@ -1906,7 +1960,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>ввод терминала не отправлен: не удалось запечатать</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-465"/>
         <source>BTP handshake failed: %1</source>
         <translation>Ошибка установления соединения BTP: %1</translation>
     </message>
@@ -1914,7 +1968,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::BtpMonitorTab</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+243"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+244"/>
         <location line="+85"/>
         <source>Pause</source>
         <translation>Пауза</translation>
@@ -2029,13 +2083,19 @@ Allow it to connect devices and send them commands until AI assistant access is 
     </message>
     <message>
         <location line="+8"/>
+        <location line="+11"/>
         <source>Export Captured Frames</source>
         <translation>Экспорт захваченных фреймов</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-10"/>
         <source>JSON Lines (*.jsonl);;CSV (*.csv)</source>
         <translation>JSON Lines (*.jsonl);;CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Couldn&apos;t write %1: %2</source>
+        <translation>Не удалось записать %1: %2</translation>
     </message>
 </context>
 <context>
@@ -2091,7 +2151,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>Время между отсчётами (Ts), а не время прихода кадра — прошедшее время для N отсчётов равно Ts * N.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <location line="+436"/>
         <source> pts</source>
         <translation> pts</translation>
@@ -2382,7 +2442,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::ClockSync</name>
     <message>
-        <location filename="../lib/protocol/clocksync.cpp" line="+164"/>
+        <location filename="../lib/protocol/clocksync.cpp" line="+165"/>
         <source>clock sync failed: %1 [RTT %2ms]</source>
         <translation>ошибка синхронизации часов: %1 [RTT %2ms]</translation>
     </message>
@@ -2395,7 +2455,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::CommandClient</name>
     <message>
-        <location filename="../lib/protocol/commandclient.cpp" line="+49"/>
+        <location filename="../lib/protocol/commandclient.cpp" line="+52"/>
+        <source>the connection was closed</source>
+        <translation>соединение закрыто</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>not connected to a device that takes commands</source>
         <translation>нет подключения к устройству, принимающему команды</translation>
     </message>
@@ -2416,6 +2481,7 @@ Allowed: %1</source>
     </message>
     <message numerus="yes">
         <location line="+1"/>
+        <location line="+131"/>
         <source>command not sent: %n command(s) still waiting for a result</source>
         <translation>
             <numerusform>команда не отправлена: %n команда ещё ждёт результата</numerusform>
@@ -2424,12 +2490,32 @@ Allowed: %1</source>
         </translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="-22"/>
+        <source>%1: no connection, it goes out as soon as the robot is back</source>
+        <translation>%1: нет соединения, будет отправлено, как только робот вернётся</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>command not sent: no connection to the robot</source>
+        <translation>команда не отправлена: нет соединения с роботом</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>%1: not sent, the robot restarted meanwhile</source>
+        <translation>%1: не отправлено, робот за это время перезапустился</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>connection lost: the commands still waiting were discarded</source>
+        <translation>соединение потеряно: ожидавшие команды отброшены</translation>
+    </message>
+    <message>
+        <location line="+94"/>
         <source>no result within 5 s</source>
         <translation>нет результата за 5 s</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+9"/>
         <source>%1: no result within 5 s (it may still be running)</source>
         <translation>%1: нет результата за 5 s (возможно, ещё выполняется)</translation>
     </message>
@@ -2439,7 +2525,7 @@ Allowed: %1</source>
         <translation>%1: нет результата за 5 s; возможно, ещё выполняется</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+25"/>
         <source>command failed (status 0x%1, error 0x%2): %3</source>
         <translation>команда не выполнена (статус 0x%1, ошибка 0x%2): %3</translation>
     </message>
@@ -2507,7 +2593,7 @@ Allowed: %1</source>
         <translation>Это произошло сразу после обновления с версии v%1.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>What were you doing?</source>
         <translation>Что вы делали?</translation>
     </message>
@@ -2527,12 +2613,17 @@ Allowed: %1</source>
         <translation>Трассировка стека</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
+        <source>Update log (last %1 lines)</source>
+        <translation>Журнал обновления (последние строки: %1)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Log (last %1 lines)</source>
         <translation>Журнал (последние строк: %1)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+14"/>
         <source>Copy report</source>
         <translation>Копировать отчёт</translation>
     </message>
@@ -2569,19 +2660,25 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Open issue</source>
-        <translation>Открыть issue</translation>
+        <location line="+6"/>
+        <source>Open on GitHub</source>
+        <translation>Открыть на GitHub</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copies the report and opens the issue page — paste it there.</source>
-        <translation>Копирует отчёт и открывает страницу issue — вставьте его туда.</translation>
+        <source>The browser could not be opened. Use Save… instead.</source>
+        <translation>Не удалось открыть браузер. Используйте «Сохранить…».</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Opens GitHub with this report already filled in; the text goes to GitHub at that moment. It becomes public when you submit it there.</source>
+        <translation>Открывает GitHub с уже заполненным отчётом; в этот момент текст передаётся на GitHub. Он станет публичным после отправки.</translation>
     </message>
 </context>
 <context>
     <name>traceview::DashboardCell</name>
     <message>
-        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+514"/>
+        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+512"/>
         <source>Sample rate</source>
         <translation>Частота выборки</translation>
     </message>
@@ -2854,7 +2951,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardGalleryDialog</name>
     <message>
-        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+28"/>
+        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+27"/>
         <source>Dashboard Gallery</source>
         <translation>Галерея дашбордов</translation>
     </message>
@@ -2922,17 +3019,17 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+26"/>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Export Dashboard</source>
         <translation>Экспорт дашборда</translation>
     </message>
     <message>
-        <location line="-9"/>
+        <location line="-6"/>
         <source>TraceView Project (*.tvproj)</source>
         <translation>Проект TraceView (*.tvproj)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Couldn&apos;t write &quot;%1&quot;.</source>
         <translation>Не удалось записать &quot;%1&quot;.</translation>
     </message>
@@ -2940,7 +3037,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardGrid</name>
     <message>
-        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+151"/>
+        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+168"/>
         <source>Bring to Front</source>
         <translation>На передний план</translation>
     </message>
@@ -3027,12 +3124,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceCard</name>
     <message>
-        <location filename="../lib/devices/devicecard.cpp" line="+287"/>
+        <location filename="../lib/devices/devicecard.cpp" line="+330"/>
         <source>%1 dBm</source>
         <translation>%1 dBm</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>ID %1</source>
         <translation>ID %1</translation>
     </message>
@@ -3082,9 +3179,29 @@ Allowed: %1</source>
         <translation>сохранено при последнем подключении</translation>
     </message>
     <message>
+        <location line="+7"/>
+        <source>script off</source>
+        <translation>скрипт выключен</translation>
+    </message>
+    <message>
         <location line="+22"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <location line="-240"/>
+        <source>Disconnect</source>
+        <translation>Отключить</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Connect</source>
+        <translation>Подключить</translation>
     </message>
 </context>
 <context>
@@ -3176,12 +3293,12 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+238"/>
+        <location line="+244"/>
         <source>e.g. robot1.local</source>
         <translation>напр. robot1.local</translation>
     </message>
     <message>
-        <location line="-231"/>
+        <location line="-237"/>
         <source>Use reported</source>
         <translation>Взять сообщённый</translation>
     </message>
@@ -3207,25 +3324,25 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+225"/>
         <source>Connected</source>
         <translation>Подключено</translation>
     </message>
     <message>
-        <location line="-219"/>
-        <location line="+219"/>
+        <location line="-225"/>
+        <location line="+225"/>
         <source>Disconnected</source>
         <translation>Отключено</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-222"/>
         <location line="+3"/>
-        <location line="+132"/>
+        <location line="+134"/>
         <source>(not connected yet)</source>
         <translation>(ещё не подключено)</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-127"/>
         <source>Status:</source>
         <translation>Состояние:</translation>
     </message>
@@ -3260,7 +3377,7 @@ Allowed: %1</source>
         <translation>Применить настройки выше и (пере)подключиться сейчас, не закрывая это окно.</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>%1 (last connection)</source>
         <translation>%1 (последнее подключение)</translation>
     </message>
@@ -3271,7 +3388,7 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>(saved from the last connection)</source>
         <translation>(сохранено при последнем подключении)</translation>
     </message>
@@ -3286,7 +3403,7 @@ Allowed: %1</source>
         <translation>устройство сообщает: %1</translation>
     </message>
     <message>
-        <location line="-215"/>
+        <location line="-221"/>
         <source>Reported by device</source>
         <translation>Сообщено устройством</translation>
     </message>
@@ -3294,7 +3411,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceConnection</name>
     <message>
-        <location filename="../lib/core/deviceconnection.cpp" line="+171"/>
+        <location filename="../lib/core/deviceconnection.cpp" line="+130"/>
+        <source>This version of TraceView has no support for this kind of connection</source>
+        <translation>Эта версия TraceView не поддерживает такой тип подключения</translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>transport rejected %1 bytes</source>
         <translation>транспорт отклонил %1 байт</translation>
     </message>
@@ -3302,7 +3424,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceLinksTable</name>
     <message>
-        <location filename="../lib/devices/devicelinkstable.cpp" line="+91"/>
+        <location filename="../lib/devices/devicelinkstable.cpp" line="+93"/>
         <source>On</source>
         <translation>Вкл.</translation>
     </message>
@@ -3511,7 +3633,7 @@ Allowed: %1</source>
         <translation>// Скрипт для этого блока</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>No log output yet</source>
         <translation>Вывода журнала пока нет</translation>
     </message>
@@ -3520,20 +3642,44 @@ Allowed: %1</source>
         <source>Error: %1</source>
         <translation>Ошибка: %1</translation>
     </message>
+    <message>
+        <location line="+8"/>
+        <source>Run script</source>
+        <translation>Запустить скрипт</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>This script came with the project file and is off. Read it before running it: it can send commands to the device.</source>
+        <translation>Этот скрипт пришёл с файлом проекта и выключен. Прочитайте его перед запуском: он может отправлять команды устройству.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This script was stopped because one of its calls took too long.</source>
+        <translation>Этот скрипт остановлен: один из его вызовов выполнялся слишком долго.</translation>
+    </message>
 </context>
 <context>
     <name>traceview::DiagramScriptRuntime</name>
     <message>
-        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+40"/>
-        <location line="+99"/>
+        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+54"/>
+        <location line="+152"/>
         <source>Line %1: %2</source>
         <translation>Строка %1: %2</translation>
     </message>
     <message>
-        <location line="-96"/>
-        <location line="+99"/>
+        <location line="-116"/>
         <source>Error: %1</source>
         <translation>Ошибка: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>The script was stopped: one call ran for more than %1 s.</source>
+        <translation>Скрипт остановлен: один вызов выполнялся дольше %1 с.</translation>
+    </message>
+    <message>
+        <location line="+109"/>
+        <source>Too many timers: only %1 can run at once.</source>
+        <translation>Слишком много таймеров: одновременно могут работать только %1.</translation>
     </message>
 </context>
 <context>
@@ -3563,7 +3709,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::FrameTableModel</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-354"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-366"/>
         <source>decode error</source>
         <translation>ошибка декодирования</translation>
     </message>
@@ -3739,7 +3885,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::HomePage</name>
     <message>
-        <location filename="../lib/core/homepage.cpp" line="+291"/>
+        <location filename="../lib/core/homepage.cpp" line="+293"/>
         <source>The deep scan found nothing new.</source>
         <translation>Глубокий поиск не нашёл ничего нового.</translation>
     </message>
@@ -3848,7 +3994,7 @@ Allowed: %1</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+16"/>
+        <location line="+18"/>
         <location line="+114"/>
         <source>%n widget(s)</source>
         <translation>
@@ -4265,11 +4411,11 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Enter your developer username and password.</source>
-        <translation>Введите имя пользователя и пароль разработчика.</translation>
+        <source>Enter your developer username and password. This only locks the editing tools: it does not protect your files, your settings or the robot.</source>
+        <translation>Введите имя пользователя и пароль разработчика. Это блокирует только инструменты редактирования: ваши файлы, настройки и робот этим не защищены.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Username:</source>
         <translation>Имя пользователя:</translation>
     </message>
@@ -4292,7 +4438,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::MainWindow</name>
     <message numerus="yes">
-        <location filename="../lib/core/mainwindow.cpp" line="+248"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+250"/>
         <source>This device carries %n other device(s) (%1). Remove or repoint them first.</source>
         <translation>
             <numerusform>Это устройство несёт ещё %n устройство (%1). Сначала удалите или перенаправьте его.</numerusform>
@@ -4306,7 +4452,7 @@ Allowed: %1</source>
         <translation>, </translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+350"/>
         <source>Script bridge is off.</source>
         <translation>Мост для скриптов выключен.</translation>
     </message>
@@ -4357,7 +4503,7 @@ Allowed: %1</source>
         <translation>ИИ-ассистент отключён: %1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+409"/>
+        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+430"/>
         <source>Pending</source>
         <translation>Ожидание</translation>
     </message>
@@ -4502,7 +4648,7 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+224"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+277"/>
         <source>Later</source>
         <translation>Позже</translation>
     </message>
@@ -4638,7 +4784,7 @@ Drops: %2</source>
         <translation>Разгруппировать</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+303"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>Отменить</translation>
@@ -4680,12 +4826,12 @@ Drops: %2</source>
         <translation>Уменьшить холст</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Grow the canvas</source>
         <translation>Увеличить холст</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <source>Grid 1× (standard)</source>
         <translation>Сетка 1× (стандартная)</translation>
     </message>
@@ -4743,12 +4889,12 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+62"/>
+        <location line="+70"/>
         <source>Delete Palette</source>
         <translation>Удалить палитру</translation>
     </message>
     <message>
-        <location line="-56"/>
+        <location line="-64"/>
         <source>&amp;Workspace Appearance</source>
         <translation>Оформление &amp;рабочей области</translation>
     </message>
@@ -4758,7 +4904,7 @@ Drops: %2</source>
         <translation>Закрепить текущее оформление за этой рабочей областью</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+29"/>
         <source>Save Appearance Preset</source>
         <translation>Сохранить набор оформления</translation>
     </message>
@@ -4783,7 +4929,7 @@ Drops: %2</source>
         <translation>Удалить палитру «%1»?</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+43"/>
         <source>This workspace now keeps its own appearance.</source>
         <translation>Теперь у этой рабочей области своё оформление.</translation>
     </message>
@@ -4817,17 +4963,17 @@ Drops: %2</source>
 %3</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-322"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-332"/>
         <source>Notifications</source>
         <translation>Уведомления</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+140"/>
         <source>Close</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_links.cpp" line="+245"/>
+        <location filename="../lib/core/mainwindow_links.cpp" line="+237"/>
         <source>%1: found at %2</source>
         <translation>%1: найден на %2</translation>
     </message>
@@ -4837,26 +4983,26 @@ Drops: %2</source>
         <translation>%1: пробую %2</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="+108"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="+109"/>
         <source>The current project has unsaved changes. Save them first?</source>
         <translation>В текущем проекте есть несохранённые изменения. Сохранить их сначала?</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <location line="+8"/>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+8"/>
         <location line="+12"/>
         <source>Add to Gallery</source>
         <translation>Добавить в галерею</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-34"/>
         <source>Dashboard name:</source>
         <translation>Имя дашборда:</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>The gallery already has a dashboard named &quot;%1&quot;. Replace it?</source>
         <translation>В галерее уже есть дашборд &quot;%1&quot;. Заменить его?</translation>
     </message>
@@ -4889,6 +5035,11 @@ Drops: %2</source>
         <location line="+2"/>
         <source>Saved &quot;%1&quot; to the gallery.</source>
         <translation>&quot;%1&quot; сохранён в галерее.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>This project was saved by a newer version of TraceView. Parts of it may be missing here, so Save asks for a new file instead of replacing this one.</source>
+        <translation>Этот проект сохранён более новой версией TraceView. Некоторые его части могут здесь отсутствовать, поэтому при сохранении запрашивается новый файл, а этот не заменяется.</translation>
     </message>
     <message>
         <location filename="../lib/core/mainwindow_home.cpp" line="+153"/>
@@ -4939,7 +5090,7 @@ Drops: %2</source>
         <translation>«%1» добавлен в проект.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="+313"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="+345"/>
         <source>not connected</source>
         <translation>не подключено</translation>
     </message>
@@ -4949,12 +5100,12 @@ Drops: %2</source>
         <translation>Прошивка</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-134"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-184"/>
         <source>Update available: v%1</source>
         <translation>Доступно обновление: v%1</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+45"/>
         <source>Up to date (v%1)</source>
         <translation>Актуальная версия (v%1)</translation>
     </message>
@@ -4972,13 +5123,12 @@ Drops: %2</source>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+40"/>
-        <location line="+37"/>
+        <location line="+33"/>
         <source>Update</source>
         <translation>Обновить</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-49"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>Для автоматической установки нужно запускать AppImage. Скачайте AppImage со страницы релиза.</translation>
     </message>
@@ -4993,18 +5143,23 @@ Drops: %2</source>
         <translation>В этом релизе нет SHA256SUMS.txt для проверки загрузки, поэтому его нельзя установить автоматически. Открываю страницу релиза.</translation>
     </message>
     <message>
-        <location line="-61"/>
-        <location line="+66"/>
+        <location line="-63"/>
+        <location line="+68"/>
         <source>Downloading TraceView %1...</source>
         <translation>Загрузка TraceView %1...</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+42"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>Подтвердите установку в установщике Android.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+38"/>
+        <source>The update to v%1 was not completed. TraceView is still on v%2.</source>
+        <translation>Обновление до v%1 не завершено. TraceView по-прежнему версии v%2.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Close TraceView</source>
         <translation>Закрыть TraceView</translation>
     </message>
@@ -5023,7 +5178,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Закрыть приложение</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+74"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+79"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="-49"/>
         <source>Devices</source>
         <translation>Устройства</translation>
@@ -5045,12 +5200,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Имя:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-852"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="-395"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="-401"/>
         <source>&amp;Help</source>
         <translation>&amp;Справка</translation>
     </message>
@@ -5085,7 +5240,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Рабочее пространство «%1» создано.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Delete Workspace</source>
         <translation>Удалить рабочее пространство</translation>
     </message>
@@ -5095,12 +5250,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Удалить рабочее пространство «%1»? Это действие нельзя отменить.</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Deleted workspace &quot;%1&quot;.</source>
         <translation>Рабочее пространство «%1» удалено.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+840"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>Добавить виджет</translation>
@@ -5202,7 +5357,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Показать панели Слои/Свойства</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+77"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+79"/>
         <source>New Device</source>
         <translation>Новое устройство</translation>
     </message>
@@ -5217,7 +5372,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1: робот перестал отвечать (связь с хабом ещё есть)</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+57"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+61"/>
         <source>No devices configured</source>
         <translation>Устройства не настроены</translation>
     </message>
@@ -5226,6 +5381,16 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <location filename="../lib/core/mainwindow_hub.cpp" line="-2"/>
         <source>(unnamed)</source>
         <translation>(без имени)</translation>
+    </message>
+    <message>
+        <location line="+270"/>
+        <source>%1: a different robot now answers at %2 (expected %3, got %4)</source>
+        <translation>%1: по адресу %2 теперь отвечает другой робот (ожидался %3, получен %4)</translation>
+    </message>
+    <message>
+        <location line="+165"/>
+        <source>The script of &quot;%1&quot; was stopped: it froze the app for too long.</source>
+        <translation>Скрипт «%1» остановлен: он слишком долго блокировал приложение.</translation>
     </message>
     <message>
         <location filename="../lib/core/appearancecatalog.cpp" line="-183"/>
@@ -5283,7 +5448,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Dashboard</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+137"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="-292"/>
         <source>%1: this BLE address now answers as a different robot (expected %2, got %3)</source>
         <translation>%1: этот BLE-адрес теперь отвечает как другой робот (ожидался %2, получен %3)</translation>
     </message>
@@ -5293,17 +5458,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Ключ «%1» уже используется другим виджетом.</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="-180"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="-217"/>
         <source>New Project</source>
         <translation>Новый проект</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+77"/>
         <source>Started a new project.</source>
         <translation>Начат новый проект.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <location line="+17"/>
         <source>Save Project</source>
         <translation>Сохранить проект</translation>
@@ -5315,13 +5480,14 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+15"/>
-        <location line="+72"/>
+        <location line="+73"/>
         <location line="+4"/>
+        <location line="+5"/>
         <source>Open Project</source>
         <translation>Открыть проект</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="-285"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="-316"/>
         <source>Open Log File</source>
         <translation>Открыть файл журнала</translation>
     </message>
@@ -5336,7 +5502,27 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Обновление OTA</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+20"/>
+        <source>Firmware Upload</source>
+        <translation>Загрузка прошивки</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A firmware is being installed. Closing now stops it, and the device stays in its recovery until it receives a whole image.</source>
+        <translation>Идёт установка прошивки. Если закрыть сейчас, она прервётся, и устройство останется в режиме восстановления, пока не получит полный образ.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop and close</source>
+        <translation>Остановить и закрыть</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep installing</source>
+        <translation>Продолжить установку</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>BTP Traffic</source>
         <translation>Трафик BTP</translation>
     </message>
@@ -5347,7 +5533,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="+377"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="+383"/>
         <source>(No Recent Projects)</source>
         <translation>(Нет недавних проектов)</translation>
     </message>
@@ -5511,12 +5697,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     <name>traceview::ManageUsersDialog</name>
     <message>
         <location filename="../lib/core/manageusersdialog.cpp" line="+18"/>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Manage Developer Users</source>
         <translation>Управление пользователями-разработчиками</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-14"/>
         <source>Add...</source>
         <translation>Добавить...</translation>
     </message>
@@ -5531,7 +5717,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Сменить пароль...</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+13"/>
+        <source>These accounts only lock the editing tools. They do not protect your files, your settings or the robot from someone using this computer.</source>
+        <translation>Эти учётные записи блокируют только инструменты редактирования. Они не защищают ваши файлы, настройки и робота от тех, кто пользуется этим компьютером.</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <location line="+5"/>
         <location line="+6"/>
         <source>Add User</source>
@@ -5769,7 +5960,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::OtaClient</name>
     <message>
-        <location filename="../lib/ota/otaclient.cpp" line="+153"/>
+        <location filename="../lib/ota/otaclient.cpp" line="+161"/>
         <source>Something answered at this address, but not a TraceKit recovery.</source>
         <translation>По этому адресу кто-то ответил, но это не режим восстановления TraceKit.</translation>
     </message>
@@ -5779,43 +5970,53 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Нет адреса для этого устройства: подключите его по TCP или задайте адрес OTA в настройках устройства.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
+        <source>Upload cancelled. A device already in its recovery stays there until it receives a whole image.</source>
+        <translation>Загрузка отменена. Устройство, уже находящееся в режиме восстановления, останется в нём, пока не получит полный образ.</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <location line="+110"/>
         <source>No address for this device.</source>
         <translation>Нет адреса для этого устройства.</translation>
     </message>
     <message>
-        <location line="-103"/>
+        <location line="-104"/>
         <source>Couldn&apos;t open %1</source>
         <translation>Не удалось открыть %1</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>%1 is not an ESP application image (use the firmware.bin of the build, not the merged or bootloader one).</source>
         <translation>%1 не является образом приложения ESP (используйте firmware.bin из сборки, а не объединённый образ или загрузчик).</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+31"/>
         <source>The recovery is already writing another upload.</source>
         <translation>Режим восстановления уже записывает другую загрузку.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>The image has %1 KB; the app partition holds %2 KB.</source>
         <translation>Размер образа %1 KB; раздел приложения вмещает %2 KB.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>No device password to sign the upload with.</source>
         <translation>Нет пароля устройства для подписи загрузки.</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
         <source>The device refused the signature: wrong password (the device&apos;s password E). %1</source>
         <translation>Устройство отклонило подпись: неверный пароль (пароль E устройства). %1</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+4"/>
+        <source>The device stopped answering during the upload. If it had received the whole image, it may still start it.</source>
+        <translation>Устройство перестало отвечать во время загрузки. Если оно успело получить полный образ, оно ещё может его запустить.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>No device password to sign with.</source>
         <translation>Нет пароля устройства для подписи.</translation>
     </message>
@@ -5843,7 +6044,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Нет рабочего приложения, или так выбрал загрузчик.</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Cannot read the file: %1</source>
         <translation>Не удаётся прочитать файл: %1</translation>
     </message>
@@ -5853,12 +6054,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Это не образ приложения ESP (он должен начинаться с 0xE9). Используйте .bin приложения из build/, а не объединённый.</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+166"/>
         <source>Installed</source>
         <translation>Установлено</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Firmware</source>
         <translation>Прошивка</translation>
     </message>
@@ -5879,13 +6080,13 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+19"/>
-        <location line="+126"/>
-        <location line="+365"/>
+        <location line="+129"/>
+        <location line="+395"/>
         <source>Choose file…</source>
         <translation>Выбрать файл…</translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-536"/>
         <source>New firmware</source>
         <translation>Новая прошивка</translation>
     </message>
@@ -5906,36 +6107,36 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+6"/>
-        <location line="+79"/>
+        <location line="+82"/>
         <source>Back to the application</source>
         <translation>Вернуться в приложение</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-81"/>
         <source>Leave the recovery for the application already installed.</source>
         <translation>Выйти из режима восстановления в уже установленное приложение.</translation>
     </message>
     <message>
         <location line="-9"/>
-        <location line="+87"/>
-        <location line="+501"/>
+        <location line="+90"/>
+        <location line="+531"/>
         <source>Install</source>
         <translation>Установить</translation>
     </message>
     <message>
-        <location line="-501"/>
-        <location line="+365"/>
+        <location line="-531"/>
+        <location line="+395"/>
         <source>Change…</source>
         <translation>Изменить…</translation>
     </message>
     <message>
-        <location line="-364"/>
-        <location line="+500"/>
+        <location line="-394"/>
+        <location line="+530"/>
         <source>Restart and install</source>
         <translation>Перезапустить и установить</translation>
     </message>
     <message>
-        <location line="-468"/>
+        <location line="-498"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer reaches? Without a known network the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 не ответил как режим восстановления за %2 s. Он в сети Wi-Fi, доступной этому компьютеру? Без известной сети режим восстановления поднимает свою («btp-&lt;name&gt;»).</translation>
     </message>
@@ -5950,7 +6151,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Режим восстановления принял образ и запустил его. Подключите устройство, чтобы увидеть его в работе.</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>%1 is running %2.</source>
         <translation>%1 работает на %2.</translation>
     </message>
@@ -5960,13 +6161,13 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1: работает %2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+22"/>
+        <location line="+15"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+49"/>
         <source>Select Firmware</source>
         <translation>Выбрать прошивку</translation>
     </message>
@@ -5977,17 +6178,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+20"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Install Firmware</source>
         <translation>Установить прошивку</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
         <source>Password of %1 (the one its key was provisioned with). It stays on this computer: the upload is signed with it.</source>
         <translation>Пароль %1 (тот, с которым был создан его ключ). Он остаётся на этом компьютере: им подписывается загрузка.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>This image was built for %1, and %2 is an %3. Install it anyway?</source>
         <translation>Этот образ собран для %1, а %2 — это %3. Всё равно установить?</translation>
     </message>
@@ -5997,17 +6198,23 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Всё равно установить</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-312"/>
+        <location line="+312"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+35"/>
+        <source>Cancelled before anything was sent.</source>
+        <translation>Отменено до отправки данных.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Leaving the recovery…</source>
         <translation>Выход из режима восстановления…</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+53"/>
         <source>In the recovery</source>
         <translation>В режиме восстановления</translation>
     </message>
@@ -6190,7 +6397,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Имя</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+85"/>
         <source>Checking…</source>
         <translation>Проверка…</translation>
     </message>
@@ -6200,17 +6407,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Загрузить…</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+264"/>
         <source>Uploading… %p%</source>
         <translation>Загрузка… %p%</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>Offline</source>
         <translation>Не в сети</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-284"/>
         <source>asked for (btp -recovery)</source>
         <translation>по запросу (btp -recovery)</translation>
     </message>
@@ -6250,14 +6457,14 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Восстановление</translation>
     </message>
     <message>
-        <location line="+62"/>
-        <location line="+70"/>
         <location line="+75"/>
+        <location line="+77"/>
+        <location line="+91"/>
         <source>(none)</source>
         <translation>(нет)</translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-165"/>
         <source>Connect the device over TCP (or once, so it reports its address), or set its OTA address in Device Settings.</source>
         <translation>Подключите устройство по TCP (или один раз, чтобы оно сообщило свой адрес) или задайте адрес OTA в настройках устройства.</translation>
     </message>
@@ -6287,18 +6494,18 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Выйти из режима восстановления в уже имеющееся приложение.</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+192"/>
+        <location line="+22"/>
+        <location line="+218"/>
         <source>Restarting…</source>
         <translation>Перезапуск…</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-151"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer can reach? Without a known network, the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 не ответил как режим восстановления за %2 s. Он в сети Wi-Fi, доступной этому компьютеру? Без известной сети режим восстановления поднимает свою («btp-&lt;name&gt;»).</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+39"/>
         <source>In recovery</source>
         <translation>В режиме восстановления</translation>
     </message>
@@ -6338,7 +6545,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Недоступно</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+73"/>
         <source>%1 will restart into its recovery and receive %2. Then it starts the new firmware by itself.</source>
         <translation>%1 перезапустится в режим восстановления и получит %2. Затем сам запустит новую прошивку.</translation>
     </message>
@@ -6348,30 +6555,37 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Перезапустить и загрузить</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-228"/>
+        <location line="+228"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+67"/>
+        <source>%1: upload cancelled.</source>
+        <translation>%1: загрузка отменена.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+4"/>
         <location line="+6"/>
-        <location line="+9"/>
-        <location line="+2"/>
+        <location line="+10"/>
+        <location line="+3"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="-197"/>
-        <location line="+61"/>
-        <location line="+22"/>
-        <location line="+25"/>
-        <location line="+78"/>
-        <location line="+11"/>
+        <location line="-254"/>
+        <location line="+85"/>
+        <location line="+20"/>
+        <location line="+35"/>
+        <location line="+101"/>
+        <location line="+13"/>
         <source>Firmware Upload</source>
         <translation>Загрузка прошивки</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-182"/>
         <source>Reported by the running application.</source>
         <translation>Сообщено работающим приложением.</translation>
     </message>
@@ -6381,7 +6595,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Пароль E для %1 (тот, с которым был создан его ключ). Он остаётся на этом компьютере: им подписывается загрузка.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+20"/>
         <source>%1 is not in the recovery, and TraceView is not connected to it to restart it there. Connect it, or send &quot;btp -recovery&quot; from its terminal.</source>
         <translation>%1 не в режиме восстановления, и TraceView не подключён к нему, чтобы перезапустить его туда. Подключите его или отправьте «btp -recovery» из его терминала.</translation>
     </message>
@@ -6578,7 +6792,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::PushButtonConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-743"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-750"/>
         <source>Which device this button&apos;s commands are sent to.</source>
         <translation>На какое устройство отправляются команды этой кнопки.</translation>
     </message>
@@ -6689,14 +6903,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <source>Debounce</source>
         <translation>Подавление дребезга</translation>
     </message>
+    <message>
+        <location line="+88"/>
+        <source>Only for Pulse buttons: a Momentary button acts while it is held, which a question would interrupt.</source>
+        <translation>Только для импульсных кнопок: кратковременная кнопка действует, пока её удерживают, и вопрос прервал бы это.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Asks before the command goes out.</source>
+        <translation>Спрашивает перед отправкой команды.</translation>
+    </message>
 </context>
 <context>
     <name>traceview::PushButtonWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+227"/>
-        <location line="+34"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+270"/>
+        <location line="+44"/>
         <source>Push Button</source>
         <translation>Кнопка</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Send command</source>
+        <translation>Отправить команду</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>Отправить это устройству?</translation>
     </message>
 </context>
 <context>
@@ -6788,7 +7022,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Используется, когда mDNS не отвечает на имя .local робота. Заполняется последним адресом, где он был найден; измените, чтобы задать вручную.</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+109"/>
         <location line="+11"/>
         <source>Automatic (%1)</source>
         <translation>Автоматически (%1)</translation>
@@ -6950,15 +7184,52 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-206"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-211"/>
         <source>Unknown scene &quot;%1&quot;</source>
         <translation>Неизвестная сцена «%1»</translation>
     </message>
 </context>
 <context>
+    <name>traceview::ScriptReviewDialog</name>
+    <message>
+        <location filename="../lib/diagram/scriptreviewdialog.cpp" line="+20"/>
+        <source>Run this project&apos;s scripts?</source>
+        <translation>Запустить скрипты этого проекта?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>These devices have a script that came with the project file and was not accepted on this computer yet. A running script can send commands to the device.</source>
+        <translation>У этих устройств есть скрипт, который пришёл с файлом проекта и ещё не был принят на этом компьютере. Работающий скрипт может отправлять команды устройству.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>and %n more</source>
+        <translation>
+            <numerusform>и ещё %n</numerusform>
+            <numerusform>и ещё %n</numerusform>
+            <numerusform>и ещё %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>To read a script or turn it on later, click the script icon on the device&apos;s card.</source>
+        <translation>Чтобы прочитать скрипт или включить его позже, нажмите значок скрипта на карточке устройства.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Run scripts</source>
+        <translation>Запустить скрипты</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep off</source>
+        <translation>Оставить выключенными</translation>
+    </message>
+</context>
+<context>
     <name>traceview::SerialManager</name>
     <message>
-        <location filename="../lib/core/serialmanager.cpp" line="+119"/>
+        <location filename="../lib/core/serialmanager.cpp" line="+132"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 бод перезагружает ESP32-S3 в загрузчик; используется 115200</translation>
     </message>
@@ -7053,19 +7324,19 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="-217"/>
-        <location line="+383"/>
+        <location line="+390"/>
         <source>Diagnostics</source>
         <translation>Диагностика</translation>
     </message>
     <message>
-        <location line="-382"/>
-        <location line="+478"/>
+        <location line="-389"/>
+        <location line="+484"/>
         <location line="+5"/>
         <source>Updates</source>
         <translation>Обновления</translation>
     </message>
     <message>
-        <location line="-458"/>
+        <location line="-464"/>
         <source>Project and startup preferences shared by the application.</source>
         <translation>Настройки проекта и запуска, общие для приложения.</translation>
     </message>
@@ -7355,7 +7626,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Разрешить ИИ-ассистентам, например Claude, управлять TraceView</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>An assistant connected over MCP can then create workspaces and widgets, read telemetry and take screenshots of this window. Its dashboard edits can be undone.</source>
         <translation>Ассистент, подключённый по MCP, сможет создавать рабочие пространства и виджеты, читать телеметрию и делать снимки этого окна. Его правки панели можно отменить.</translation>
     </message>
@@ -7365,12 +7636,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Разрешать всё без вопросов</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>The assistant can then connect devices, send them commands, flash firmware, delete things and overwrite files without a confirmation each time. Only for assistants you trust.</source>
         <translation>Ассистент сможет подключать устройства, отправлять им команды, прошивать firmware, удалять данные и перезаписывать файлы без подтверждения каждый раз. Только для ассистентов, которым вы доверяете.</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+52"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
@@ -7465,7 +7736,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation> с</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Each notification is deleted this many seconds after it arrived.</source>
         <translation>Каждое уведомление удаляется через указанное число секунд после поступления.</translation>
     </message>
@@ -7550,8 +7821,8 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Последняя проверка</translation>
     </message>
     <message>
-        <location line="-92"/>
-        <location line="+98"/>
+        <location line="-91"/>
+        <location line="+97"/>
         <source>Never</source>
         <translation>Никогда</translation>
     </message>
@@ -7561,7 +7832,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Проверить сейчас</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
         <source>Close app</source>
         <translation>Закрыть приложение</translation>
     </message>
@@ -7608,7 +7879,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SliderConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+199"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+116"/>
         <source>Which device this slider&apos;s commands are sent to.</source>
         <translation>На какое устройство отправляются команды этого ползунка.</translation>
     </message>
@@ -7732,7 +8003,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::TcpTransport</name>
     <message>
-        <location filename="../lib/core/tcptransport.cpp" line="+169"/>
+        <location filename="../lib/core/tcptransport.cpp" line="+183"/>
         <source>TCP connection timed out</source>
         <translation>Истекло время подключения TCP</translation>
     </message>
@@ -7876,7 +8147,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::ToggleSwitchWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+222"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+191"/>
+        <source>Send command</source>
+        <translation>Отправить команду</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>Отправить это устройству?</translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>off</source>
         <translation>выкл</translation>
     </message>
@@ -7889,7 +8170,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::TraceKitDialog</name>
     <message>
-        <location filename="../lib/devices/tracekitdialog.cpp" line="+74"/>
+        <location filename="../lib/devices/tracekitdialog.cpp" line="+81"/>
         <source>%1 — TraceKit</source>
         <translation>%1 — TraceKit</translation>
     </message>
@@ -7909,7 +8190,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Действия</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+71"/>
         <source>Firmware %1</source>
         <translation>Прошивка %1</translation>
     </message>
@@ -7950,18 +8231,18 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+0"/>
-        <location line="+130"/>
+        <location line="+132"/>
         <source>Default</source>
         <translation>По умолчанию</translation>
     </message>
     <message>
-        <location line="-121"/>
-        <location line="+201"/>
+        <location line="-123"/>
+        <location line="+216"/>
         <source>Reload</source>
         <translation>Перечитать</translation>
     </message>
     <message>
-        <location line="-199"/>
+        <location line="-214"/>
         <source>Apply</source>
         <translation>Применить</translation>
     </message>
@@ -7971,7 +8252,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Сохраняет все изменённые значения на устройстве (cfg -set).</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Reading the settings…</source>
         <translation>Чтение настроек…</translation>
     </message>
@@ -8015,17 +8296,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Диапазон от %1 до %2</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Back to the default, now (cfg -reset).</source>
         <translation>Вернуть значение по умолчанию сейчас (cfg -reset).</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+39"/>
         <source>Nothing changed.</source>
         <translation>Ничего не изменено.</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+49"/>
         <source>Add…</source>
         <translation>Добавить…</translation>
     </message>
@@ -8279,7 +8560,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+44"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+48"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Обновлениями управляет Flatpak. Используйте &apos;flatpak update&apos;.</translation>
     </message>
@@ -8287,27 +8568,27 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+36"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+17"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>Обновлениями управляет Flatpak. Используйте &apos;flatpak update&apos;.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+21"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>Не удалось скачать SHA256SUMS.txt: %1</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+73"/>
         <source>Couldn&apos;t download %1: %2</source>
         <translation>Не удалось скачать %1: %2</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-67"/>
         <source>%1 is not listed in SHA256SUMS.txt.</source>
         <translation>%1 отсутствует в SHA256SUMS.txt.</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+79"/>
         <source>Checksum mismatch for %1 -- the download may be corrupted.</source>
         <translation>Контрольная сумма %1 не совпадает -- загрузка может быть повреждена.</translation>
     </message>
@@ -8320,6 +8601,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
 </context>
 <context>
+    <name>traceview::UpdateFailedDialog</name>
+    <message>
+        <location filename="../lib/core/updatefaileddialog.cpp" line="+13"/>
+        <source>Update not completed</source>
+        <translation>Обновление не завершено</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Download the new version by hand, or report the problem.</source>
+        <translation>Скачайте новую версию вручную или сообщите о проблеме.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Later</source>
+        <translation>Позже</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Report a problem</source>
+        <translation>Сообщить о проблеме</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download manually</source>
+        <translation>Скачать вручную</translation>
+    </message>
+</context>
+<context>
     <name>traceview::UsbHidManager</name>
     <message>
         <location filename="../lib/core/usbhidmanager.cpp" line="+75"/>
@@ -8327,7 +8636,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>Не удалось открыть HID-устройство: %1</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+128"/>
         <source>HID device disconnected</source>
         <translation>HID-устройство отключено</translation>
     </message>
@@ -8335,7 +8644,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::WorkspaceStrip</name>
     <message>
-        <location filename="../lib/core/workspacestrip.cpp" line="+204"/>
+        <location filename="../lib/core/workspacestrip.cpp" line="+205"/>
         <source>New Workspace…</source>
         <translation>Новое рабочее пространство…</translation>
     </message>

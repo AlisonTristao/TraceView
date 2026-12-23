@@ -30,52 +30,86 @@ DeviceConnection* SerialWidgetBridge::deviceConnectionForWidget(DashboardWidget*
     return m_deviceConnectionFor(deviceId);
 }
 
+namespace {
+
+// A serial port always carries a BTP session, so raw text written to the
+// port would land in the middle of the frame stream and be dropped. A
+// robot's own port is a direct session like TCP/BLE: the command goes as
+// a COMMAND_REQUEST, which the robot runs in its shell and answers with a
+// result (CommandClient logs both in the device's log panel). A dongle's
+// port is its own console: the line goes in through the terminal, as if
+// typed in the serial monitor, with the port's line terminator.
+bool isConsole(DeviceConnection* connection) {
+#ifdef TRACEVIEW_ENABLE_SERIAL
+    const auto* btpBackend = qobject_cast<BtpBackend*>(connection->backend());
+    return connection->serialTransport() && (!btpBackend || !btpBackend->isSerialRobotPeer());
+#else
+    Q_UNUSED(connection);
+    return false;
+#endif
+}
+
+void typeIntoConsole(DeviceConnection* connection, const QByteArray& command) {
+#ifdef TRACEVIEW_ENABLE_SERIAL
+    connection->backend()->sendTerminalIn(
+        command + lineTerminatorBytes(connection->serialTransport()->lineTerminator()));
+#else
+    Q_UNUSED(connection);
+    Q_UNUSED(command);
+#endif
+}
+
+}  // namespace
+
 void SerialWidgetBridge::sendControlCommand(DeviceConnection* connection,
                                             const QByteArray& command) {
-    Backend* backend = connection->backend();
-    if (!backend) {
+    if (!connection->backend()) {
         return;
     }
-#ifdef TRACEVIEW_ENABLE_SERIAL
-    // A serial port always carries a BTP session, so raw text written to the
-    // port would land in the middle of the frame stream and be dropped. A
-    // robot's own port is a direct session like TCP/BLE: the command goes as
-    // a COMMAND_REQUEST, which the robot runs in its shell and answers with a
-    // result (CommandClient logs both in the device's log panel). A dongle's
-    // port is its own console: the line goes in through the terminal, as if
-    // typed in the serial monitor, with the port's line terminator.
-    if (SerialTransport* serial = connection->serialTransport()) {
-        const auto* btpBackend = qobject_cast<BtpBackend*>(backend);
-        if (!btpBackend || !btpBackend->isSerialRobotPeer()) {
-            backend->sendTerminalIn(command + lineTerminatorBytes(serial->lineTerminator()));
-            return;
-        }
+    if (isConsole(connection)) {
+        typeIntoConsole(connection, command);
+        return;
     }
-#endif
-    backend->sendCommand(command);
+    connection->backend()->sendCommand(command);
+}
+
+bool SerialWidgetBridge::sendFromControl(DashboardWidget* widget, const QByteArray& command,
+                                         ControlCommandKind kind) {
+    DeviceConnection* connection = deviceConnectionForWidget(widget);
+    if (!connection || !connection->backend()) {
+        // Not bound to a device (a layout being tried out): nothing refused it.
+        return m_grid->configForWidget(widget).value("deviceId").toString().isEmpty();
+    }
+    if (isConsole(connection)) {
+        if (!connection->isConnected()) {
+            return false;
+        }
+        if (kind != ControlCommandKind::ValueSettled) {
+            typeIntoConsole(connection, command);
+        }
+        return true;
+    }
+    return connection->backend()->sendControlCommand(m_grid->itemIdForWidget(widget), command,
+                                                     kind);
 }
 
 void SerialWidgetBridge::wireWidget(DashboardWidget* widget) {
     if (auto* button = qobject_cast<PushButtonWidget*>(widget)) {
         connect(button, &PushButtonWidget::sendRequested, this,
-                [this, button](const QByteArray& command) {
-                    if (DeviceConnection* connection = deviceConnectionForWidget(button)) {
-                        sendControlCommand(connection, command);
-                    }
+                [this, button](const QByteArray& command, ControlCommandKind kind) {
+                    sendFromControl(button, command, kind);
                 });
     } else if (auto* toggle = qobject_cast<ToggleSwitchWidget*>(widget)) {
         connect(toggle, &ToggleSwitchWidget::sendRequested, this,
-                [this, toggle](const QByteArray& command) {
-                    if (DeviceConnection* connection = deviceConnectionForWidget(toggle)) {
-                        sendControlCommand(connection, command);
+                [this, toggle](const QByteArray& command, ControlCommandKind kind) {
+                    if (!sendFromControl(toggle, command, kind)) {
+                        toggle->revertFlip();
                     }
                 });
     } else if (auto* slider = qobject_cast<SliderWidget*>(widget)) {
         connect(slider, &SliderWidget::sendRequested, this,
-                [this, slider](const QByteArray& command) {
-                    if (DeviceConnection* connection = deviceConnectionForWidget(slider)) {
-                        sendControlCommand(connection, command);
-                    }
+                [this, slider](const QByteArray& command, ControlCommandKind kind) {
+                    sendFromControl(slider, command, kind);
                 });
     } else if (auto* monitor = qobject_cast<SerialMonitorWidget*>(widget)) {
         connect(monitor, &SerialMonitorWidget::terminalInput, this,

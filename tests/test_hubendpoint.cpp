@@ -1,4 +1,5 @@
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 #include <btp/codec.hpp>
 #include <btp/fragmentation.hpp>
@@ -8,6 +9,7 @@
 #include "core/deviceconnection.h"
 #include "devices/device.h"
 #include "protocol/btpbackend.h"
+#include "protocol/manifeststore.h"
 
 using namespace traceview;
 
@@ -77,9 +79,12 @@ QByteArray topicRecord(quint16 id, quint16 ver, const QString& name) {
 }
 
 // A robot MANIFEST_DATA payload matching bally_OS ManifestResponder's layout.
-QByteArray robotManifestPayload(quint32 configRevision, const QVector<QByteArray>& topics) {
+// `requestRef`: the reference it answers (askForCatalog()), zeros = nobody's.
+QByteArray robotManifestPayload(quint32 configRevision, const QVector<QByteArray>& topics,
+                                const QByteArray& requestRef = QByteArray(12, char(0)),
+                                quint32 describedSource = kRobot) {
     QByteArray p;
-    p.append(12, char(0));  // request-reference
+    p.append(requestRef);
     p.append(char(0));      // status SUCCESS
     p.append(char(0x02));   // flags CATALOG_COMPLETE
     le16(p, 0);             // errorCode
@@ -87,7 +92,7 @@ QByteArray robotManifestPayload(quint32 configRevision, const QVector<QByteArray
     le16(p, 0);             // reserved
     le32(p, configRevision);
     p.append(16, char(0));  // uuid
-    le32(p, kRobot);
+    le32(p, describedSource);
     le32(p, kRobotBoot);
     p.append(char(1));      // role ROBOT
     p.append(char(1));      // source flags: online
@@ -123,12 +128,33 @@ QByteArray controlFrame(quint16 objectId, quint32 sourceId, const QByteArray& pa
     return QByteArray(reinterpret_cast<const char*>(out.data()), int(n));
 }
 
+// Brings the child's link up and returns the reference of the manifest request
+// it sends, which an answer echoes.
+QByteArray askForCatalog(BtpBackend& backend) {
+    QSignalSpy written(&backend, &Backend::bytesToWrite);
+    backend.onTransportConnectionChanged(true);
+    btp::DecodedFrame request{};
+    std::vector<std::uint8_t> storage;
+    if (written.isEmpty() || !decodeWritten(written.at(0).at(0).toByteArray(),
+                                            /*cobsWrapped=*/false, &request, &storage)) {
+        return QByteArray();
+    }
+    QByteArray ref;
+    le32(ref, request.header.source_id);
+    le32(ref, request.header.boot_id);
+    le32(ref, request.header.sequence);
+    return ref;
+}
+
 }  // namespace
 
 class TestHubEndpoint : public QObject {
     Q_OBJECT
 
 private slots:
+    void init();
+    void aKeyedChildIgnoresAnUnsealedManifestItDidNotAskFor();
+    void aRelayedManifestNeverReachesADirectSession();
     void childIdentityIsStableAcrossRuns();
     void childAsksItsOwnRobotForAManifestNotAnEnumeration();
     void childTerminalInputIsSealedAndCarriesTheChildsOwnStableIdentity();
@@ -139,6 +165,53 @@ private slots:
     void hubCacheMANIFESTDATAOverEspNowCeilingStillFillsTheChildsCatalog();
     void fragmentedManifestLargerThanASerialFrameFillsTheCatalog();
 };
+
+void TestHubEndpoint::init() {
+    static QTemporaryDir dir;
+    ManifestStore::instance().setDirectory(dir.path());
+    ManifestStore::instance().clear();
+}
+
+// Anybody on the path can write an unsealed frame, so on a keyed channel one
+// only counts as the answer to a question, about the robot asked.
+void TestHubEndpoint::aKeyedChildIgnoresAnUnsealedManifestItDidNotAskFor() {
+    BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport);
+    backend.setHubEndpoint(hubChannelSourceId(QStringLiteral("child-spoof")), kRobot,
+                           QByteArray(16, 'k'));
+    const QByteArray ref = askForCatalog(backend);
+    const QVector<QByteArray> topics = {topicRecord(0x0001, 1, QStringLiteral("spoofed"))};
+
+    backend.feedBytes(controlFrame(0x0004, kRobot, robotManifestPayload(5, topics)));
+    QVERIFY(backend.catalogTopics().isEmpty());
+    backend.feedBytes(
+        controlFrame(0x0004, kRobot, robotManifestPayload(5, topics, ref, 0x0B0B0B0Bu)));
+    QVERIFY(backend.catalogTopics().isEmpty());
+    QCOMPARE(ManifestStore::instance().count(), 0);
+
+    backend.feedBytes(controlFrame(0x0004, kRobot, robotManifestPayload(5, topics, ref)));
+    QCOMPARE(backend.catalogTopics().size(), 1);
+}
+
+// It is kept for the topic lists of the offline child, but apart: a direct,
+// sealed session to the same robot must not start from it.
+void TestHubEndpoint::aRelayedManifestNeverReachesADirectSession() {
+    const quint32 childId = hubChannelSourceId(QStringLiteral("child-relayed"));
+    {
+        BtpBackend backend(BtpSession::Framing::PreFramed, btp::kEspNowTransport);
+        backend.setHubEndpoint(childId, kRobot, QByteArray(16, 'k'));
+        const QByteArray ref = askForCatalog(backend);
+        backend.feedBytes(controlFrame(
+            0x0004, kRobot,
+            robotManifestPayload(5, {topicRecord(0x0001, 1, QStringLiteral("relayed"))}, ref)));
+        QCOMPARE(backend.catalogTopics().size(), 1);
+    }
+    QVERIFY(ManifestStore::instance().find(kRobot) == nullptr);
+    QCOMPARE(ManifestStore::instance().count(), 1);
+
+    BtpBackend offline(BtpSession::Framing::PreFramed, btp::kEspNowTransport);
+    offline.setHubEndpoint(childId, kRobot, QByteArray(16, 'k'));
+    QCOMPARE(offline.catalogTopics().size(), 1);
+}
 
 // A robot with many topics answers with a manifest bigger than one Serial
 // frame, fragmented over ESP-NOW. The node reassembles manifests itself, so
@@ -154,7 +227,7 @@ void TestHubEndpoint::fragmentedManifestLargerThanASerialFrameFillsTheCatalog() 
     for (quint16 i = 1; i <= 80; ++i) {
         topics.append(topicRecord(i, 1, QStringLiteral("robot.topic_%1").arg(i)));
     }
-    const QByteArray payload = robotManifestPayload(7, topics);
+    const QByteArray payload = robotManifestPayload(7, topics, askForCatalog(backend));
     QVERIFY(payload.size() > int(btp::kSerialMaxPayloadSize));
 
     btp::Header header{};
@@ -200,7 +273,8 @@ void TestHubEndpoint::hubCacheMANIFESTDATAOverEspNowCeilingStillFillsTheChildsCa
 
     const QByteArray payload = robotManifestPayload(
         5, {topicRecord(0x0001, 1, QStringLiteral("protocol.test")),
-            topicRecord(0x0002, 3, QStringLiteral("robot.state"))});
+            topicRecord(0x0002, 3, QStringLiteral("robot.state"))},
+        askForCatalog(backend));
     const QByteArray frame = controlFrame(/*MANIFEST_DATA=*/0x0004, kRobot, payload);
     QVERIFY(frame.size() > int(btp::kEspNowMaxFrameSize));  // the bug-3 condition
 
