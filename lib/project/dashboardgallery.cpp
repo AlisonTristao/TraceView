@@ -138,7 +138,7 @@ GalleryEntryInfo DashboardGallery::infoForPath(const QString& path) {
     const QString own = root.value("gallery").toObject().value("icon").toString();
     QString firstWorkspaceIcon;
     const QJsonArray workspaces =
-        root.value("workspaces").toObject().value("workspaces").toArray();
+        root.value("workspaces").toObject().value("list").toArray();
     result.workspaces = int(workspaces.size());
     for (const QJsonValue& value : workspaces) {
         const QJsonObject workspace = value.toObject();
