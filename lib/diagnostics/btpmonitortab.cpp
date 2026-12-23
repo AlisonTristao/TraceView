@@ -292,15 +292,16 @@ void FrameTableModel::onEntryAdded(const FrameLogEntry& entry, bool droppedOldes
     }
 
     if (droppedOldest && !m_all.isEmpty()) {
-        m_all.removeFirst();
-        if (!m_visible.isEmpty() && m_visible.first() == m_base) {
+        // Announced before anything moves: a view still reads the rows, the
+        // leaving one included, while it handles rowsAboutToBeRemoved().
+        const bool wasVisible = !m_visible.isEmpty() && m_visible.first() == m_base;
+        if (wasVisible) {
             beginRemoveRows({}, 0, 0);
             m_visible.removeFirst();
-            ++m_base;
-            endRemoveRows();
-        } else {
-            ++m_base;
         }
+        m_all.removeFirst();
+        ++m_base;
+        if (wasVisible) endRemoveRows();
     }
 
     m_all.append(entry);
