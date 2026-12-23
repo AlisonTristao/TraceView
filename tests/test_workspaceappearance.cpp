@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QMessageBox>
 #include <QSettings>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
@@ -10,6 +11,7 @@
 #include "agent/toolregistry.h"
 #include "core/appearancecatalog.h"
 #include "core/mainwindow.h"
+#include "core/settingspage.h"
 #include "preferences/appsettings.h"
 #include "project/workspacemanager.h"
 #include "traceview/thememanager.h"
@@ -18,7 +20,8 @@ using namespace traceview;
 
 // The app-wide look and the looks pinned to workspaces stay apart: creating
 // or deleting a workspace shows the look of the one that comes up, and the
-// app-wide look is on record before any pinned one is shown.
+// app-wide look is on record before any pinned one is shown. Also the
+// Settings page's number fields, which apply what was typed, not its digits.
 class TestWorkspaceAppearance : public QObject {
     Q_OBJECT
 
@@ -28,6 +31,7 @@ private slots:
     void theAppWideLookIsRecordedAtFirstStart();
     void aNewWorkspaceFollowsTheAppWideLook();
     void deletingShowsTheNextWorkspacesLook();
+    void numbersApplyOnceTyped();
 
 private:
     static QString palette() { return ThemeManager::instance().currentTheme().id; }
@@ -113,6 +117,27 @@ void TestWorkspaceAppearance::deletingShowsTheNextWorkspacesLook() {
     QVERIFY(!call(window, "delete_workspace", {{"workspaceId", secondId}}).isError);
     QCOMPARE(workspaces.activeId(), pinnedId);
     QCOMPARE(palette(), QStringLiteral("light"));
+}
+
+void TestWorkspaceAppearance::numbersApplyOnceTyped() {
+    AppSettings& settings = AppSettings::instance();
+    settings.setRecentProjectsLimit(10);
+    SettingsPage page;
+    QSpinBox* limit = nullptr;
+    const QList<QSpinBox*> spins = page.findChildren<QSpinBox*>();
+    for (QSpinBox* spin : spins) {
+        QVERIFY2(!spin->keyboardTracking(), qPrintable(spin->suffix()));
+        if (spin->minimum() == 1 && spin->maximum() == 50 && spin->value() == 10) limit = spin;
+    }
+    QVERIFY(limit != nullptr);
+    QVector<int> applied;
+    connect(&settings, &AppSettings::generalPreferencesChanged, this,
+            [&] { applied.append(settings.recentProjectsLimit()); });
+    limit->selectAll();
+    QTest::keyClicks(limit, "20");
+    QVERIFY(applied.isEmpty());
+    QTest::keyClick(limit, Qt::Key_Return);
+    QCOMPARE(applied, QVector<int>{20});
 }
 
 QTEST_MAIN(TestWorkspaceAppearance)
