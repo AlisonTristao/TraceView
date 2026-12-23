@@ -4770,7 +4770,7 @@ Drops: %2</source>
         <translation>取消编组</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+330"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>撤销</translation>
@@ -5186,7 +5186,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>名称:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-888"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-889"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
@@ -5241,7 +5241,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>已删除工作区“%1”。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+876"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+877"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>添加控件</translation>

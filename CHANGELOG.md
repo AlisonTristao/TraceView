@@ -7,6 +7,14 @@ release flow.
 
 ## [Unreleased]
 
+## [5.3.1] - 2026-12-23
+
+First published 5.3 version: 5.3.0 was tagged but its packages did not build.
+
+### Fixed
+
+- The Android and AppImage packages build again.
+
 ## [5.3.0] - 2026-12-23
 
 ### Added
