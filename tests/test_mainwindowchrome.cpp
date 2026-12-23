@@ -7,6 +7,7 @@
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QToolButton>
+#include <QUndoStack>
 #include <QtTest>
 
 #include "core/mainwindow.h"
@@ -141,6 +142,20 @@ void TestMainWindowChrome::userPreviewKeepsManualSizes() {
     sizes[0]->trigger();
     QCoreApplication::processEvents();
     QVERIFY(navBar->isVisible());
+    // The page follows the canvas height, undone and redone too.
+    const int onePage = grid->minimumHeight();
+    grid->growCanvasHeight();
+    grid->growCanvasHeight();
+    const int grown = grid->minimumHeight();
+    QVERIFY(grown > onePage);
+    grid->undoStack()->undo();
+    grid->undoStack()->undo();
+    QCOMPARE(grid->minimumHeight(), onePage);
+    grid->undoStack()->redo();
+    grid->undoStack()->redo();
+    QCOMPARE(grid->minimumHeight(), grown);
+    grid->undoStack()->undo();
+    grid->undoStack()->undo();
     navBar->homeButton()->click();
     QCOMPARE(tabs->currentIndex(), homeTab);
     QVERIFY(navBar->homeButton()->isChecked());
