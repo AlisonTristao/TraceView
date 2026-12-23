@@ -26,9 +26,12 @@ public:
     // the caller passes both along from the one UpdateInfo it already has.
     void download(const QUrl& assetUrl, const QString& assetName, const QUrl& checksumsUrl);
 
+    // Where the asset is saved: only this user can write there.
+    static QString targetDirectory();
+
 signals:
-    // filePath is a copy of the verified asset under a TraceViewUpdate
-    // temp directory, named assetName -- the caller (UpdateInstaller) owns
+    // filePath is a copy of the verified asset under targetDirectory(),
+    // named assetName -- the caller (UpdateInstaller) owns
     // it from here.
     void finished(const QString& filePath);
     void failed(const QString& reason);
@@ -39,8 +42,6 @@ private:
     // instead of holding a whole APK/AppImage in memory; the file only
     // appears under its final name once the hash matched.
     void downloadAsset(const QString& expectedHash);
-    static QString targetDirectory();
-
     QNetworkAccessManager* m_manager;
     QUrl m_assetUrl;
     QString m_assetName;

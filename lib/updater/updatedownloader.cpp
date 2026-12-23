@@ -70,21 +70,19 @@ void UpdateDownloader::downloadChecksums() {
 }
 
 QString UpdateDownloader::targetDirectory() {
-#if defined(Q_OS_ANDROID)
-    // The package installer reads the APK through Qt's FileProvider
-    // (${applicationId}.qtprovider), whose paths cover the app's files/ dir
-    // but not cache/ -- which is where TempLocation points on Android.
+    // The user's own folder on every system: Linux's temp folder is shared, so
+    // another user could create a fixed name there first and swap the file.
+    // On Android this is under files/, which Qt's FileProvider
+    // (${applicationId}.qtprovider) can hand to the package installer.
     return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) +
            QStringLiteral("/TraceViewUpdate");
-#else
-    return QStandardPaths::writableLocation(QStandardPaths::TempLocation) +
-           QStringLiteral("/TraceViewUpdate");
-#endif
 }
 
 void UpdateDownloader::downloadAsset(const QString& expectedHash) {
     const QString dir = targetDirectory();
     QDir().mkpath(dir);
+    QFile::setPermissions(
+        dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QString filePath = dir + QStringLiteral("/") + m_assetName;
 
     // Only one update is ever kept: drop leftovers of older releases (an APK
