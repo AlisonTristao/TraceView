@@ -4,7 +4,12 @@
 <context>
     <name>AgentAppTools</name>
     <message>
-        <location filename="../lib/core/agentapptools.cpp" line="+68"/>
+        <location filename="../lib/core/agentapptools.cpp" line="+56"/>
+        <source>&quot;Yes to All&quot; allows everything from now on without asking again, firmware updates, deletions and device scripts included. You can take it back in Settings &gt; Connections &gt; AI assistants.</source>
+        <translation>“全部是”表示从现在起允许一切操作且不再询问，包括固件更新、删除和设备脚本。可在“设置 &gt; 连接 &gt; AI 助手”中撤销。</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>AI Assistant</source>
         <translation>AI 助手</translation>
     </message>
@@ -18,7 +23,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 是否允许它连接设备并向设备发送命令，直到关闭 AI 助手访问或退出 TraceView？</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+93"/>
+        <location filename="../lib/core/agentapptools_workspaces.cpp" line="+91"/>
         <source>An AI assistant created workspace &quot;%1&quot;.</source>
         <translation>AI 助手创建了工作区“%1”。</translation>
     </message>
@@ -43,6 +48,11 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>编辑控件（AI 助手）</translation>
     </message>
     <message>
+        <location line="+74"/>
+        <source>bring back how a device is reached, or its script</source>
+        <translation>恢复某个设备的连接方式或其脚本</translation>
+    </message>
+    <message>
         <location filename="../lib/core/agentapptools_project.cpp" line="+66"/>
         <source>New Project</source>
         <translation>新建项目</translation>
@@ -63,7 +73,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>AI 助手想要打开“%1”。当前项目未保存的更改将丢失。</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+103"/>
         <source>Add to Gallery</source>
         <translation>添加到库</translation>
     </message>
@@ -83,7 +93,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>AI 助手想要删除图库中的仪表板“%1”。此操作无法撤销。</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+83"/>
         <source>Export Dashboard</source>
         <translation>导出仪表盘</translation>
     </message>
@@ -94,35 +104,47 @@ Allow it to connect devices and send them commands until AI assistant access is 
     </message>
     <message>
         <location line="+67"/>
+        <source>Save Project</source>
+        <translation>保存项目</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>An AI assistant wants to overwrite &quot;%1&quot; with the open project.</source>
+        <translation>AI 助手想要用当前打开的项目覆盖“%1”。</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>An AI assistant saved the project to %1.</source>
         <translation>AI 助手已将项目保存到 %1。</translation>
     </message>
     <message>
-        <location filename="../lib/core/agentdevicetools.cpp" line="+188"/>
-        <location line="+49"/>
+        <location filename="../lib/core/agentdevicetools.cpp" line="+248"/>
+        <location line="+59"/>
         <source>set up how a device is reached</source>
         <translation>设置设备的连接方式</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+80"/>
         <source>connect a device</source>
         <translation>连接设备</translation>
     </message>
     <message>
-        <location line="+152"/>
+        <location line="+151"/>
         <location line="+41"/>
-        <location line="+351"/>
-        <location line="+59"/>
+        <location line="+356"/>
+        <location line="+64"/>
         <source>send commands to a device</source>
         <translation>向设备发送命令</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-729"/>
+        <location line="+57"/>
+        <location line="+430"/>
         <source>run a script that controls a device</source>
         <translation>运行控制设备的脚本</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+110"/>
         <source>Firmware Update</source>
         <translation>固件更新</translation>
     </message>
@@ -137,7 +159,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>正在向 %1 上传固件：%2%</translation>
     </message>
     <message>
-        <location line="+338"/>
+        <location line="+339"/>
         <source>Remove a network</source>
         <translation>移除网络</translation>
     </message>
@@ -177,7 +199,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>AI 助手想要删除调色板“%1”。</translation>
     </message>
     <message>
-        <location line="+318"/>
+        <location line="+324"/>
         <source>Export Captured Frames</source>
         <translation>导出捕获的帧</translation>
     </message>
@@ -368,7 +390,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
     </message>
     <message>
         <location filename="../lib/dashboard/widgets/barchartwidget.cpp" line="+116"/>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+31"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+32"/>
         <location filename="../lib/dashboard/widgets/gaugepainting_p.h" line="+230"/>
         <source>--</source>
         <translation>--</translation>
@@ -385,12 +407,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>%1  %2</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+80"/>
+        <location filename="../lib/dashboard/widgets/chartwidgets.cpp" line="+77"/>
         <source>Fig. %1</source>
         <translation>图 %1</translation>
     </message>
     <message>
-        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+578"/>
+        <location filename="../lib/dashboard/widgets/linechartwidget.cpp" line="+558"/>
         <source>A-B %1 s</source>
         <translation>A-B %1 s</translation>
     </message>
@@ -400,7 +422,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>A-B %1 个样本</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>min %1</source>
         <translation>最小 %1</translation>
     </message>
@@ -435,7 +457,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>有效值 %1</translation>
     </message>
     <message>
-        <location line="-59"/>
+        <location line="-61"/>
         <source>%1 Hz</source>
         <translation>%1 Hz</translation>
     </message>
@@ -450,7 +472,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>%1 s</translation>
     </message>
     <message>
-        <location line="-47"/>
+        <location line="-41"/>
         <source>paused</source>
         <translation>已暂停</translation>
     </message>
@@ -523,7 +545,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>释放时</translation>
     </message>
     <message>
-        <location line="+421"/>
+        <location line="+428"/>
         <source>Red</source>
         <translation>红色</translation>
     </message>
@@ -604,12 +626,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>删除控件</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Remove Widgets</source>
         <translation>删除控件</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+25"/>
         <source>Move Widget</source>
         <translation>移动控件</translation>
     </message>
@@ -619,7 +641,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>调整控件大小</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+33"/>
         <source>Rename Widget</source>
         <translation>重命名控件</translation>
     </message>
@@ -648,11 +670,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <source>Ungroup Widgets</source>
         <translation>取消编组控件</translation>
     </message>
+    <message>
+        <location filename="../lib/core/agentapptools_view.cpp" line="+254"/>
+        <location filename="../lib/dashboard/dashboardcommands.cpp" line="-117"/>
+        <source>Resize Canvas</source>
+        <translation>调整画布大小</translation>
+    </message>
 </context>
 <context>
     <name>DashboardGallery</name>
     <message>
-        <location filename="../lib/project/dashboardgallery.cpp" line="+98"/>
+        <location filename="../lib/project/dashboardgallery.cpp" line="+111"/>
         <source>The name can&apos;t be empty.</source>
         <translation>名称不能为空。</translation>
     </message>
@@ -672,24 +700,25 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>名称过长 (最多 100 个字符)。</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+73"/>
         <source>The built-in example can&apos;t be changed.</source>
         <translation>无法更改内置示例。</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+5"/>
+        <location line="+96"/>
         <source>Couldn&apos;t read the dashboard file.</source>
         <translation>无法读取仪表盘文件。</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-80"/>
         <location line="+4"/>
         <source>Couldn&apos;t write the dashboard file.</source>
         <translation>无法写入仪表盘文件。</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>A dashboard with that name already exists.</source>
         <translation>已存在同名的仪表盘。</translation>
     </message>
@@ -702,6 +731,11 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <location line="+14"/>
         <source>Couldn&apos;t delete the dashboard file.</source>
         <translation>无法删除仪表盘文件。</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>That is the dashboard&apos;s own file. Choose another place.</source>
+        <translation>这是该仪表板自身的文件。请选择其他位置。</translation>
     </message>
 </context>
 <context>
@@ -732,7 +766,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>BLE</translation>
     </message>
     <message>
-        <location filename="../lib/devices/device.cpp" line="+292"/>
+        <location filename="../lib/devices/device.cpp" line="+321"/>
         <source>auto</source>
         <translation>自动</translation>
     </message>
@@ -758,7 +792,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>DialogPresenter</name>
     <message>
-        <location filename="../lib/theme/dialogpresenter.cpp" line="+95"/>
+        <location filename="../lib/theme/dialogpresenter.cpp" line="+97"/>
         <source>Back</source>
         <translation>返回</translation>
     </message>
@@ -959,7 +993,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>   jitter --</translation>
     </message>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+94"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+96"/>
         <source>Decode failure: %1</source>
         <translation>解码失败: %1</translation>
     </message>
@@ -1074,34 +1108,39 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+26"/>
+        <location filename="../lib/diagram/diagramblockconfigdialog.cpp" line="+29"/>
         <source>&lt;b&gt;JavaScript&lt;/b&gt;, run live against this device&apos;s real traffic.&lt;br&gt;&lt;br&gt;&lt;b&gt;Define to react to traffic:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- called for a telemetry value already subscribed elsewhere (e.g. a Dashboard chart). &lt;code&gt;sample&lt;/code&gt; has &lt;code&gt;topicId&lt;/code&gt;, &lt;code&gt;fieldId&lt;/code&gt;, &lt;code&gt;elementIndex&lt;/code&gt;, &lt;code&gt;value&lt;/code&gt;, &lt;code&gt;timestampUs&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- called for each chunk of text this device&apos;s console/serial channel sends back.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- called when this device connects or disconnects.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- called for a one-off status update (session established/failed, a subscription rejected, a sendCommand() result, ...) -- the same text the status bar shows. &lt;code&gt;severity&lt;/code&gt; is one of &lt;code&gt;&quot;info&quot;&lt;/code&gt;, &lt;code&gt;&quot;success&quot;&lt;/code&gt;, &lt;code&gt;&quot;warning&quot;&lt;/code&gt;, &lt;code&gt;&quot;error&quot;&lt;/code&gt;.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- called when this device reports its info block (firmware version, chip, partition, ...). &lt;code&gt;info&lt;/code&gt; is an array of &lt;code&gt;{key, label, value}&lt;/code&gt;.&lt;br&gt;&lt;br&gt;&lt;b&gt;Call any time:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- write to the output pane.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- send a command to this device.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- send text over its console channel.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; every &lt;code&gt;ms&lt;/code&gt; milliseconds until cancelled.&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- run &lt;code&gt;fn&lt;/code&gt; once, &lt;code&gt;ms&lt;/code&gt; milliseconds from now.</source>
         <translation>&lt;b&gt;JavaScript&lt;/b&gt;,在此设备的真实流量上实时运行。&lt;br&gt;&lt;br&gt;&lt;b&gt;定义以下函数以响应流量:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTelemetry(sample)&lt;/code&gt; -- 当其他地方(如仪表盘图表)已订阅的遥测值到达时调用。&lt;code&gt;sample&lt;/code&gt; 包含 &lt;code&gt;topicId&lt;/code&gt;、&lt;code&gt;fieldId&lt;/code&gt;、&lt;code&gt;elementIndex&lt;/code&gt;、&lt;code&gt;value&lt;/code&gt;、&lt;code&gt;timestampUs&lt;/code&gt;。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onTerminal(text)&lt;/code&gt; -- 此设备的控制台/串口通道每返回一段文本时调用。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onConnectionChange(connected)&lt;/code&gt; -- 此设备连接或断开时调用。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onStatus(text, severity)&lt;/code&gt; -- 一次性状态更新时调用(会话建立/失败、订阅被拒绝、sendCommand() 的结果……)-- 与状态栏显示的文本相同。&lt;code&gt;severity&lt;/code&gt; 为 &lt;code&gt;&quot;info&quot;&lt;/code&gt;、&lt;code&gt;&quot;success&quot;&lt;/code&gt;、&lt;code&gt;&quot;warning&quot;&lt;/code&gt;、&lt;code&gt;&quot;error&quot;&lt;/code&gt; 之一。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;onDeviceInfo(info)&lt;/code&gt; -- 此设备上报其信息块(固件版本、芯片、分区……)时调用。&lt;code&gt;info&lt;/code&gt; 是 &lt;code&gt;{key, label, value}&lt;/code&gt; 数组。&lt;br&gt;&lt;br&gt;&lt;b&gt;可随时调用:&lt;/b&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.log(text)&lt;/code&gt; -- 写入输出面板。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendCommand(text)&lt;/code&gt; -- 向此设备发送命令。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.sendTerminal(text)&lt;/code&gt; -- 通过其控制台通道发送文本。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setInterval(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearInterval(id)&lt;/code&gt; -- 每 &lt;code&gt;ms&lt;/code&gt; 毫秒运行一次 &lt;code&gt;fn&lt;/code&gt;,直到取消。&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;code&gt;device.setTimeout(fn, ms)&lt;/code&gt; / &lt;code&gt;device.clearTimeout(id)&lt;/code&gt; -- 在 &lt;code&gt;ms&lt;/code&gt; 毫秒后运行 &lt;code&gt;fn&lt;/code&gt; 一次。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+53"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+69"/>
         <source>No published releases found.</source>
         <translation>未找到已发布的版本。</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+29"/>
         <source>Couldn&apos;t parse the latest release&apos;s version.</source>
         <translation>无法解析最新版本的版本号。</translation>
     </message>
     <message>
-        <location filename="../lib/updater/updateinstaller.cpp" line="+26"/>
+        <location filename="../lib/updater/updateinstaller.cpp" line="+31"/>
+        <source>The downloaded update changed after it was checked, so it was not installed. Check for updates again.</source>
+        <translation>下载的更新在校验后发生了变化，因此未安装。请重新检查更新。</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>更新由 Flatpak 管理。请使用 &apos;flatpak update&apos;。</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+90"/>
-        <location line="+115"/>
+        <location line="+17"/>
+        <location line="+99"/>
+        <location line="+128"/>
         <source>Downloaded installer not found: %1</source>
         <translation>未找到已下载的安装程序: %1</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-219"/>
         <location line="+30"/>
         <source>Couldn&apos;t start the Android package installer.</source>
         <translation>无法启动 Android 软件包安装程序。</translation>
@@ -1112,7 +1151,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>无法将下载的 APK 共享给软件包安装程序。</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+93"/>
         <source>Couldn&apos;t write the update script.</source>
         <translation>无法写入更新脚本。</translation>
     </message>
@@ -1122,7 +1161,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>无法启动更新脚本。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自动安装需要运行 AppImage。请从发布页面下载 AppImage。</translation>
     </message>
@@ -1142,12 +1181,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>下载的文件不是受支持的 AppImage。</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+43"/>
         <source>The update was installed, but relaunch failed. Close TraceView and open the AppImage again.</source>
         <translation>更新已安装,但重新启动失败。请关闭 TraceView 并重新打开 AppImage。</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+23"/>
         <source>Couldn&apos;t open the downloaded disk image: %1</source>
         <translation>无法打开已下载的磁盘映像: %1</translation>
     </message>
@@ -1156,11 +1195,16 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <source>Automatic install isn&apos;t supported on this platform.</source>
         <translation>此平台不支持自动安装。</translation>
     </message>
+    <message>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+43"/>
+        <source>the server stopped responding</source>
+        <translation>服务器停止响应</translation>
+    </message>
 </context>
 <context>
     <name>SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+564"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="+581"/>
         <source>Scene</source>
         <translation>场景</translation>
     </message>
@@ -1302,7 +1346,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>WorkspaceManager</name>
     <message>
-        <location filename="../lib/project/workspacemanager.cpp" line="+203"/>
+        <location filename="../lib/project/workspacemanager.cpp" line="+219"/>
         <source>Default</source>
         <translation>默认</translation>
     </message>
@@ -1409,7 +1453,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>%1 的 USB 权限被拒绝；拔出并重新插入设备后会再次询问</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+96"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 波特率会使 ESP32-S3 重启进入引导程序;改用 115200</translation>
     </message>
@@ -1652,7 +1696,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::AudioStreamWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+170"/>
+        <location filename="../lib/dashboard/widgets/audiostreamwidget.cpp" line="+171"/>
         <source>Play audio</source>
         <translation>播放音频</translation>
     </message>
@@ -1687,7 +1731,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>已静音</translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+183"/>
         <source>Pick a stream topic in the properties</source>
         <translation>在属性中选择一个流主题</translation>
     </message>
@@ -1806,7 +1850,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::BtpBackend</name>
     <message>
-        <location filename="../lib/protocol/btpbackend.cpp" line="+290"/>
+        <location filename="../lib/protocol/btpbackend.cpp" line="+303"/>
         <source>Robot 0x%1 is online but its catalog has not arrived — check the hub (hub -manifest)</source>
         <translation>机器人 0x%1 在线，但其目录尚未到达 — 请检查集线器（hub -manifest）</translation>
     </message>
@@ -1831,7 +1875,12 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>%1 的 SUBSCRIBE 被拒绝 (状态 0x%2,错误 0x%3)</translation>
     </message>
     <message>
-        <location line="+125"/>
+        <location line="+114"/>
+        <source>The device&apos;s topic list could not be saved for offline use (%1)</source>
+        <translation>无法保存设备的主题列表以供离线使用 (%1)</translation>
+    </message>
+    <message>
+        <location line="+61"/>
         <source>HELLO rejected</source>
         <translation>HELLO 被拒绝</translation>
     </message>
@@ -1861,17 +1910,17 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>BTP 会话已建立 (HELLO_RESULT=SUCCESS)</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+46"/>
         <source>BTP/%1</source>
         <translation>BTP/%1</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+23"/>
         <source>device returned to console (BTP/1 CONSOLE)</source>
         <translation>设备已返回控制台（BTP/1 CONSOLE）</translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+210"/>
         <source>Dropped an unsealed frame on a sealed direct session (check the robot&apos;s channel-B password)</source>
         <translation>在已加密的直连会话中丢弃了一个未加密的帧（请检查机器人的 B 通道密码）</translation>
     </message>
@@ -1881,27 +1930,27 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>在已加密的集线器通道上丢弃了一个未加密的帧 (请检查机器人的 B 通道密码)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+21"/>
         <source>the device encrypts its messages, and no password is set for it</source>
         <translation>设备会加密其消息，但未为其设置密码</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+22"/>
         <source>its messages do not open with the password set (wrong password?)</source>
         <translation>无法用已设置的密码解开其消息（密码错误？）</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <source>Can&apos;t read the device: %1</source>
         <translation>无法读取设备：%1</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+73"/>
         <source>transport rejected an outbound BTP frame: %1</source>
         <translation>传输层拒绝了一个外发 BTP 帧: %1</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>terminal input not sent: endpoint key not configured</source>
         <translation>终端输入未发送: 端点密钥未配置</translation>
     </message>
@@ -1911,7 +1960,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>终端输入未发送: 加密封装失败</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-465"/>
         <source>BTP handshake failed: %1</source>
         <translation>BTP 握手失败:%1</translation>
     </message>
@@ -1919,7 +1968,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::BtpMonitorTab</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+243"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="+244"/>
         <location line="+85"/>
         <source>Pause</source>
         <translation>暂停</translation>
@@ -2034,13 +2083,19 @@ Allow it to connect devices and send them commands until AI assistant access is 
     </message>
     <message>
         <location line="+8"/>
+        <location line="+11"/>
         <source>Export Captured Frames</source>
         <translation>导出捕获的帧</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-10"/>
         <source>JSON Lines (*.jsonl);;CSV (*.csv)</source>
         <translation>JSON Lines (*.jsonl);;CSV (*.csv)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Couldn&apos;t write %1: %2</source>
+        <translation>无法写入 %1：%2</translation>
     </message>
 </context>
 <context>
@@ -2096,7 +2151,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
         <translation>采样之间的时间间隔(Ts),不是帧到达的时间 — N 个采样所经过的时间为 Ts * N。</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <location line="+436"/>
         <source> pts</source>
         <translation> pts</translation>
@@ -2387,7 +2442,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::ClockSync</name>
     <message>
-        <location filename="../lib/protocol/clocksync.cpp" line="+164"/>
+        <location filename="../lib/protocol/clocksync.cpp" line="+165"/>
         <source>clock sync failed: %1 [RTT %2ms]</source>
         <translation>时钟同步失败：%1 [RTT %2ms]</translation>
     </message>
@@ -2400,7 +2455,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::CommandClient</name>
     <message>
-        <location filename="../lib/protocol/commandclient.cpp" line="+49"/>
+        <location filename="../lib/protocol/commandclient.cpp" line="+52"/>
+        <source>the connection was closed</source>
+        <translation>连接已关闭</translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>not connected to a device that takes commands</source>
         <translation>未连接到可接收命令的设备</translation>
     </message>
@@ -2421,18 +2481,39 @@ Allowed: %1</source>
     </message>
     <message numerus="yes">
         <location line="+1"/>
+        <location line="+131"/>
         <source>command not sent: %n command(s) still waiting for a result</source>
         <translation>
             <numerusform>命令未发送：仍有 %n 条命令在等待结果</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="-22"/>
+        <source>%1: no connection, it goes out as soon as the robot is back</source>
+        <translation>%1：无连接，机器人恢复后立即发送</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>command not sent: no connection to the robot</source>
+        <translation>命令未发送：未连接到机器人</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>%1: not sent, the robot restarted meanwhile</source>
+        <translation>%1：未发送，机器人在此期间已重启</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>connection lost: the commands still waiting were discarded</source>
+        <translation>连接丢失：仍在等待的命令已丢弃</translation>
+    </message>
+    <message>
+        <location line="+94"/>
         <source>no result within 5 s</source>
         <translation>5 s 内无结果</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+9"/>
         <source>%1: no result within 5 s (it may still be running)</source>
         <translation>%1：5 s 内无结果（可能仍在运行）</translation>
     </message>
@@ -2442,7 +2523,7 @@ Allowed: %1</source>
         <translation>%1：5 s 内无结果；可能仍在运行</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+25"/>
         <source>command failed (status 0x%1, error 0x%2): %3</source>
         <translation>命令失败 (状态 0x%1,错误 0x%2): %3</translation>
     </message>
@@ -2540,7 +2621,7 @@ Allowed: %1</source>
         <translation>日志（最近 %1 行）</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+14"/>
         <source>Copy report</source>
         <translation>复制报告</translation>
     </message>
@@ -2595,7 +2676,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardCell</name>
     <message>
-        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+514"/>
+        <location filename="../lib/dashboard/widgets/chartstyle.cpp" line="+512"/>
         <source>Sample rate</source>
         <translation>采样率</translation>
     </message>
@@ -2868,7 +2949,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardGalleryDialog</name>
     <message>
-        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+28"/>
+        <location filename="../lib/core/dashboardgallerydialog.cpp" line="+27"/>
         <source>Dashboard Gallery</source>
         <translation>仪表盘库</translation>
     </message>
@@ -2936,17 +3017,17 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+26"/>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Export Dashboard</source>
         <translation>导出仪表盘</translation>
     </message>
     <message>
-        <location line="-9"/>
+        <location line="-6"/>
         <source>TraceView Project (*.tvproj)</source>
         <translation>TraceView 项目 (*.tvproj)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Couldn&apos;t write &quot;%1&quot;.</source>
         <translation>无法写入 &quot;%1&quot;。</translation>
     </message>
@@ -2954,7 +3035,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DashboardGrid</name>
     <message>
-        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+151"/>
+        <location filename="../lib/dashboard/dashboardgrid_edit.cpp" line="+168"/>
         <source>Bring to Front</source>
         <translation>置于顶层</translation>
     </message>
@@ -3041,7 +3122,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceCard</name>
     <message>
-        <location filename="../lib/devices/devicecard.cpp" line="+287"/>
+        <location filename="../lib/devices/devicecard.cpp" line="+295"/>
         <source>%1 dBm</source>
         <translation>%1 dBm</translation>
     </message>
@@ -3094,6 +3175,11 @@ Allowed: %1</source>
         <location line="+11"/>
         <source>saved from the last connection</source>
         <translation>上次连接时保存</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>script off</source>
+        <translation>脚本已关闭</translation>
     </message>
     <message>
         <location line="+22"/>
@@ -3190,12 +3276,12 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+238"/>
+        <location line="+244"/>
         <source>e.g. robot1.local</source>
         <translation>例如 robot1.local</translation>
     </message>
     <message>
-        <location line="-231"/>
+        <location line="-237"/>
         <source>Use reported</source>
         <translation>使用上报值</translation>
     </message>
@@ -3221,25 +3307,25 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+225"/>
         <source>Connected</source>
         <translation>已连接</translation>
     </message>
     <message>
-        <location line="-219"/>
-        <location line="+219"/>
+        <location line="-225"/>
+        <location line="+225"/>
         <source>Disconnected</source>
         <translation>已断开</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-222"/>
         <location line="+3"/>
-        <location line="+132"/>
+        <location line="+134"/>
         <source>(not connected yet)</source>
         <translation>(尚未连接)</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-127"/>
         <source>Status:</source>
         <translation>状态：</translation>
     </message>
@@ -3274,7 +3360,7 @@ Allowed: %1</source>
         <translation>应用以上设置并立即（重新）连接，而不关闭此对话框。</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>%1 (last connection)</source>
         <translation>%1（上次连接）</translation>
     </message>
@@ -3285,7 +3371,7 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>(saved from the last connection)</source>
         <translation>（上次连接时保存）</translation>
     </message>
@@ -3300,7 +3386,7 @@ Allowed: %1</source>
         <translation>设备上报: %1</translation>
     </message>
     <message>
-        <location line="-215"/>
+        <location line="-221"/>
         <source>Reported by device</source>
         <translation>设备报告</translation>
     </message>
@@ -3308,7 +3394,12 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceConnection</name>
     <message>
-        <location filename="../lib/core/deviceconnection.cpp" line="+171"/>
+        <location filename="../lib/core/deviceconnection.cpp" line="+130"/>
+        <source>This version of TraceView has no support for this kind of connection</source>
+        <translation>此版本的 TraceView 不支持这种连接类型</translation>
+    </message>
+    <message>
+        <location line="+98"/>
         <source>transport rejected %1 bytes</source>
         <translation>传输层拒绝了 %1 字节</translation>
     </message>
@@ -3316,7 +3407,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::DeviceLinksTable</name>
     <message>
-        <location filename="../lib/devices/devicelinkstable.cpp" line="+91"/>
+        <location filename="../lib/devices/devicelinkstable.cpp" line="+93"/>
         <source>On</source>
         <translation>启用</translation>
     </message>
@@ -3525,7 +3616,7 @@ Allowed: %1</source>
         <translation>// 此模块的脚本</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>No log output yet</source>
         <translation>暂无日志输出</translation>
     </message>
@@ -3534,20 +3625,44 @@ Allowed: %1</source>
         <source>Error: %1</source>
         <translation>错误: %1</translation>
     </message>
+    <message>
+        <location line="+8"/>
+        <source>Run script</source>
+        <translation>运行脚本</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>This script came with the project file and is off. Read it before running it: it can send commands to the device.</source>
+        <translation>此脚本随项目文件而来，当前已关闭。运行前请先阅读：它可以向设备发送命令。</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This script was stopped because one of its calls took too long.</source>
+        <translation>此脚本已停止，因为其中一次调用耗时过长。</translation>
+    </message>
 </context>
 <context>
     <name>traceview::DiagramScriptRuntime</name>
     <message>
-        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+40"/>
-        <location line="+99"/>
+        <location filename="../lib/diagram/diagramscriptruntime.cpp" line="+54"/>
+        <location line="+152"/>
         <source>Line %1: %2</source>
         <translation>第 %1 行: %2</translation>
     </message>
     <message>
-        <location line="-96"/>
-        <location line="+99"/>
+        <location line="-116"/>
         <source>Error: %1</source>
         <translation>错误: %1</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>The script was stopped: one call ran for more than %1 s.</source>
+        <translation>脚本已停止：一次调用运行超过 %1 秒。</translation>
+    </message>
+    <message>
+        <location line="+109"/>
+        <source>Too many timers: only %1 can run at once.</source>
+        <translation>定时器过多：最多只能同时运行 %1 个。</translation>
     </message>
 </context>
 <context>
@@ -3577,7 +3692,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::FrameTableModel</name>
     <message>
-        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-354"/>
+        <location filename="../lib/diagnostics/btpmonitortab.cpp" line="-366"/>
         <source>decode error</source>
         <translation>解码错误</translation>
     </message>
@@ -3753,7 +3868,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::HomePage</name>
     <message>
-        <location filename="../lib/core/homepage.cpp" line="+291"/>
+        <location filename="../lib/core/homepage.cpp" line="+293"/>
         <source>The deep scan found nothing new.</source>
         <translation>深度扫描未发现新设备。</translation>
     </message>
@@ -3858,7 +3973,7 @@ Allowed: %1</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+16"/>
+        <location line="+18"/>
         <location line="+114"/>
         <source>%n widget(s)</source>
         <translation>
@@ -4269,11 +4384,11 @@ Allowed: %1</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Enter your developer username and password.</source>
-        <translation>请输入开发者用户名和密码。</translation>
+        <source>Enter your developer username and password. This only locks the editing tools: it does not protect your files, your settings or the robot.</source>
+        <translation>请输入开发者用户名和密码。这只会锁定编辑工具：不会保护您的文件、设置或机器人。</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>Username:</source>
         <translation>用户名:</translation>
     </message>
@@ -4296,7 +4411,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::MainWindow</name>
     <message numerus="yes">
-        <location filename="../lib/core/mainwindow.cpp" line="+248"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+249"/>
         <source>This device carries %n other device(s) (%1). Remove or repoint them first.</source>
         <translation>
             <numerusform>此设备还承载 %n 个其他设备（%1）。请先移除或重新指向它们。</numerusform>
@@ -4308,7 +4423,7 @@ Allowed: %1</source>
         <translation>、</translation>
     </message>
     <message>
-        <location line="+341"/>
+        <location line="+344"/>
         <source>Script bridge is off.</source>
         <translation>脚本桥已关闭。</translation>
     </message>
@@ -4359,7 +4474,7 @@ Allowed: %1</source>
         <translation>AI 助手已断开：%1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+409"/>
+        <location filename="../lib/core/mainwindow_telemetry.cpp" line="+430"/>
         <source>Pending</source>
         <translation>待定</translation>
     </message>
@@ -4504,7 +4619,7 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="+269"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="+277"/>
         <source>Later</source>
         <translation>稍后</translation>
     </message>
@@ -4640,7 +4755,7 @@ Drops: %2</source>
         <translation>取消编组</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+303"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+329"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+10"/>
         <source>Undo</source>
         <translation>撤销</translation>
@@ -4682,12 +4797,12 @@ Drops: %2</source>
         <translation>缩小画布</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+8"/>
         <source>Grow the canvas</source>
         <translation>放大画布</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+21"/>
         <source>Grid 1× (standard)</source>
         <translation>网格 1×（标准）</translation>
     </message>
@@ -4745,12 +4860,12 @@ Drops: %2</source>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+62"/>
+        <location line="+70"/>
         <source>Delete Palette</source>
         <translation>删除调色板</translation>
     </message>
     <message>
-        <location line="-56"/>
+        <location line="-64"/>
         <source>&amp;Workspace Appearance</source>
         <translation>工作区外观(&amp;W)</translation>
     </message>
@@ -4760,7 +4875,7 @@ Drops: %2</source>
         <translation>将当前外观固定到此工作区</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+29"/>
         <source>Save Appearance Preset</source>
         <translation>保存外观预设</translation>
     </message>
@@ -4785,7 +4900,7 @@ Drops: %2</source>
         <translation>删除调色板&quot;%1&quot;?</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+43"/>
         <source>This workspace now keeps its own appearance.</source>
         <translation>此工作区现在有自己的外观。</translation>
     </message>
@@ -4819,17 +4934,17 @@ Drops: %2</source>
 %3</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-322"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-332"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location line="+135"/>
+        <location line="+140"/>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_links.cpp" line="+245"/>
+        <location filename="../lib/core/mainwindow_links.cpp" line="+237"/>
         <source>%1: found at %2</source>
         <translation>%1：在 %2 找到</translation>
     </message>
@@ -4839,26 +4954,26 @@ Drops: %2</source>
         <translation>%1：正在尝试 %2</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="+108"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="+109"/>
         <source>The current project has unsaved changes. Save them first?</source>
         <translation>当前项目有未保存的更改。要先保存吗？</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <location line="+8"/>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+8"/>
         <location line="+12"/>
         <source>Add to Gallery</source>
         <translation>添加到库</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-34"/>
         <source>Dashboard name:</source>
         <translation>仪表盘名称:</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>The gallery already has a dashboard named &quot;%1&quot;. Replace it?</source>
         <translation>库中已有名为 &quot;%1&quot; 的仪表盘。要替换吗?</translation>
     </message>
@@ -4891,6 +5006,11 @@ Drops: %2</source>
         <location line="+2"/>
         <source>Saved &quot;%1&quot; to the gallery.</source>
         <translation>已将 &quot;%1&quot; 保存到库。</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>This project was saved by a newer version of TraceView. Parts of it may be missing here, so Save asks for a new file instead of replacing this one.</source>
+        <translation>此项目由更新版本的 TraceView 保存。部分内容在这里可能缺失，因此保存时会要求选择新文件，而不会替换此文件。</translation>
     </message>
     <message>
         <location filename="../lib/core/mainwindow_home.cpp" line="+153"/>
@@ -4941,7 +5061,7 @@ Drops: %2</source>
         <translation>已将“%1”添加到项目。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="+313"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="+345"/>
         <source>not connected</source>
         <translation>未连接</translation>
     </message>
@@ -4951,12 +5071,12 @@ Drops: %2</source>
         <translation>固件</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_updates.cpp" line="-176"/>
+        <location filename="../lib/core/mainwindow_updates.cpp" line="-184"/>
         <source>Update available: v%1</source>
         <translation>有可用更新: v%1</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+45"/>
         <source>Up to date (v%1)</source>
         <translation>已是最新 (v%1)</translation>
     </message>
@@ -4974,12 +5094,12 @@ Drops: %2</source>
         <location line="+8"/>
         <location line="+9"/>
         <location line="+8"/>
-        <location line="+27"/>
+        <location line="+33"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location line="-43"/>
+        <location line="-49"/>
         <source>Automatic installation requires running an AppImage. Download the AppImage from the release page.</source>
         <translation>自动安装需要运行 AppImage。请从发布页面下载 AppImage。</translation>
     </message>
@@ -4994,13 +5114,13 @@ Drops: %2</source>
         <translation>此版本没有用于校验下载的 SHA256SUMS.txt,因此无法自动安装。将改为打开发布页面。</translation>
     </message>
     <message>
-        <location line="-61"/>
-        <location line="+66"/>
+        <location line="-63"/>
+        <location line="+68"/>
         <source>Downloading TraceView %1...</source>
         <translation>正在下载 TraceView %1...</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+42"/>
         <source>Confirm the installation in the Android installer.</source>
         <translation>请在 Android 安装程序中确认安装。</translation>
     </message>
@@ -5029,7 +5149,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>关闭应用</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+74"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+79"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="-49"/>
         <source>Devices</source>
         <translation>设备</translation>
@@ -5051,12 +5171,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>名称:</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="-852"/>
+        <location filename="../lib/core/mainwindow.cpp" line="-882"/>
         <source>TraceView v%1</source>
         <translation>TraceView v%1</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="-395"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="-401"/>
         <source>&amp;Help</source>
         <translation>帮助(&amp;H)</translation>
     </message>
@@ -5091,7 +5211,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>已创建工作区“%1”。</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Delete Workspace</source>
         <translation>删除工作区</translation>
     </message>
@@ -5101,12 +5221,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>删除工作区“%1”？此操作无法撤销。</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+25"/>
         <source>Deleted workspace &quot;%1&quot;.</source>
         <translation>已删除工作区“%1”。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow.cpp" line="+840"/>
+        <location filename="../lib/core/mainwindow.cpp" line="+870"/>
         <location filename="../lib/core/mainwindow_ribbon.cpp" line="+41"/>
         <source>Add widget</source>
         <translation>添加控件</translation>
@@ -5208,7 +5328,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>显示图层/属性面板</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+77"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="+80"/>
         <source>New Device</source>
         <translation>新设备</translation>
     </message>
@@ -5232,6 +5352,16 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <location filename="../lib/core/mainwindow_hub.cpp" line="-2"/>
         <source>(unnamed)</source>
         <translation>(未命名)</translation>
+    </message>
+    <message>
+        <location line="+270"/>
+        <source>%1: a different robot now answers at %2 (expected %3, got %4)</source>
+        <translation>%1：%2 上现在是另一台机器人在应答（预期 %3，实际 %4）</translation>
+    </message>
+    <message>
+        <location line="+165"/>
+        <source>The script of &quot;%1&quot; was stopped: it froze the app for too long.</source>
+        <translation>“%1”的脚本已停止：它使应用卡住的时间过长。</translation>
     </message>
     <message>
         <location filename="../lib/core/appearancecatalog.cpp" line="-183"/>
@@ -5289,7 +5419,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>仪表盘</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_devices.cpp" line="+137"/>
+        <location filename="../lib/core/mainwindow_devices.cpp" line="-292"/>
         <source>%1: this BLE address now answers as a different robot (expected %2, got %3)</source>
         <translation>%1: 此 BLE 地址现在以另一台机器人身份应答 (应为 %2,实际为 %3)</translation>
     </message>
@@ -5299,17 +5429,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>键“%1”已被其他控件使用。</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_project.cpp" line="-180"/>
+        <location filename="../lib/core/mainwindow_project.cpp" line="-217"/>
         <source>New Project</source>
         <translation>新建项目</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+77"/>
         <source>Started a new project.</source>
         <translation>已新建项目。</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <location line="+17"/>
         <source>Save Project</source>
         <translation>保存项目</translation>
@@ -5321,13 +5451,14 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+15"/>
-        <location line="+72"/>
+        <location line="+73"/>
         <location line="+4"/>
+        <location line="+5"/>
         <source>Open Project</source>
         <translation>打开项目</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_tabs.cpp" line="-285"/>
+        <location filename="../lib/core/mainwindow_tabs.cpp" line="-316"/>
         <source>Open Log File</source>
         <translation>打开日志文件</translation>
     </message>
@@ -5342,7 +5473,27 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>OTA 更新</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+20"/>
+        <source>Firmware Upload</source>
+        <translation>固件上传</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A firmware is being installed. Closing now stops it, and the device stays in its recovery until it receives a whole image.</source>
+        <translation>正在安装固件。现在关闭会中断安装，设备将停留在恢复模式，直到收到完整的映像。</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Stop and close</source>
+        <translation>停止并关闭</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Keep installing</source>
+        <translation>继续安装</translation>
+    </message>
+    <message>
+        <location line="+48"/>
         <source>BTP Traffic</source>
         <translation>BTP 流量</translation>
     </message>
@@ -5353,7 +5504,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>设置</translation>
     </message>
     <message>
-        <location filename="../lib/core/mainwindow_menus.cpp" line="+377"/>
+        <location filename="../lib/core/mainwindow_menus.cpp" line="+383"/>
         <source>(No Recent Projects)</source>
         <translation>(无最近项目)</translation>
     </message>
@@ -5517,12 +5668,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     <name>traceview::ManageUsersDialog</name>
     <message>
         <location filename="../lib/core/manageusersdialog.cpp" line="+18"/>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Manage Developer Users</source>
         <translation>管理开发者用户</translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-14"/>
         <source>Add...</source>
         <translation>添加...</translation>
     </message>
@@ -5537,7 +5688,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>修改密码...</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+13"/>
+        <source>These accounts only lock the editing tools. They do not protect your files, your settings or the robot from someone using this computer.</source>
+        <translation>这些账户只锁定编辑工具，不能防止使用此计算机的人访问您的文件、设置或机器人。</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <location line="+5"/>
         <location line="+6"/>
         <source>Add User</source>
@@ -5769,7 +5925,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::OtaClient</name>
     <message>
-        <location filename="../lib/ota/otaclient.cpp" line="+153"/>
+        <location filename="../lib/ota/otaclient.cpp" line="+161"/>
         <source>Something answered at this address, but not a TraceKit recovery.</source>
         <translation>此地址有应答，但不是 TraceKit 恢复模式。</translation>
     </message>
@@ -5779,43 +5935,53 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>此设备没有地址：请通过 TCP 连接它，或在设备设置中设置其 OTA 地址。</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+29"/>
+        <source>Upload cancelled. A device already in its recovery stays there until it receives a whole image.</source>
+        <translation>上传已取消。已处于恢复模式的设备会停留在该模式，直到收到完整的映像。</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <location line="+110"/>
         <source>No address for this device.</source>
         <translation>此设备没有地址。</translation>
     </message>
     <message>
-        <location line="-103"/>
+        <location line="-104"/>
         <source>Couldn&apos;t open %1</source>
         <translation>无法打开 %1</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>%1 is not an ESP application image (use the firmware.bin of the build, not the merged or bootloader one).</source>
         <translation>%1 不是 ESP 应用映像（请使用构建产物中的 firmware.bin，而不是合并版或 bootloader 映像）。</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+31"/>
         <source>The recovery is already writing another upload.</source>
         <translation>恢复模式正在写入另一个上传。</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>The image has %1 KB; the app partition holds %2 KB.</source>
         <translation>映像大小为 %1 KB；应用分区可容纳 %2 KB。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+14"/>
         <source>No device password to sign the upload with.</source>
         <translation>没有用于签名上传的设备密码。</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
         <source>The device refused the signature: wrong password (the device&apos;s password E). %1</source>
         <translation>设备拒绝了签名：密码错误（设备的密码 E）。%1</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+4"/>
+        <source>The device stopped answering during the upload. If it had received the whole image, it may still start it.</source>
+        <translation>上传过程中设备停止响应。如果它已收到完整的映像，仍可能会启动它。</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>No device password to sign with.</source>
         <translation>没有用于签名的设备密码。</translation>
     </message>
@@ -5843,7 +6009,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>没有有效的应用，或由启动过程选择。</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Cannot read the file: %1</source>
         <translation>无法读取文件：%1</translation>
     </message>
@@ -5853,12 +6019,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>不是 ESP 应用映像（必须以 0xE9 开头）。请使用 build/ 中的应用 .bin，而不是合并版。</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+166"/>
         <source>Installed</source>
         <translation>已安装</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Firmware</source>
         <translation>固件</translation>
     </message>
@@ -5879,13 +6045,13 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+19"/>
-        <location line="+126"/>
-        <location line="+365"/>
+        <location line="+129"/>
+        <location line="+395"/>
         <source>Choose file…</source>
         <translation>选择文件…</translation>
     </message>
     <message>
-        <location line="-503"/>
+        <location line="-536"/>
         <source>New firmware</source>
         <translation>新固件</translation>
     </message>
@@ -5906,36 +6072,36 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+6"/>
-        <location line="+79"/>
+        <location line="+82"/>
         <source>Back to the application</source>
         <translation>返回应用</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-81"/>
         <source>Leave the recovery for the application already installed.</source>
         <translation>退出恢复模式，回到已安装的应用。</translation>
     </message>
     <message>
         <location line="-9"/>
-        <location line="+87"/>
-        <location line="+501"/>
+        <location line="+90"/>
+        <location line="+531"/>
         <source>Install</source>
         <translation>安装</translation>
     </message>
     <message>
-        <location line="-501"/>
-        <location line="+365"/>
+        <location line="-531"/>
+        <location line="+395"/>
         <source>Change…</source>
         <translation>更改…</translation>
     </message>
     <message>
-        <location line="-364"/>
-        <location line="+500"/>
+        <location line="-394"/>
+        <location line="+530"/>
         <source>Restart and install</source>
         <translation>重启并安装</translation>
     </message>
     <message>
-        <location line="-468"/>
+        <location line="-498"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer reaches? Without a known network the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 在 %2 s 内未以恢复模式应答。它是否在这台电脑可访问的 Wi-Fi 网络上？没有已知网络时，恢复模式会创建自己的网络（&quot;btp-&lt;name&gt;&quot;）。</translation>
     </message>
@@ -5950,7 +6116,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>恢复模式已接受映像并启动了它。连接设备即可看到其运行。</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>%1 is running %2.</source>
         <translation>%1 正在运行 %2。</translation>
     </message>
@@ -5960,13 +6126,13 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1：正在运行 %2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+22"/>
+        <location line="+15"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+49"/>
         <source>Select Firmware</source>
         <translation>选择固件</translation>
     </message>
@@ -5977,17 +6143,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+20"/>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>Install Firmware</source>
         <translation>安装固件</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-31"/>
         <source>Password of %1 (the one its key was provisioned with). It stays on this computer: the upload is signed with it.</source>
         <translation>%1 的密码（配置其密钥时所用的密码）。它只保存在这台电脑上：用于签名上传。</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+32"/>
         <source>This image was built for %1, and %2 is an %3. Install it anyway?</source>
         <translation>此映像是为 %1 构建的，而 %2 是 %3。仍要安装吗？</translation>
     </message>
@@ -5997,17 +6163,23 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>仍然安装</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-312"/>
+        <location line="+312"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+35"/>
+        <source>Cancelled before anything was sent.</source>
+        <translation>已在发送任何内容之前取消。</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Leaving the recovery…</source>
         <translation>正在退出恢复模式…</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+53"/>
         <source>In the recovery</source>
         <translation>处于恢复模式</translation>
     </message>
@@ -6190,7 +6362,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>名称</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+85"/>
         <source>Checking…</source>
         <translation>正在检查…</translation>
     </message>
@@ -6200,17 +6372,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>上传…</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+264"/>
         <source>Uploading… %p%</source>
         <translation>上传中… %p%</translation>
     </message>
     <message>
-        <location line="-90"/>
+        <location line="-98"/>
         <source>Offline</source>
         <translation>离线</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-284"/>
         <source>asked for (btp -recovery)</source>
         <translation>应请求进入（btp -recovery）</translation>
     </message>
@@ -6250,14 +6422,14 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>恢复模式</translation>
     </message>
     <message>
-        <location line="+62"/>
-        <location line="+70"/>
         <location line="+75"/>
+        <location line="+77"/>
+        <location line="+91"/>
         <source>(none)</source>
         <translation>（无）</translation>
     </message>
     <message>
-        <location line="-142"/>
+        <location line="-165"/>
         <source>Connect the device over TCP (or once, so it reports its address), or set its OTA address in Device Settings.</source>
         <translation>通过 TCP 连接设备（或连接一次，让它上报地址），或在设备设置中设置其 OTA 地址。</translation>
     </message>
@@ -6287,18 +6459,18 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>退出恢复模式，回到现有的应用。</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+192"/>
+        <location line="+22"/>
+        <location line="+218"/>
         <source>Restarting…</source>
         <translation>正在重启…</translation>
     </message>
     <message>
-        <location line="-118"/>
+        <location line="-151"/>
         <source>%1 did not answer as a recovery in %2 s. Is it on a Wi-Fi network this computer can reach? Without a known network, the recovery raises its own (&quot;btp-&lt;name&gt;&quot;).</source>
         <translation>%1 在 %2 s 内未以恢复模式应答。它是否在这台电脑可访问的 Wi-Fi 网络上？没有已知网络时，恢复模式会创建自己的网络（&quot;btp-&lt;name&gt;&quot;）。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+39"/>
         <source>In recovery</source>
         <translation>处于恢复模式</translation>
     </message>
@@ -6338,7 +6510,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>无法访问</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+73"/>
         <source>%1 will restart into its recovery and receive %2. Then it starts the new firmware by itself.</source>
         <translation>%1 将重启进入恢复模式并接收 %2。随后会自行启动新固件。</translation>
     </message>
@@ -6348,30 +6520,37 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>重启并上传</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-228"/>
+        <location line="+228"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+67"/>
+        <source>%1: upload cancelled.</source>
+        <translation>%1：上传已取消。</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <location line="+4"/>
         <location line="+6"/>
-        <location line="+9"/>
-        <location line="+2"/>
+        <location line="+10"/>
+        <location line="+3"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location line="-197"/>
-        <location line="+61"/>
-        <location line="+22"/>
-        <location line="+25"/>
-        <location line="+78"/>
-        <location line="+11"/>
+        <location line="-254"/>
+        <location line="+85"/>
+        <location line="+20"/>
+        <location line="+35"/>
+        <location line="+101"/>
+        <location line="+13"/>
         <source>Firmware Upload</source>
         <translation>固件上传</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="-182"/>
         <source>Reported by the running application.</source>
         <translation>由正在运行的应用上报。</translation>
     </message>
@@ -6381,7 +6560,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>%1 的密码 E（配置其密钥时所用的密码）。它只保存在这台电脑上：用于签名上传。</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+20"/>
         <source>%1 is not in the recovery, and TraceView is not connected to it to restart it there. Connect it, or send &quot;btp -recovery&quot; from its terminal.</source>
         <translation>%1 不在恢复模式，且 TraceView 未连接到它，无法将其重启进入恢复模式。请连接它，或从其终端发送 &quot;btp -recovery&quot;。</translation>
     </message>
@@ -6578,7 +6757,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::PushButtonConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-743"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="-750"/>
         <source>Which device this button&apos;s commands are sent to.</source>
         <translation>此按钮的命令发送到哪个设备。</translation>
     </message>
@@ -6689,14 +6868,34 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <source>Debounce</source>
         <translation>防抖</translation>
     </message>
+    <message>
+        <location line="+88"/>
+        <source>Only for Pulse buttons: a Momentary button acts while it is held, which a question would interrupt.</source>
+        <translation>仅适用于脉冲按钮：瞬时按钮在按住期间起作用，弹出询问会打断它。</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Asks before the command goes out.</source>
+        <translation>发送命令前先询问。</translation>
+    </message>
 </context>
 <context>
     <name>traceview::PushButtonWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+227"/>
-        <location line="+34"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+270"/>
+        <location line="+44"/>
         <source>Push Button</source>
         <translation>按钮</translation>
+    </message>
+    <message>
+        <location line="+68"/>
+        <source>Send command</source>
+        <translation>发送命令</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>将此发送到设备？</translation>
     </message>
 </context>
 <context>
@@ -6788,7 +6987,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>当 mDNS 无法解析机器人的 .local 名称时使用。自动填入上次找到它的地址；可手动编辑。</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+109"/>
         <location line="+11"/>
         <source>Automatic (%1)</source>
         <translation>自动（%1）</translation>
@@ -6950,15 +7149,50 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SceneWidget</name>
     <message>
-        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-206"/>
+        <location filename="../lib/dashboard/scenes/scenewidget.cpp" line="-211"/>
         <source>Unknown scene &quot;%1&quot;</source>
         <translation>未知场景“%1”</translation>
     </message>
 </context>
 <context>
+    <name>traceview::ScriptReviewDialog</name>
+    <message>
+        <location filename="../lib/diagram/scriptreviewdialog.cpp" line="+20"/>
+        <source>Run this project&apos;s scripts?</source>
+        <translation>运行此项目的脚本？</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>These devices have a script that came with the project file and was not accepted on this computer yet. A running script can send commands to the device.</source>
+        <translation>这些设备带有随项目文件而来的脚本，尚未在此计算机上被接受。运行中的脚本可以向设备发送命令。</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>and %n more</source>
+        <translation>
+            <numerusform>以及另外 %n 个</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>To read a script or turn it on later, click the script icon on the device&apos;s card.</source>
+        <translation>要阅读脚本或稍后启用它，请点击设备卡片上的脚本图标。</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Run scripts</source>
+        <translation>运行脚本</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Keep off</source>
+        <translation>保持关闭</translation>
+    </message>
+</context>
+<context>
     <name>traceview::SerialManager</name>
     <message>
-        <location filename="../lib/core/serialmanager.cpp" line="+119"/>
+        <location filename="../lib/core/serialmanager.cpp" line="+132"/>
         <source>1200 baud resets the ESP32-S3 into its bootloader; using 115200</source>
         <translation>1200 波特率会使 ESP32-S3 重启进入引导程序;改用 115200</translation>
     </message>
@@ -7053,19 +7287,19 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="-217"/>
-        <location line="+383"/>
+        <location line="+390"/>
         <source>Diagnostics</source>
         <translation>诊断</translation>
     </message>
     <message>
-        <location line="-382"/>
-        <location line="+478"/>
+        <location line="-389"/>
+        <location line="+484"/>
         <location line="+5"/>
         <source>Updates</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location line="-458"/>
+        <location line="-464"/>
         <source>Project and startup preferences shared by the application.</source>
         <translation>应用程序共享的项目和启动偏好设置。</translation>
     </message>
@@ -7353,7 +7587,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>允许 Claude 等 AI 助手控制 TraceView</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>An assistant connected over MCP can then create workspaces and widgets, read telemetry and take screenshots of this window. Its dashboard edits can be undone.</source>
         <translation>通过 MCP 连接的助手可以创建工作区和控件、读取遥测数据并截取此窗口的屏幕。它对仪表板的修改可以撤销。</translation>
     </message>
@@ -7363,12 +7597,12 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>全部允许，不再询问</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>The assistant can then connect devices, send them commands, flash firmware, delete things and overwrite files without a confirmation each time. Only for assistants you trust.</source>
         <translation>助手将可以连接设备、向其发送命令、刷写固件、删除内容和覆盖文件，而无需每次确认。仅适用于你信任的助手。</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+52"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
@@ -7463,7 +7697,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation> 秒</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Each notification is deleted this many seconds after it arrived.</source>
         <translation>每条通知在到达这么多秒后删除。</translation>
     </message>
@@ -7548,8 +7782,8 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>上次检查</translation>
     </message>
     <message>
-        <location line="-92"/>
-        <location line="+98"/>
+        <location line="-91"/>
+        <location line="+97"/>
         <source>Never</source>
         <translation>从未</translation>
     </message>
@@ -7559,7 +7793,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>立即检查</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+48"/>
         <source>Close app</source>
         <translation>关闭应用</translation>
     </message>
@@ -7606,7 +7840,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SliderConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+199"/>
+        <location filename="../lib/dashboard/widgets/controlconfigeditor.cpp" line="+116"/>
         <source>Which device this slider&apos;s commands are sent to.</source>
         <translation>此滑块的命令发送到哪个设备。</translation>
     </message>
@@ -7730,7 +7964,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::TcpTransport</name>
     <message>
-        <location filename="../lib/core/tcptransport.cpp" line="+169"/>
+        <location filename="../lib/core/tcptransport.cpp" line="+183"/>
         <source>TCP connection timed out</source>
         <translation>TCP 连接超时</translation>
     </message>
@@ -7874,7 +8108,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::ToggleSwitchWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+222"/>
+        <location filename="../lib/dashboard/widgets/controlwidgets.cpp" line="+191"/>
+        <source>Send command</source>
+        <translation>发送命令</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Send this to the device?</source>
+        <translation>将此发送到设备？</translation>
+    </message>
+    <message>
+        <location line="+62"/>
         <source>off</source>
         <translation>关</translation>
     </message>
@@ -7887,7 +8131,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::TraceKitDialog</name>
     <message>
-        <location filename="../lib/devices/tracekitdialog.cpp" line="+74"/>
+        <location filename="../lib/devices/tracekitdialog.cpp" line="+81"/>
         <source>%1 — TraceKit</source>
         <translation>%1 — TraceKit</translation>
     </message>
@@ -7907,7 +8151,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>操作</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+71"/>
         <source>Firmware %1</source>
         <translation>固件 %1</translation>
     </message>
@@ -7948,18 +8192,18 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="+0"/>
-        <location line="+130"/>
+        <location line="+132"/>
         <source>Default</source>
         <translation>默认</translation>
     </message>
     <message>
-        <location line="-121"/>
-        <location line="+201"/>
+        <location line="-123"/>
+        <location line="+216"/>
         <source>Reload</source>
         <translation>重新加载</translation>
     </message>
     <message>
-        <location line="-199"/>
+        <location line="-214"/>
         <source>Apply</source>
         <translation>应用</translation>
     </message>
@@ -7969,7 +8213,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>将所有已更改的值保存到设备上（cfg -set）。</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Reading the settings…</source>
         <translation>正在读取设置…</translation>
     </message>
@@ -8011,17 +8255,17 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>范围 %1 至 %2</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Back to the default, now (cfg -reset).</source>
         <translation>立即恢复为默认值（cfg -reset）。</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+39"/>
         <source>Nothing changed.</source>
         <translation>没有更改。</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+49"/>
         <source>Add…</source>
         <translation>添加…</translation>
     </message>
@@ -8275,7 +8519,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateChecker</name>
     <message>
-        <location filename="../lib/updater/updatechecker.cpp" line="+49"/>
+        <location filename="../lib/updater/updatechecker.cpp" line="+48"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>更新由 Flatpak 管理。请使用 &apos;flatpak update&apos;。</translation>
     </message>
@@ -8283,27 +8527,27 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::UpdateDownloader</name>
     <message>
-        <location filename="../lib/updater/updatedownloader.cpp" line="+44"/>
+        <location filename="../lib/updater/updatedownloader.cpp" line="+17"/>
         <source>Updates are managed by Flatpak. Use &apos;flatpak update&apos;.</source>
         <translation>更新由 Flatpak 管理。请使用 &apos;flatpak update&apos;。</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+21"/>
         <source>Couldn&apos;t download SHA256SUMS.txt: %1</source>
         <translation>无法下载 SHA256SUMS.txt: %1</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+73"/>
         <source>Couldn&apos;t download %1: %2</source>
         <translation>无法下载 %1: %2</translation>
     </message>
     <message>
-        <location line="-78"/>
+        <location line="-67"/>
         <source>%1 is not listed in SHA256SUMS.txt.</source>
         <translation>%1 未列在 SHA256SUMS.txt 中。</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+79"/>
         <source>Checksum mismatch for %1 -- the download may be corrupted.</source>
         <translation>%1 的校验和不匹配 -- 下载可能已损坏。</translation>
     </message>
@@ -8351,7 +8595,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>无法打开 HID 设备：%1</translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+128"/>
         <source>HID device disconnected</source>
         <translation>HID 设备已断开</translation>
     </message>
@@ -8359,7 +8603,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::WorkspaceStrip</name>
     <message>
-        <location filename="../lib/core/workspacestrip.cpp" line="+204"/>
+        <location filename="../lib/core/workspacestrip.cpp" line="+205"/>
         <source>New Workspace…</source>
         <translation>新建工作区…</translation>
     </message>
