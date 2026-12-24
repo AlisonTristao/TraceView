@@ -459,7 +459,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // preview shows the real compact chrome.
     m_appShell = new QWidget(this);
     auto* appShellLayout = new QVBoxLayout(m_appShell);
-    appShellLayout->setContentsMargins(0, kRibbonTopMargin, 0, 0);
+    appShellLayout->setContentsMargins(0, 0, 0, 0);
     appShellLayout->setSpacing(0);
     appShellLayout->addWidget(m_chromeTopBar);
     appShellLayout->addWidget(ribbon);

@@ -7,6 +7,25 @@ release flow.
 
 ## [Unreleased]
 
+### Changed
+
+- **Cleaner look**: thinner panel borders, one spacing and corner scale,
+  flat ribbon tabs with an accent underline, and buttons that react to the
+  mouse, to a press and to keyboard focus.
+- The Home tab no longer leaves an empty bar under the ribbon tabs.
+- Text over coloured badges and buttons is picked for contrast in every
+  palette.
+
+### Fixed
+
+- Badges in the Home example gallery were cut to one letter in a wide
+  window.
+- "1 device(s)" and similar counts read as a proper singular or plural in
+  English.
+- The Claude section of Settings no longer runs past the right edge, and its
+  command can be scrolled sideways.
+- The "Timestamp" title of the Robot Log was cut.
+
 ## [5.3.1] - 2026-12-23
 
 First published 5.3 version: 5.3.0 was tagged but its packages did not build.

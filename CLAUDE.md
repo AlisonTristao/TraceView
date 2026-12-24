@@ -20,7 +20,8 @@ This file is the map. Read only the files the task needs.
 
 ## Skills (recipes in `.claude/skills/`)
 
-`new-widget`, `new-mcp-tool`, `new-setting`, `release`, `review-standards`.
+`new-widget`, `new-mcp-tool`, `new-setting`, `release`, `review-standards`,
+`ui-design`.
 For other tasks: dialogs `CONTRIBUTING.md` "Dialogs"; chart/control styles
 `docs/CHART_STYLE.md`, `docs/CONTROL_STYLE.md`; transports
 `core/deviceconnection.h`, `docs/DEVICES.md`; BTP `protocol/btpbackend.h`,

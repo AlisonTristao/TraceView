@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QFrame>
+#include <QIcon>
 #include <QLabel>
 #include <QListWidget>
 #include <QMargins>
@@ -9,6 +10,8 @@
 #include <QWidget>
 
 #include <initializer_list>
+
+#include "theme/metrics.h"
 
 class QAbstractButton;
 class QBoxLayout;
@@ -28,11 +31,11 @@ namespace traceview {
 namespace DialogChrome {
 
 // Outer margins and spacing of a dialog's root layout.
-inline constexpr QMargins kMargins{16, 14, 16, 12};
-inline constexpr int kSpacing = 10;
+inline constexpr QMargins kMargins{kSpaceL, kSpaceL, kSpaceL, kSpaceL};
+inline constexpr int kSpacing = kSpaceM;
 // Between the side list and its pages, and between stacked cards/sections.
-inline constexpr int kBodySpacing = 14;
-inline constexpr int kSectionSpacing = 12;
+inline constexpr int kBodySpacing = kSpaceL;
+inline constexpr int kSectionSpacing = kSpaceL;
 // Side list.
 inline constexpr int kNavWidth = 176;
 inline constexpr int kNavCompactWidth = 52;
@@ -54,6 +57,13 @@ QLabel* hintLabel(const QString& text, QWidget* parent);
 // file, the network): Qt reads tooltips that look like HTML as HTML, so such a
 // text comes back escaped. Anything else comes back as it is.
 QString plainToolTip(const QString& text);
+
+// A Lucide icon for a button or chip with text beside it. Qt leaves almost no
+// gap between the two and QSS can't set one, so the gap is part of the
+// picture: pair it with setIconSize(textIconSize(size)).
+QIcon textIcon(const QString& iconId, const QColor& color, int size);
+QIcon textIcon(const QString& iconId, const QColor& color, const QColor& checkedColor, int size);
+QSize textIconSize(int size);
 
 // "primary" (filled accent: the one main action of a page), "danger"
 // (destructive: delete, erase, reset), "success", "warning"; empty clears it.

@@ -32,6 +32,7 @@ add_library(traceview_theme STATIC
     theme/dialogpresenter.h
     theme/dialogchrome.cpp
     theme/dialogchrome.h
+    theme/metrics.h
     theme/iconutils.cpp
     theme/iconutils.h
     theme/iconlibrary.cpp
