@@ -7,6 +7,8 @@ release flow.
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-24
+
 ### Changed
 
 - **Cleaner look**: thinner panel borders, one spacing and corner scale,
