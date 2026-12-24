@@ -37,6 +37,27 @@ target_link_libraries(example_preview PRIVATE
     traceview_theme
 )
 
+# Photographs the real MainWindow for the ui-design skill's before/after
+# check, so it carries the app's own resources.
+add_executable(ui_preview ui_preview/main.cpp
+    ${CMAKE_SOURCE_DIR}/resources/icons/app.qrc
+    ${CMAKE_SOURCE_DIR}/resources/icons/ui.qrc
+    ${CMAKE_SOURCE_DIR}/resources/icons/lucide/lucide.qrc
+    ${CMAKE_SOURCE_DIR}/resources/branding/branding.qrc
+    ${CMAKE_SOURCE_DIR}/resources/projects/projects.qrc
+)
+set_target_properties(ui_preview PROPERTIES AUTORCC ON)
+target_link_libraries(ui_preview PRIVATE
+    Qt6::Widgets
+    traceview_ui
+    traceview_theme
+)
+# English plural forms: without them the pictures say "2 device(s)".
+qt_add_translations(ui_preview
+    TS_FILES ${CMAKE_SOURCE_DIR}/translations/traceview_en.ts
+    RESOURCE_PREFIX "/translations"
+)
+
 if(WIN32)
     # Same reasoning as TraceView's own post-build step (see root
     # CMakeLists.txt): without deployed DLLs next to the exe, Windows' DLL

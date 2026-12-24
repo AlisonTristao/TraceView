@@ -15,14 +15,12 @@ class RibbonTabBar;
 // Sizing conventions shared by every ribbon page and button group, so page
 // content built by callers doesn't each pick its own numbers.
 inline constexpr int kRibbonButtonSize = 26;
-// Fixed cell size every tab is painted at (see RibbonTabBar) — wide enough
-// to fit the longest tab label ("Devices") without eliding under the
-// default font.
-inline constexpr int kRibbonTabWidth = 108;
-inline constexpr int kRibbonTabHeight = 26;
-// Horizontal inset of the trapezoid's top edge relative to its base, on
-// each side.
-inline constexpr int kRibbonTabSlant = 8;
+// A tab is as wide as its label plus this on each side, within these limits
+// (see RibbonTabBar).
+inline constexpr int kRibbonTabPadding = 16;
+inline constexpr int kRibbonTabMinWidth = 72;
+inline constexpr int kRibbonTabMaxWidth = 200;
+inline constexpr int kRibbonTabHeight = 32;
 // Padding inside a button group frame, and gap between buttons within it.
 inline constexpr int kRibbonGroupPadding = 4;
 // Gap between adjacent button groups on a page — deliberately larger than
@@ -38,10 +36,6 @@ inline constexpr int kRibbonGroupFrameHeight =
 inline constexpr int kRibbonPageMarginH = 8;
 inline constexpr int kRibbonPageMarginV = 3;
 inline constexpr int kRibbonPageHeight = kRibbonGroupFrameHeight + 2 * kRibbonPageMarginV;
-// Gap above the tab strip, between it and the menu bar — both currently
-// resolve to the same @surfaceAlt@ tone, so without a gap they read as one
-// fused block.
-inline constexpr int kRibbonTopMargin = 4;
 
 // A small Word/Excel-style ribbon: a row of tabs, each swapping in its own
 // page (typically a strip of icon buttons) below. Deliberately dumb about
@@ -88,6 +82,10 @@ public:
     // used for fullscreen mode, where switching away from the Run page
     // isn't wanted.
     void setTabBarVisible(bool visible);
+
+    // Hides the row under the tabs, for a page with nothing in it (Home on a
+    // desktop): an empty bar is just lost height.
+    void setPageRowVisible(bool visible);
 
     // Hides/shows one tab without removing its page -- the page (and
     // whatever state/connections it owns) stays alive underneath, only its

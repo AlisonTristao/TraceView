@@ -27,6 +27,7 @@
 #include "core/touchscroll.h"
 #include "theme/dialogchrome.h"
 #include "theme/iconlibrary.h"
+#include "traceview/appearance.h"
 #include "traceview/fontmanager.h"
 #include "traceview/thememanager.h"
 #include "traceview/version.h"
@@ -41,12 +42,11 @@ constexpr int kCompactMaxWidth = 620;
 constexpr int kMaxContentWidth = 1160;
 constexpr int kMaxRecent = 5;
 constexpr int kLinkIconSize = 14;
-constexpr int kAvatarSize = 34;
+constexpr int kAvatarSize = 32;
 constexpr int kProjectIconSize = 48;
 constexpr int kProjectIconGlyph = 26;
-constexpr int kGalleryIconSize = 44;
+constexpr int kGalleryIconSize = 48;
 constexpr int kGalleryIconGlyph = 24;
-// Gallery cards per row from this viewport width on.
 // Narrowest a gallery card gets before the grid drops a column.
 constexpr int kGalleryCardMinWidth = 290;
 constexpr int kAvatarIconSize = 18;
@@ -134,6 +134,13 @@ void reflow(QGridLayout* grid, const QList<QWidget*>& widgets, int columns) {
     for (int c = 0; c < columns; ++c) {
         grid->setColumnStretch(c, 1);
     }
+}
+
+// The numbers on the header's tiles.
+QFont statFont(const QFont& base, qreal scale) {
+    QFont font = scaledFont(base, scale);
+    font.setWeight(QFont::DemiBold);
+    return font;
 }
 
 void repolish(QWidget* widget) {
@@ -321,7 +328,7 @@ void HomePage::buildUi() {
     canvas->setObjectName(QStringLiteral("homeCanvas"));
     m_scroll->setWidget(canvas);
     auto* canvasLayout = new QHBoxLayout(canvas);
-    canvasLayout->setContentsMargins(16, 16, 16, 20);
+    canvasLayout->setContentsMargins(kSpaceL, kSpaceL, kSpaceL, kSpaceL);
 
     // Centered, never wider than kMaxContentWidth on a big monitor.
     auto* content = new QWidget(canvas);
@@ -339,11 +346,11 @@ void HomePage::buildUi() {
     m_hero = new QFrame(content);
     m_hero->setObjectName(QStringLiteral("homeHero"));
     m_heroLayout = new QBoxLayout(QBoxLayout::LeftToRight, m_hero);
-    m_heroLayout->setContentsMargins(20, 16, 20, 16);
-    m_heroLayout->setSpacing(18);
+    m_heroLayout->setContentsMargins(kSpaceL, kSpaceL, kSpaceL, kSpaceL);
+    m_heroLayout->setSpacing(kSpaceL);
 
     auto* brand = new QVBoxLayout();
-    brand->setSpacing(4);
+    brand->setSpacing(kSpaceXs);
     m_wordmark = new HomeWordmark(m_hero);
     m_wordmark->setDisplayHeight(52);
     m_title = new QLabel(m_hero);
@@ -359,16 +366,16 @@ void HomePage::buildUi() {
     m_heroLayout->addLayout(brand, 1);
 
     auto* stats = new QHBoxLayout();
-    stats->setSpacing(10);
+    stats->setSpacing(kSpaceM);
     for (int i = 0; i < 3; ++i) {
         auto* tile = new QFrame(m_hero);
         tile->setObjectName(QStringLiteral("homeTile"));
         auto* tileLayout = new QVBoxLayout(tile);
-        tileLayout->setContentsMargins(14, 10, 14, 10);
-        tileLayout->setSpacing(0);
+        tileLayout->setContentsMargins(kSpaceL, kSpaceM, kSpaceL, kSpaceM);
+        tileLayout->setSpacing(kSpaceLine);
         m_statValue[i] = new QLabel(QStringLiteral("0"), tile);
         m_statValue[i]->setObjectName(QStringLiteral("homeTileValue"));
-        m_statValue[i]->setFont(scaledFont(font(), 1.7));
+        m_statValue[i]->setFont(statFont(font(), 1.7));
         m_statCaption[i] = new QLabel(tile);
         m_statCaption[i]->setObjectName(QStringLiteral("dialogHint"));
         m_statCaption[i]->setWordWrap(true);
@@ -397,11 +404,11 @@ void HomePage::buildUi() {
     m_projectName->setFont(scaledFont(font(), DialogChrome::kPageTitleScale));
     m_projectDetail = DialogChrome::hintLabel(QString(), m_projectCard);
     m_openDashboardButton = new QPushButton(m_projectCard);
-    m_openDashboardButton->setIconSize(QSize(kButtonIconSize, kButtonIconSize));
+    m_openDashboardButton->setIconSize(DialogChrome::textIconSize(kButtonIconSize));
     DialogChrome::setButtonVariant(m_openDashboardButton, "primary");
     connect(m_openDashboardButton, &QPushButton::clicked, this, &HomePage::openDashboardRequested);
     m_continueRow = new QBoxLayout(QBoxLayout::LeftToRight);
-    m_continueRow->setSpacing(10);
+    m_continueRow->setSpacing(kSpaceM);
     // A plain dashboard glyph on an accent tile beside the name: the
     // project at a glance, without picturing the dashboard itself.
     m_projectIcon = new QLabel(m_projectCard);
@@ -409,12 +416,12 @@ void HomePage::buildUi() {
     m_projectIcon->setFixedSize(kProjectIconSize, kProjectIconSize);
     m_projectIcon->setAlignment(Qt::AlignCenter);
     auto* continueText = new QVBoxLayout();
-    continueText->setSpacing(2);
+    continueText->setSpacing(kSpaceLine);
     continueText->addWidget(m_projectName);
     continueText->addWidget(m_projectDetail);
     // Icon and name stay side by side even when the row stacks (compact).
     auto* continueIdentity = new QHBoxLayout();
-    continueIdentity->setSpacing(12);
+    continueIdentity->setSpacing(kSpaceM);
     continueIdentity->addWidget(m_projectIcon, 0, Qt::AlignVCenter);
     continueIdentity->addLayout(continueText, 1);
     m_continueRow->addLayout(continueIdentity, 1);
@@ -424,8 +431,7 @@ void HomePage::buildUi() {
     m_workspacesCaption = DialogChrome::hintLabel(QString(), m_projectCard);
     m_projectCard->body()->addWidget(m_workspacesCaption);
     m_workspaceGrid = new QGridLayout();
-    m_workspaceGrid->setHorizontalSpacing(8);
-    m_workspaceGrid->setVerticalSpacing(8);
+    m_workspaceGrid->setSpacing(kSpaceS);
     m_projectCard->body()->addLayout(m_workspaceGrid);
     m_leftColumn->addWidget(m_projectCard);
 
@@ -434,8 +440,7 @@ void HomePage::buildUi() {
     m_galleryCount = DialogChrome::hintLabel(QString(), m_galleryCard);
     m_galleryCard->addTitleWidget(m_galleryCount);
     m_galleryGrid = new QGridLayout();
-    m_galleryGrid->setHorizontalSpacing(10);
-    m_galleryGrid->setVerticalSpacing(10);
+    m_galleryGrid->setSpacing(kSpaceM);
     m_galleryCard->body()->addLayout(m_galleryGrid);
     m_galleryCard->setVisible(false);
     m_leftColumn->addWidget(m_galleryCard);
@@ -453,7 +458,7 @@ void HomePage::buildUi() {
     m_openLogButton = new QPushButton(m_projectsCard);
     m_manageGalleryButton = new QPushButton(m_projectsCard);
     for (QPushButton* button : {m_newButton, m_openButton, m_openLogButton, m_manageGalleryButton}) {
-        button->setIconSize(QSize(kButtonIconSize, kButtonIconSize));
+        button->setIconSize(DialogChrome::textIconSize(kButtonIconSize));
     }
     connect(m_newButton, &QPushButton::clicked, this, &HomePage::newProjectRequested);
     connect(m_openButton, &QPushButton::clicked, this, &HomePage::openProjectRequested);
@@ -461,8 +466,7 @@ void HomePage::buildUi() {
     connect(m_manageGalleryButton, &QPushButton::clicked, this,
             &HomePage::manageGalleryRequested);
     m_projectButtons = new QGridLayout();
-    m_projectButtons->setHorizontalSpacing(8);
-    m_projectButtons->setVerticalSpacing(6);
+    m_projectButtons->setSpacing(kSpaceS);
     m_projectsCard->body()->addLayout(m_projectButtons);
     m_leftColumn->addWidget(m_projectsCard);
     m_leftColumn->addStretch();
@@ -470,7 +474,7 @@ void HomePage::buildUi() {
     // --- Nearby robots ------------------------------------------------------
     m_robotsCard = new DialogCard(QString(), content);
     m_robotsList = new QVBoxLayout();
-    m_robotsList->setSpacing(2);
+    m_robotsList->setSpacing(kSpaceXs);
     m_robotsCard->body()->addLayout(m_robotsList);
     m_robotsStatus = DialogChrome::hintLabel(QString(), m_robotsCard);
     m_robotsCard->body()->addWidget(m_robotsStatus);
@@ -478,11 +482,11 @@ void HomePage::buildUi() {
     m_bluetoothButton = new QPushButton(m_robotsCard);
     m_bluetoothButton->setVisible(NearbyRobotsService::bluetoothAvailable());
     m_bluetoothButton->setProperty("homeSkip", true);
-    m_bluetoothButton->setIconSize(QSize(kButtonIconSize, kButtonIconSize));
+    m_bluetoothButton->setIconSize(DialogChrome::textIconSize(kButtonIconSize));
     connect(m_bluetoothButton, &QPushButton::clicked, this, [this] { m_nearby->scanBluetooth(); });
     m_deepScanButton = new QPushButton(m_robotsCard);
     m_deepScanButton->setProperty("homeSkip", true);
-    m_deepScanButton->setIconSize(QSize(kButtonIconSize, kButtonIconSize));
+    m_deepScanButton->setIconSize(DialogChrome::textIconSize(kButtonIconSize));
     connect(m_deepScanButton, &QPushButton::clicked, this, [this] {
         if (m_nearby->deepScanRunning()) {
             m_nearby->cancelDeepScan();
@@ -495,8 +499,7 @@ void HomePage::buildUi() {
         refreshScanControls();
     });
     m_scanButtons = new QGridLayout();
-    m_scanButtons->setHorizontalSpacing(8);
-    m_scanButtons->setVerticalSpacing(6);
+    m_scanButtons->setSpacing(kSpaceS);
     m_robotsCard->body()->addLayout(m_scanButtons);
     m_deepScanProgress = new QProgressBar(m_robotsCard);
     m_deepScanProgress->setTextVisible(false);
@@ -540,10 +543,11 @@ void HomePage::retranslate() {
 void HomePage::refreshIcons() {
     const ThemePalette& palette = ThemeManager::instance().currentTheme();
     const auto icon = [&palette](const char* id, const QColor& color) {
-        return IconLibrary::instance().icon(QString::fromLatin1(id), color, kButtonIconSize);
+        return DialogChrome::textIcon(QString::fromLatin1(id), color, kButtonIconSize);
     };
-    // White on the filled accent of a "primary" button, like its label.
-    m_openDashboardButton->setIcon(icon("lucide:layout-dashboard", Qt::white));
+    // Same color as the label on the filled accent.
+    m_openDashboardButton->setIcon(
+        icon("lucide:layout-dashboard", textOnFill(palette.accent, palette)));
     refreshProjectIcon();
     m_newButton->setIcon(icon("lucide:file-plus", palette.textPrimary));
     m_openButton->setIcon(icon("lucide:folder-open", palette.textPrimary));
@@ -625,6 +629,14 @@ void HomePage::refreshStats() {
     m_statValue[2]->setText(QString::number(widgets));
     m_statValue[0]->setProperty("tone", connected > 0 ? "success" : "");
     repolish(m_statValue[0]);
+    // Repolishing puts back the font the label was first styled with.
+    applyStatFonts();
+}
+
+void HomePage::applyStatFonts() {
+    for (QLabel* value : m_statValue) {
+        value->setFont(statFont(font(), m_compact ? 1.35 : 1.7));
+    }
 }
 
 void HomePage::refreshProjectCard() {
@@ -652,8 +664,8 @@ void HomePage::refreshProjectCard() {
         const QString iconId = IconLibrary::instance().contains(workspace.icon)
                                    ? workspace.icon
                                    : QStringLiteral("lucide:layout-dashboard");
-        chip->setIcon(IconLibrary::instance().icon(iconId, palette.accent, kRowIconSize));
-        chip->setIconSize(QSize(kRowIconSize, kRowIconSize));
+        chip->setIcon(DialogChrome::textIcon(iconId, palette.accent, kRowIconSize));
+        chip->setIconSize(DialogChrome::textIconSize(kRowIconSize));
         // A long name is cut short (whole in the tooltip), never widens the
         // page past a phone's screen.
         chip->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
@@ -676,8 +688,8 @@ QPushButton* HomePage::listRow(const QString& iconId, const QString& text,
     button->setObjectName(QStringLiteral("homeLink"));
     button->setCursor(Qt::PointingHandCursor);
     button->setToolTip(DialogChrome::plainToolTip(tooltip.isEmpty() ? text : tooltip));
-    button->setIcon(IconLibrary::instance().icon(iconId, palette.textSecondary, kRowIconSize));
-    button->setIconSize(QSize(kRowIconSize, kRowIconSize));
+    button->setIcon(DialogChrome::textIcon(iconId, palette.textSecondary, kRowIconSize));
+    button->setIconSize(DialogChrome::textIconSize(kRowIconSize));
     button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     return button;
 }
@@ -710,14 +722,16 @@ int HomePage::galleryColumns() const {
     if (m_compact) {
         return 1;
     }
-    // Count from the width the gallery itself gets: on a wide page it sits
-    // in the left column (3 parts of 5), and each card needs room for its
-    // icon, name and the Open/Default badges side by side.
-    int width = m_scroll->viewport()->width();
+    // Count from the width the gallery itself gets: the page stops growing
+    // at kMaxContentWidth, on a wide one the gallery sits in the left column
+    // (3 parts of 5), and the card around it has its own padding. Each entry
+    // needs room for its icon, name and the Open/Default badges side by side.
+    int width = qMin(m_scroll->viewport()->width() - 2 * kSpaceL, kMaxContentWidth);
     if (m_wideState == 1) {
-        width = width * 3 / 5;
+        width = (width - DialogChrome::kBodySpacing) * 3 / 5;
     }
-    return qBound(1, width / kGalleryCardMinWidth, 3);
+    width -= 2 * kSpaceL;
+    return qBound(1, (width + kSpaceM) / (kGalleryCardMinWidth + kSpaceM), 3);
 }
 
 void HomePage::refreshGalleryCard() {
@@ -737,8 +751,8 @@ void HomePage::refreshGalleryCard() {
         card->setToolTip(DialogChrome::plainToolTip(name));
         card->onActivate = [this, name] { emit openGalleryRequested(name); };
         auto* layout = new QHBoxLayout(card);
-        layout->setContentsMargins(12, 12, 8, 12);
-        layout->setSpacing(12);
+        layout->setContentsMargins(kSpaceM, kSpaceM, kSpaceS, kSpaceM);
+        layout->setSpacing(kSpaceM);
 
         // Same tile as the Continue card's.
         auto* tile = new QLabel(card);
@@ -754,7 +768,7 @@ void HomePage::refreshGalleryCard() {
         layout->addWidget(tile, 0, Qt::AlignTop);
 
         auto* text = new QVBoxLayout();
-        text->setSpacing(2);
+        text->setSpacing(kSpaceLine);
         auto* title = new HomeNameLabel(name, card);
         QFont titleFont = title->font();
         titleFont.setWeight(QFont::DemiBold);
@@ -766,7 +780,7 @@ void HomePage::refreshGalleryCard() {
             card));
         if (isOpen || isDefault) {
             auto* badges = new QHBoxLayout();
-            badges->setSpacing(6);
+            badges->setSpacing(kSpaceXs);
             if (isOpen) {
                 auto* badge = new StatusBadge(card);
                 badge->setStatus(tr("Open"), StatusBadge::Tone::Accent);
@@ -780,6 +794,8 @@ void HomePage::refreshGalleryCard() {
             badges->addStretch();
             text->addLayout(badges);
         }
+        // Names line up along a row whether or not a card has badges.
+        text->addStretch();
         layout->addLayout(text, 1);
 
         if (m_developer) {
@@ -835,8 +851,8 @@ QWidget* HomePage::robotRow(const QString& title, const QString& detail,
     row->setObjectName(QStringLiteral("homeRobotRow"));
     row->setAttribute(Qt::WA_Hover);
     auto* layout = new QHBoxLayout(row);
-    layout->setContentsMargins(8, 8, 8, 8);
-    layout->setSpacing(12);
+    layout->setContentsMargins(0, kSpaceS, 0, kSpaceS);
+    layout->setSpacing(kSpaceM);
 
     // A round avatar tinted by state (stylesheet.cpp, "QLabel#homeAvatar").
     const auto tone = StatusBadge::Tone(badgeTone);
@@ -865,7 +881,7 @@ QWidget* HomePage::robotRow(const QString& title, const QString& detail,
     // Name, where it is, then the state -- stacked, so the row stays narrow
     // enough for a phone with the action button beside it.
     auto* text = new QVBoxLayout();
-    text->setSpacing(2);
+    text->setSpacing(kSpaceLine);
     auto* name = new HomeNameLabel(title, row);
     QFont nameFont = name->font();
     nameFont.setWeight(QFont::DemiBold);
@@ -873,7 +889,7 @@ QWidget* HomePage::robotRow(const QString& title, const QString& detail,
     text->addWidget(name);
     if (!detail.isEmpty() || !linkIcons.isEmpty()) {
         auto* where = new QHBoxLayout();
-        where->setSpacing(4);
+        where->setSpacing(kSpaceXs);
         for (const QString& id : linkIcons) {
             auto* icon = new QLabel(row);
             icon->setPixmap(IconLibrary::instance()
@@ -1058,16 +1074,14 @@ void HomePage::applyWidth() {
     if (compact != m_compact || m_projectButtons->isEmpty()) {
         m_compact = compact;
         // Tighter margins on a phone: every pixel of width counts there.
-        m_scroll->widget()->layout()->setContentsMargins(compact ? 10 : 16, compact ? 12 : 16,
-                                                         compact ? 10 : 16, 20);
-        m_heroLayout->setContentsMargins(compact ? 14 : 20, compact ? 12 : 16, compact ? 14 : 20,
-                                         compact ? 12 : 16);
+        const int margin = compact ? kSpaceM : kSpaceL;
+        m_scroll->widget()->layout()->setContentsMargins(margin, margin, margin, kSpaceL);
+        // The hero's sides line up with the cards below it.
+        m_heroLayout->setContentsMargins(kSpaceL, margin, kSpaceL, margin);
         // Header: brand over the numbers on a phone.
         m_heroLayout->setDirection(compact ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
         m_wordmark->setDisplayHeight(compact ? 40 : 52);
-        for (QLabel* value : m_statValue) {
-            value->setFont(scaledFont(font(), compact ? 1.35 : 1.7));
-        }
+        applyStatFonts();
         // "Continue": the button under the name, full width.
         m_continueRow->setDirection(compact ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
         reflow(m_projectButtons,
@@ -1108,9 +1122,7 @@ void HomePage::changeEvent(QEvent* event) {
     } else if (event->type() == QEvent::FontChange) {
         m_title->setFont(scaledFont(font(), DialogChrome::kPageTitleScale));
         m_projectName->setFont(scaledFont(font(), DialogChrome::kPageTitleScale));
-        for (QLabel* value : m_statValue) {
-            value->setFont(scaledFont(font(), m_compact ? 1.35 : 1.7));
-        }
+        applyStatFonts();
     }
 }
 

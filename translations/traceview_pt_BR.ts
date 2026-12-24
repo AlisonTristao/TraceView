@@ -2101,7 +2101,7 @@ Permitir que ele conecte dispositivos e envie comandos a eles até que o acesso 
 <context>
     <name>traceview::ChartConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/chartconfigeditor.cpp" line="+186"/>
+        <location filename="../lib/dashboard/widgets/chartconfigeditor.cpp" line="+187"/>
         <source>0x0101</source>
         <translation>0x0101</translation>
     </message>
@@ -3884,7 +3884,7 @@ Permitidos: %1</translation>
 <context>
     <name>traceview::HomePage</name>
     <message>
-        <location filename="../lib/core/homepage.cpp" line="+293"/>
+        <location filename="../lib/core/homepage.cpp" line="+300"/>
         <source>The deep scan found nothing new.</source>
         <translation>A busca profunda não encontrou nada novo.</translation>
     </message>
@@ -3897,7 +3897,7 @@ Permitidos: %1</translation>
         </translation>
     </message>
     <message>
-        <location line="+221"/>
+        <location line="+217"/>
         <source>Welcome to TraceView</source>
         <translation>Bem-vindo ao TraceView</translation>
     </message>
@@ -3978,7 +3978,7 @@ Permitidos: %1</translation>
         <translation>Procurar Bluetooth</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+109"/>
         <source>Untitled project</source>
         <translation>Projeto sem título</translation>
     </message>
@@ -3992,7 +3992,7 @@ Permitidos: %1</translation>
     </message>
     <message numerus="yes">
         <location line="+18"/>
-        <location line="+114"/>
+        <location line="+116"/>
         <source>%n widget(s)</source>
         <translation>
             <numerusform>%n widget</numerusform>
@@ -4000,12 +4000,12 @@ Permitidos: %1</translation>
         </translation>
     </message>
     <message>
-        <location line="-60"/>
+        <location line="-62"/>
         <source>No recent projects yet.</source>
         <translation>Nenhum projeto recente ainda.</translation>
     </message>
     <message numerus="yes">
-        <location line="+21"/>
+        <location line="+23"/>
         <source>%n dashboard(s)</source>
         <translation>
             <numerusform>%n dashboard</numerusform>
@@ -4031,7 +4031,7 @@ Permitidos: %1</translation>
         <translation>Padrão</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Change icon…</source>
         <translation>Alterar ícone…</translation>
     </message>
@@ -7123,7 +7123,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
 <context>
     <name>traceview::RobotLogWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/robotlogwidget.cpp" line="+181"/>
+        <location filename="../lib/dashboard/widgets/robotlogwidget.cpp" line="+186"/>
         <source>(no device)</source>
         <translation>(sem dispositivo)</translation>
     </message>
@@ -7277,7 +7277,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
 <context>
     <name>traceview::SettingsPage</name>
     <message>
-        <location filename="../lib/core/settingspage.cpp" line="+167"/>
+        <location filename="../lib/core/settingspage.cpp" line="+192"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -7313,19 +7313,19 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
     </message>
     <message>
         <location line="-217"/>
-        <location line="+390"/>
+        <location line="+385"/>
         <source>Diagnostics</source>
         <translation>Diagnóstico</translation>
     </message>
     <message>
-        <location line="-389"/>
-        <location line="+484"/>
+        <location line="-384"/>
+        <location line="+479"/>
         <location line="+5"/>
         <source>Updates</source>
         <translation>Atualizações</translation>
     </message>
     <message>
-        <location line="-464"/>
+        <location line="-459"/>
         <source>Project and startup preferences shared by the application.</source>
         <translation>Preferências de projeto e inicialização do aplicativo.</translation>
     </message>
@@ -7629,7 +7629,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
         <translation>O assistente poderá conectar dispositivos, enviar comandos a eles, gravar firmware, apagar coisas e sobrescrever arquivos sem pedir confirmação a cada vez. Use só com assistentes em que você confia.</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+47"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
@@ -7820,7 +7820,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
         <translation>Verificar agora</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <source>Close app</source>
         <translation>Fechar app</translation>
     </message>
@@ -8631,7 +8631,7 @@ Escolha Mais tarde para continuar usando -- as alterações serão aplicadas na 
 <context>
     <name>traceview::WorkspaceStrip</name>
     <message>
-        <location filename="../lib/core/workspacestrip.cpp" line="+205"/>
+        <location filename="../lib/core/workspacestrip.cpp" line="+211"/>
         <source>New Workspace…</source>
         <translation>Novo espaço de trabalho…</translation>
     </message>

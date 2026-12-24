@@ -296,8 +296,8 @@ void OtaDevicePanel::buildUi() {
     m_addressValue = valueLabel(m_deviceCard);
 
     auto* grid = new QGridLayout();
-    grid->setHorizontalSpacing(18);
-    grid->setVerticalSpacing(6);
+    grid->setHorizontalSpacing(kSpaceL);
+    grid->setVerticalSpacing(kSpaceS);
     grid->setColumnStretch(1, 1);
     grid->addWidget(keyLabel(tr("Firmware"), m_deviceCard), 0, 0);
     grid->addWidget(m_appValue, 0, 1);
@@ -336,13 +336,13 @@ void OtaDevicePanel::buildUi() {
     m_fileMeta = DialogChrome::hintLabel(QString(), m_fileDetails);
     auto* detailsLayout = new QVBoxLayout(m_fileDetails);
     detailsLayout->setContentsMargins(0, 0, 0, 0);
-    detailsLayout->setSpacing(2);
+    detailsLayout->setSpacing(kSpaceLine);
     detailsLayout->addWidget(m_fileName);
     detailsLayout->addWidget(m_fileMeta);
 
     auto* dropLayout = new QHBoxLayout(m_dropZone);
-    dropLayout->setContentsMargins(16, 14, 16, 14);
-    dropLayout->setSpacing(14);
+    dropLayout->setContentsMargins(kSpaceL, kSpaceL, kSpaceL, kSpaceL);
+    dropLayout->setSpacing(kSpaceM);
     dropLayout->addWidget(m_dropIcon);
     dropLayout->addWidget(m_dropText, 1);
     dropLayout->addWidget(m_fileDetails, 1);
@@ -394,7 +394,7 @@ void OtaDevicePanel::buildUi() {
 
     auto* contentLayout = new QVBoxLayout(content);
     contentLayout->setContentsMargins(0, 0, 4, 0);
-    contentLayout->setSpacing(12);
+    contentLayout->setSpacing(kSpaceL);
     contentLayout->addWidget(m_deviceCard);
     contentLayout->addWidget(m_fileCard);
     contentLayout->addWidget(installCard);

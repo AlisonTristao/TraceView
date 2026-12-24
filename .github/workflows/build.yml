@@ -436,4 +436,14 @@ jobs:
         run: cmake --preset android-arm64
 
       - name: Build
-        run: cmake --build --preset android-arm64
+        # Retried: Gradle downloads what it needs while packaging, and that
+        # fails now and then on the runner (androiddeployqt exits with 14).
+        # Compile errors have another exit code and stop at once.
+        run: |
+          for attempt in 1 2 3; do
+            code=0
+            cmake --build --preset android-arm64 || code=$?
+            [ "$code" = 14 ] || exit "$code"
+            echo "Gradle packaging failed (attempt $attempt)"; sleep 15
+          done
+          exit 14

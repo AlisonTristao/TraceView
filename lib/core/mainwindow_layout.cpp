@@ -245,12 +245,6 @@ void MainWindow::updateChromeVisibility() {
     // mode. Centralize this with fullscreen to avoid restoring it on exit.
     const bool tabBarVisible = developerUiActive() && !fullscreen;
     m_ribbon->setTabBarVisible(tabBarVisible);
-    // kRibbonTopMargin only separates the tab strip from the menu bar above
-    // it; with the strip hidden it would leave a bare band between the page
-    // row (device status) and the top edge of the screen.
-    if (m_appShell) {
-        m_appShell->layout()->setContentsMargins(0, tabBarVisible ? kRibbonTopMargin : 0, 0, 0);
-    }
     menuBar()->setVisible(!compact && !fullscreen);
     // Host the options menu at the left of the current tab's ribbon page on
     // EVERY tab (not only Dashboard's device-status row), so it stays in the
@@ -323,6 +317,16 @@ void MainWindow::updateChromeVisibility() {
     }
     // Keep manual size selection available while previewing the User interface.
     m_screenSizeButton->setVisible(isDeveloper);
+    // The row under the tabs only when something in it shows: on a desktop,
+    // Home's and the closable tabs' rows hold nothing but the hidden options
+    // button.
+    bool rowInUse = false;
+    const auto rowWidgets =
+        optionsRow->findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
+    for (const QWidget* widget : rowWidgets) {
+        rowInUse = rowInUse || !widget->isHidden();
+    }
+    m_ribbon->setPageRowVisible(rowInUse);
     m_chromeTopBar->setVisible(compact && optionsRow == m_chromeTopBar);
 }
 

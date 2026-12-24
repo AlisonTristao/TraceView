@@ -150,8 +150,13 @@ void RobotLogWidget::rebuildTabs(const QStringList& deviceIds) {
         // Timestamp only needs room for the digits, not the default section
         // width -- a fixed width sized from the font (never ResizeToContents,
         // which rescans every row on each append) leaves the rest to Message.
-        table->setColumnWidth(RobotLogModel::TimestampColumn,
-                              table->fontMetrics().horizontalAdvance(QStringLiteral("00000000000")) + 12);
+        const int timestampWidth =
+            table->fontMetrics().horizontalAdvance(QStringLiteral("00000000000")) + 12;
+        // Never narrower than its own title.
+        table->setColumnWidth(
+            RobotLogModel::TimestampColumn,
+            qMax(timestampWidth,
+                 table->horizontalHeader()->sectionSizeHint(RobotLogModel::TimestampColumn)));
 
         m_models.append(model);
         m_tables.append(table);

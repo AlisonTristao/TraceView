@@ -72,6 +72,8 @@ add_traceview_test(test_chartscale traceview_dashboard)
 add_traceview_test(test_chartstyle traceview_dashboard)
 # Frame styles (card/control shapes, include/traceview/framestyle.h).
 add_traceview_test(test_framestyle traceview_theme)
+# Contrast and stylesheet checks of the design standard (skill ui-design).
+add_traceview_test(test_uidesign traceview_theme)
 # Decimal fields: both separators, adaptive arrows, commit on Enter/focus out
 # (theme/doublespinbox.h).
 add_traceview_test(test_doublespinbox traceview_theme)

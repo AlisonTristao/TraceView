@@ -18,7 +18,8 @@ LanguageManager& LanguageManager::instance() {
 }
 
 LanguageManager::LanguageManager() {
-    registerLanguage({"en", "English", ""});
+    // English is the source text; its catalog holds only the plural forms.
+    registerLanguage({"en", "English", ":/translations/traceview_en.qm"});
     registerLanguage({"pt_BR", "Português (Brasil)", ":/translations/traceview_pt_BR.qm"});
     registerLanguage({"es", "Español", ":/translations/traceview_es.qm"});
     registerLanguage({"fr", "Français", ":/translations/traceview_fr.qm"});

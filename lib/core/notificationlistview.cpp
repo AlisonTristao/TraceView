@@ -291,7 +291,7 @@ NotificationListView::NotificationListView(NotificationLog* log, bool showPin, Q
 
     auto* titleRow = new QHBoxLayout();
     titleRow->setContentsMargins(0, 0, 0, 0);
-    titleRow->setSpacing(2);
+    titleRow->setSpacing(kSpaceXs);
     titleRow->addWidget(title, 1);
     titleRow->addWidget(m_pinButton);
     titleRow->addWidget(m_clearButton);
@@ -312,7 +312,7 @@ NotificationListView::NotificationListView(NotificationLog* log, bool showPin, Q
     m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_list->setResizeMode(QListView::Adjust);
-    m_list->setSpacing(3);
+    m_list->setSpacing(kSpaceXs);
     auto* delegate = new NotificationCardDelegate(m_list);
     m_list->setItemDelegate(delegate);
     connect(delegate, &NotificationCardDelegate::dismissRequested, m_log, &NotificationLog::remove);
@@ -321,8 +321,8 @@ NotificationListView::NotificationListView(NotificationLog* log, bool showPin, Q
     m_empty->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
 
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(8, 6, 8, 8);
-    layout->setSpacing(8);
+    layout->setContentsMargins(kSpaceM, kSpaceS, kSpaceM, kSpaceM);
+    layout->setSpacing(kSpaceS);
     layout->addLayout(titleRow);
     layout->addWidget(m_filter);
     layout->addWidget(m_empty);

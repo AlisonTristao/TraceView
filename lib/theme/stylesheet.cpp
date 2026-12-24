@@ -1,5 +1,8 @@
 #include "stylesheet.h"
 
+#include "metrics.h"
+#include "traceview/appearance.h"
+
 #include <QDir>
 #include <QFileInfo>
 #include <QPainter>
@@ -93,13 +96,27 @@ QString checkImagePath(const QColor& color) {
 // an offscreen grab of the compact TraceKit panel.
 constexpr int kNavCompactItemPadding = 14;
 
+// How far hover and press move a fill. On a touch screen a tapped button
+// keeps its hover state until the next tap, so there only press shows.
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+constexpr double kHoverWash = 0.0;
+constexpr double kHoverStep = 0.0;
+#else
+constexpr double kHoverWash = 0.07;
+constexpr double kHoverStep = 0.12;
+#endif
+constexpr double kPressedWash = 0.14;
+constexpr double kPressedStep = 0.24;
+// Outline of a button or field: between a card's faint border and its text.
+constexpr double kControlBorderStrength = 0.5;
+
 QString buildStyleSheet(const ThemePalette& p) {
     QString qss = R"(
 QWidget {
     background-color: @background@;
     color: @textPrimary@;
     selection-background-color: @accent@;
-    selection-color: @background@;
+    selection-color: @onAccent@;
 }
 
 /* DashboardCell paints only its rounded silhouette itself. Leaving the
@@ -115,12 +132,12 @@ QWidget[dashboardCell="true"] {
    from the generic QWidget rule above, so any part of the panel not
    covered by its own child widgets (e.g. the empty stretch next to the pin
    button in its top bar) reads as the canvas showing through rather than
-   as part of the panel. @surfaceAlt@ is the tone furthest from the canvas,
-   and the outline runs all the way round in @borderStrong@ (a panel can sit
-   on any edge or float, so no single side is "the canvas-facing one"). */
+   as part of the panel. @surface@ is the tone of every card, and the
+   outline runs all the way round (a panel can sit on any edge or float, so
+   no single side is "the canvas-facing one"). */
 QWidget#layersPanel, QWidget#propertiesPanel, QWidget#notificationPanel {
-    background-color: @surfaceAlt@;
-    border: 1px solid @borderStrong@;
+    background-color: @surface@;
+    border: 1px solid @controlBorder@;
 }
 /* The plain containers inside a panel (its content/toolbar wrappers, the
    scroll area and what it scrolls) would each repaint the canvas's
@@ -130,12 +147,12 @@ QWidget#layersPanel, QWidget#propertiesPanel, QWidget#notificationPanel {
 QWidget#layersPanel .QWidget, QWidget#propertiesPanel .QWidget,
 QWidget#propertiesPanel QScrollArea, QWidget#notificationPanel .QWidget,
 QWidget#notificationPanel QWidget#notificationList {
-    background-color: @surfaceAlt@;
+    background-color: @surface@;
 }
 /* The layer list fills its whole panel: with its own fill and frame it
    would be the panel's color, and a second outline inside the first. */
 QWidget#layersPanel QListWidget {
-    background-color: @surfaceAlt@;
+    background-color: @surface@;
     border: none;
 }
 /* The notification cards paint themselves (NotificationCardDelegate): the
@@ -146,12 +163,12 @@ QListWidget#notificationCards {
 }
 
 /* DockablePanelHeader is the strip a panel gets dragged/docked by (see
-   dockablepanelheader.h) -- darker than the panel body and closed off by a
-   strong line, so it reads as a title bar you can grab rather than blending
+   dockablepanelheader.h) -- the tone of the app's other bars and closed off
+   by a line, so it reads as a title bar you can grab rather than blending
    into the rest of the panel. */
 QWidget#dockablePanelHeader {
-    background-color: @surface@;
-    border-bottom: 1px solid @borderStrong@;
+    background-color: @surfaceAlt@;
+    border-bottom: 1px solid @border@;
 }
 
 /* PanelDockController's resize grips (edge strip while docked, corner
@@ -180,7 +197,7 @@ QMenuBar::item {
     background: transparent;
 }
 QMenuBar::item:selected {
-    background-color: @surfaceAlt@;
+    background-color: @hoverFill@;
 }
 
 QMenu {
@@ -192,7 +209,7 @@ QMenu::item {
 }
 QMenu::item:selected {
     background-color: @accent@;
-    color: @background@;
+    color: @onAccent@;
 }
 QMenu::separator {
     height: 1px;
@@ -210,9 +227,10 @@ QToolButton {
     background-color: transparent;
     color: @textPrimary@;
     border: none;
+    border-radius: @radiusControl@px;
     padding: 2px;
-    /* No frame and no hover/pressed/checked fill: the hit box stays, but a
-       button never lights up. A checkable button shows its state through
+    /* No frame; hover and press light the hit box up. A checkable button
+       shows its state through
        its glyph (open/closed padlock, enter/exit fullscreen, accent-tinted
        workspace icon...), never through its background.
        outline/selection kill the dotted focus rectangle Qt's native style
@@ -233,7 +251,14 @@ QToolButton:hover, QToolButton:pressed, QToolButton:checked {
     selection-background-color: transparent;
     selection-color: @textPrimary@;
 }
+QToolButton:hover {
+    background-color: @hoverFill@;
+}
+QToolButton:pressed {
+    background-color: @pressedFill@;
+}
 QToolButton:disabled {
+    background-color: transparent;
     color: @textDisabled@;
     outline: none;
 }
@@ -270,7 +295,7 @@ QToolButton#appNavItem:hover, QToolButton#appNavItem:pressed {
 }
 QToolButton#appNavItem:checked {
     background-color: transparent;
-    color: @accent@;
+    color: @accentText@;
 }
 
 /* WorkspaceStrip: the chip row above the dashboard canvas. The active
@@ -291,8 +316,8 @@ QToolButton#workspaceChip {
     color: @textPrimary@;
 }
 QToolButton#workspaceChip:hover {
-    background-color: @surfaceAlt@;
-    border: 1px solid @accent@;
+    background-color: @hoverFill@;
+    border: 1px solid @controlBorder@;
     color: @textPrimary@;
 }
 QToolButton#workspaceChip:checked {
@@ -304,9 +329,9 @@ QToolButton#workspaceChip:checked {
 QPushButton {
     background-color: @surface@;
     color: @textPrimary@;
-    border: 1px solid @borderStrong@;
-    border-radius: 4px;
-    padding: 5px 14px;
+    border: 1px solid @controlBorder@;
+    border-radius: @radiusControl@px;
+    padding: 5px 12px;
     /* See the QToolButton comment above -- outline/selection colors are
        repeated on every pseudo-state so the native focus cue (or the
        QWidget-wide selection-background-color/selection-color) can't show
@@ -316,57 +341,68 @@ QPushButton {
     selection-background-color: @surface@;
     selection-color: @textPrimary@;
 }
-/* Same as QToolButton: the frame is static -- no hover/pressed/checked
-   recolor. A checkable push button conveys its state through its text
-   (Pause/Resume, ...). */
+/* A checkable push button conveys its state through its text
+   (Pause/Resume, ...), so :checked looks like the resting button. */
 QPushButton:hover, QPushButton:pressed, QPushButton:checked {
     background-color: @surface@;
     color: @textPrimary@;
-    border-color: @borderStrong@;
+    border-color: @controlBorder@;
     outline: none;
     selection-background-color: @surface@;
     selection-color: @textPrimary@;
 }
+QPushButton:hover {
+    background-color: @buttonHover@;
+}
+QPushButton:pressed {
+    background-color: @buttonPressed@;
+}
+QPushButton:focus {
+    border-color: @accent@;
+}
 QPushButton:disabled {
+    background-color: @surface@;
     color: @textDisabled@;
     border-color: @border@;
     outline: none;
 }
 
 /* Variants (DialogChrome::setButtonVariant): "primary" is the one main
-   action of a page, "danger" a destructive one. Filled, and -- like every
-   button -- static on hover/press. The pseudo-states are listed so these
+   action of a page, "danger" a destructive one. Filled; hover and press
+   move the fill away from the label's color, so it only gets easier to
+   read. The pseudo-states are listed so these
    win over the plain QPushButton:hover rule above (same specificity, later
    rule wins only when the selector matches as well). */
 QPushButton[variant="primary"], QPushButton[variant="primary"]:hover,
 QPushButton[variant="primary"]:pressed {
     background-color: @accent@;
-    color: @background@;
+    color: @onAccent@;
     border-color: @accent@;
     font-weight: 600;
     selection-background-color: @accent@;
-    selection-color: @background@;
+    selection-color: @onAccent@;
 }
 QPushButton[variant="success"], QPushButton[variant="success"]:hover,
 QPushButton[variant="success"]:pressed {
     background-color: @success@;
-    color: @background@;
+    color: @onSuccess@;
     border-color: @success@;
 }
 QPushButton[variant="warning"], QPushButton[variant="warning"]:hover,
 QPushButton[variant="warning"]:pressed {
     background-color: @warning@;
-    color: @background@;
+    color: @onWarning@;
     border-color: @warning@;
 }
 QPushButton[variant="danger"], QPushButton[variant="danger"]:hover,
 QPushButton[variant="danger"]:pressed {
     background-color: @danger@;
-    color: @background@;
+    color: @onDanger@;
     border-color: @danger@;
     selection-background-color: @danger@;
-    selection-color: @background@;
+    selection-color: @onDanger@;
 }
+@variantStates@
 QPushButton[variant="primary"]:disabled, QPushButton[variant="success"]:disabled,
 QPushButton[variant="warning"]:disabled, QPushButton[variant="danger"]:disabled {
     background-color: @surfaceAlt@;
@@ -374,6 +410,9 @@ QPushButton[variant="warning"]:disabled, QPushButton[variant="danger"]:disabled 
     border-color: @border@;
 }
 
+)"
+    // A new literal: MSVC caps a single one at ~16 KB (C2026).
+    R"(
 /* Headerless dashboard controls (push button/toggle/slider, see
    controlwidgets.cpp) opt into this via a dynamic "dashboardControlPanel"
    property instead of DashboardWidget's default background-color (which
@@ -397,11 +436,18 @@ QLabel:disabled {
 QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
     background-color: @surface@;
     color: @textPrimary@;
-    border: 1px solid @border@;
-    border-radius: 4px;
-    padding: 3px 6px;
+    border: 1px solid @controlBorder@;
+    border-radius: @radiusControl@px;
+    padding: 4px 8px;
 }
-QLineEdit:focus, QComboBox:focus {
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover {
+    border-color: @textSecondary@;
+}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {
+    color: @textDisabled@;
+    border-color: @border@;
+}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {
     border: 1px solid @accent@;
 }
 
@@ -414,7 +460,7 @@ QSpinBox::up-button, QDoubleSpinBox::up-button {
     width: 18px;
     border-left: 1px solid @border@;
     border-bottom: 1px solid @border@;
-    border-top-right-radius: 4px;
+    border-top-right-radius: @radiusControl@px;
     background-color: @surfaceAlt@;
 }
 QSpinBox::down-button, QDoubleSpinBox::down-button {
@@ -422,16 +468,16 @@ QSpinBox::down-button, QDoubleSpinBox::down-button {
     subcontrol-position: bottom right;
     width: 18px;
     border-left: 1px solid @border@;
-    border-bottom-right-radius: 4px;
+    border-bottom-right-radius: @radiusControl@px;
     background-color: @surfaceAlt@;
 }
 QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover,
 QSpinBox::down-button:hover, QDoubleSpinBox::down-button:hover {
-    background-color: @accent@;
+    background-color: @buttonPressed@;
 }
 QSpinBox::up-button:pressed, QDoubleSpinBox::up-button:pressed,
 QSpinBox::down-button:pressed, QDoubleSpinBox::down-button:pressed {
-    background-color: @accentPressed@;
+    background-color: @controlBorder@;
 }
 QSpinBox::up-button:disabled, QDoubleSpinBox::up-button:disabled,
 QSpinBox::down-button:disabled, QDoubleSpinBox::down-button:disabled {
@@ -451,10 +497,10 @@ QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
 QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
-    width: 18px;
-    border-left: 1px solid @border@;
-    border-top-right-radius: 4px;
-    border-bottom-right-radius: 4px;
+    width: 24px;
+    border: none;
+    border-top-right-radius: @radiusControl@px;
+    border-bottom-right-radius: @radiusControl@px;
 }
 QComboBox::down-arrow {
     image: url("@comboArrowUri@");
@@ -467,18 +513,18 @@ QComboBox QAbstractItemView {
     border: 1px solid @border@;
     outline: none;
     selection-background-color: @accent@;
-    selection-color: @background@;
+    selection-color: @onAccent@;
 }
 
 QGroupBox {
     border: 1px solid @border@;
-    border-radius: 4px;
-    margin-top: 10px;
-    padding-top: 6px;
+    border-radius: @radiusCard@px;
+    margin-top: 12px;
+    padding-top: 8px;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
-    left: 8px;
+    left: 12px;
     padding: 0 4px;
     color: @textSecondary@;
 }
@@ -492,8 +538,8 @@ QWidget#ribbonPage {
 }
 QFrame#ribbonGroup {
     background-color: transparent;
-    border: 1px solid @border@;
-    border-radius: 4px;
+    border: 1px solid transparent;
+    border-radius: @radiusControl@px;
 }
 
 QFrame#sectionDivider {
@@ -501,15 +547,15 @@ QFrame#sectionDivider {
     border: none;
 }
 
-QTableWidget {
+QTableView {
     background-color: @surface@;
     color: @textPrimary@;
     border: 1px solid @border@;
     gridline-color: @border@;
 }
-QTableWidget::item:selected {
+QTableView::item:selected {
     background-color: @accent@;
-    color: @background@;
+    color: @onAccent@;
 }
 
 QListWidget {
@@ -524,7 +570,7 @@ QListWidget::item {
 }
 QListWidget::item:selected {
     background-color: @accent@;
-    color: @background@;
+    color: @onAccent@;
     outline: none;
 }
 QListWidget::item:hover {
@@ -584,8 +630,8 @@ QCheckBox {
 QCheckBox::indicator {
     width: 14px;
     height: 14px;
-    border: 1px solid @borderStrong@;
-    border-radius: 3px;
+    border: 1px solid @controlBorder@;
+    border-radius: @radiusControl@px;
     background-color: @surface@;
 }
 QCheckBox::indicator:hover {
@@ -657,6 +703,12 @@ QAbstractScrollArea::corner {
     background: transparent;
     border: none;
 }
+/* Works where the bar ends, without the canvas-colored square the generic
+   QWidget rule would paint there. */
+QSizeGrip {
+    background: transparent;
+    image: none;
+}
 )";
     // Second literal: MSVC caps a single string literal at ~16 KB (C2026).
     qss += R"(
@@ -668,7 +720,7 @@ QPlainTextEdit, QTextEdit {
     background-color: @surface@;
     color: @textPrimary@;
     border: 1px solid @border@;
-    border-radius: 4px;
+    border-radius: @radiusControl@px;
 }
 QTreeView, QListView {
     background-color: @surface@;
@@ -678,7 +730,7 @@ QTreeView, QListView {
 }
 QTreeView::item:selected, QListView::item:selected {
     background-color: @accent@;
-    color: @background@;
+    color: @onAccent@;
 }
 /* "None" card background (DashboardWidget::setBareCard()): a composite
    dashboard widget (serial monitor, log, chat) drops its views' fill and
@@ -717,7 +769,7 @@ QListWidget#dialogNav {
 }
 QListWidget#dialogNav::item {
     color: @textSecondary@;
-    border-radius: 6px;
+    border-radius: @radiusControl@px;
     padding: 4px 8px;
     margin: 1px 0;
 }
@@ -745,19 +797,19 @@ QLabel#statusBadge {
 }
 QLabel#statusBadge[tone="accent"] {
     background-color: @accentTint@;
-    color: @accent@;
+    color: @accentText@;
 }
 QLabel#statusBadge[tone="success"] {
     background-color: @successTint@;
-    color: @success@;
+    color: @successText@;
 }
 QLabel#statusBadge[tone="warning"] {
     background-color: @warningTint@;
-    color: @warning@;
+    color: @warningText@;
 }
 QLabel#statusBadge[tone="danger"] {
     background-color: @dangerTint@;
-    color: @danger@;
+    color: @dangerText@;
 }
 /* Home page lists (core/homepage.cpp): recent projects and gallery entries
    are rows, not framed buttons. */
@@ -766,18 +818,17 @@ QPushButton#homeLink {
     background: transparent;
     text-align: left;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: @radiusControl@px;
     color: @textPrimary@;
 }
 QPushButton#homeLink:hover {
-    background-color: @surfaceAlt@;
+    background-color: @hoverFill@;
 }
 /* Home page header: a card with the brand and three number tiles. */
 QFrame#homeHero {
     background-color: @surface@;
     border: 1px solid @border@;
-    border-left: 4px solid @accent@;
-    border-radius: 10px;
+    border-radius: @radiusCard@px;
 }
 QFrame#homeHero .QWidget {
     background-color: @surface@;
@@ -785,22 +836,21 @@ QFrame#homeHero .QWidget {
 QFrame#homeTile {
     background-color: @accentTint@;
     border: none;
-    border-radius: 8px;
+    border-radius: @radiusCard@px;
 }
 QLabel#homeTileValue {
-    color: @accent@;
-    font-weight: 600;
+    color: @accentText@;
     background: transparent;
 }
 QLabel#homeTileValue[tone="success"] {
-    color: @success@;
+    color: @successText@;
 }
 /* Workspace shortcuts under the dashboard picture. */
 QPushButton#homeChip {
     background-color: @surfaceAlt@;
     border: 1px solid @border@;
-    border-radius: 8px;
-    padding: 6px 10px;
+    border-radius: @radiusControl@px;
+    padding: 6px 12px;
     text-align: left;
     color: @textPrimary@;
 }
@@ -809,16 +859,13 @@ QPushButton#homeChip:hover {
 }
 /* Robots: a hover-lit row with a round avatar tinted by state. */
 QFrame#homeRobotRow {
-    border-radius: 8px;
-}
-QFrame#homeRobotRow:hover {
-    background-color: @surfaceAlt@;
+    background-color: transparent;
 }
 /* Gallery: a clickable card per dashboard; the open one has an accent border. */
 QFrame#homeGalleryCard {
     background-color: @surfaceAlt@;
     border: 1px solid @border@;
-    border-radius: 10px;
+    border-radius: @radiusCard@px;
 }
 QFrame#homeGalleryCard:hover,
 QFrame#homeGalleryCard:focus {
@@ -831,17 +878,17 @@ QFrame#homeGalleryCard[current="true"] {
 QToolButton#homeGalleryMenu {
     border: none;
     background: transparent;
-    border-radius: 6px;
+    border-radius: @radiusControl@px;
     padding: 4px;
 }
 QToolButton#homeGalleryMenu:hover {
-    background-color: @border@;
+    background-color: @pressedFill@;
 }
 QToolButton#homeGalleryMenu::menu-indicator {
     image: none;
 }
 QLabel#homeAvatar {
-    border-radius: 17px;
+    border-radius: 16px;
     background-color: @neutralTint@;
 }
 QLabel#homeAvatar[tone="accent"] {
@@ -854,13 +901,13 @@ QLabel#homeAvatar[tone="warning"] {
     background-color: @warningTint@;
 }
 QLabel#homeProjectIcon {
-    border-radius: 12px;
+    border-radius: @radiusCard@px;
     background-color: @accentTint@;
 }
 QFrame#dialogCard {
     background-color: @surface@;
     border: 1px solid @border@;
-    border-radius: 10px;
+    border-radius: @radiusCard@px;
 }
 /* Plain containers inside a card take the card's fill instead of the
    generic QWidget background (".QWidget" = that exact class only). */
@@ -875,6 +922,50 @@ QFrame#dialogCard .QWidget {
         c.setAlphaF(0.16);
         return cssColor(c);
     };
+    // The bases a badge or a colored number can sit on.
+    const auto text = [&p](const QColor& c) {
+        constexpr double kTint = 0.16;
+        return cssColor(readableOn(c, {mixColors(c, p.background, kTint),
+                                       mixColors(c, p.surface, kTint),
+                                       mixColors(c, p.surfaceAlt, kTint)}));
+    };
+    // Filled buttons: hover and press step away from the label's color.
+    const auto step = [&p](const QColor& fill, double amount) {
+        const QColor label = textOnFill(fill, p);
+        const bool lightLabel = contrastRatio(label, Qt::black) > contrastRatio(label, Qt::white);
+        return cssColor(mixColors(lightLabel ? Qt::black : Qt::white, fill, amount));
+    };
+    const auto variantStates = [&step](const char* variant, const QColor& fill) {
+        return QStringLiteral(
+                   "QPushButton[variant=\"%1\"]:hover { background-color: %2; border-color: %2; }\n"
+                   "QPushButton[variant=\"%1\"]:pressed { background-color: %3; border-color: %3; }\n"
+                   "QPushButton[variant=\"%1\"]:focus { border-color: @textPrimary@; }\n")
+            .arg(QLatin1String(variant), step(fill, kHoverStep), step(fill, kPressedStep));
+    };
+    qss.replace("@variantStates@",
+                variantStates("primary", p.accent) + variantStates("success", p.success) +
+                    variantStates("warning", p.warning) + variantStates("danger", p.danger));
+    const auto wash = [&p](double alpha) {
+        QColor c = p.textPrimary;
+        c.setAlphaF(alpha);
+        return cssColor(c);
+    };
+    qss.replace("@hoverFill@", wash(kHoverWash));
+    qss.replace("@pressedFill@", wash(kPressedWash));
+    qss.replace("@buttonHover@", cssColor(mixColors(p.textPrimary, p.surface, kHoverWash)));
+    qss.replace("@buttonPressed@", cssColor(mixColors(p.textPrimary, p.surface, kPressedWash)));
+    qss.replace("@controlBorder@",
+                cssColor(mixColors(p.textSecondary, p.surface, kControlBorderStrength)));
+    qss.replace("@radiusControl@", QString::number(kRadiusControl));
+    qss.replace("@radiusCard@", QString::number(kRadiusCard));
+    qss.replace("@accentText@", text(p.accent));
+    qss.replace("@successText@", text(p.success));
+    qss.replace("@warningText@", text(p.warning));
+    qss.replace("@dangerText@", text(p.danger));
+    qss.replace("@onAccent@", cssColor(textOnFill(p.accent, p)));
+    qss.replace("@onSuccess@", cssColor(textOnFill(p.success, p)));
+    qss.replace("@onWarning@", cssColor(textOnFill(p.warning, p)));
+    qss.replace("@onDanger@", cssColor(textOnFill(p.danger, p)));
     qss.replace("@accentTint@", tint(p.accent));
     qss.replace("@successTint@", tint(p.success));
     qss.replace("@warningTint@", tint(p.warning));
@@ -898,7 +989,7 @@ QFrame#dialogCard .QWidget {
     qss.replace("@comboArrowUri@", arrowImagePath(p.textSecondary, "combo", /*pointingDown=*/true));
     qss.replace("@spinUpArrowUri@",
                 arrowImagePath(p.textSecondary, "spin_up", /*pointingDown=*/false));
-    qss.replace("@checkArrowUri@", checkImagePath(p.background));
+    qss.replace("@checkArrowUri@", checkImagePath(textOnFill(p.accent, p)));
 
     return qss;
 }

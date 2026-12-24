@@ -33,6 +33,9 @@ already meets the standard.
 - Colours from `ThemeManager`, never hex; fonts via `scaledFont()`; icons
   through `IconLibrary`. Dialogs through `DialogChrome` /
   `DialogPresenter`, never `exec()` or `QMessageBox`.
+- A change to what the user sees: spacing and radii from
+  `lib/theme/metrics.h`, and the checklist and pictures of the skill
+  `ui-design`.
 - Old `.tvproj` files still load: new config keys have defaults, legacy
   readers untouched.
 
