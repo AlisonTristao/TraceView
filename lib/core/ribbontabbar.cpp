@@ -1,45 +1,67 @@
 #include "ribbontabbar.h"
 
+#include <QFocusEvent>
+#include <QFontMetrics>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
 
 #include "ribbon.h"
+#include "theme/metrics.h"
+#include "traceview/appearance.h"
 #include "traceview/theme.h"
 #include "traceview/thememanager.h"
 
 namespace traceview {
 
+namespace {
+constexpr int kCloseButtonSize = 12;
+constexpr int kAccentLineHeight = 2;
+// How strongly the hovered tab is washed with the text color, like the
+// stylesheet's hover on every other button.
+constexpr double kHoverWash = 0.07;
+
+QFont currentTabFont(QFont font) {
+    font.setWeight(QFont::DemiBold);
+    return font;
+}
+}  // namespace
+
 RibbonTabBar::RibbonTabBar(QWidget* parent) : QTabBar(parent) {
     setMouseTracking(true);
-    setExpanding(false);  // keep every tab at tabSizeHint()'s fixed size, even
-                          // when the bar has room to stretch them
+    setExpanding(false);  // tabSizeHint()'s size, even with room to stretch
+    setDrawBase(false);
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this,
             [this](const ThemePalette&) { update(); });
 }
 
-QSize RibbonTabBar::tabSizeHint(int /*index*/) const {
-    return QSize(kRibbonTabWidth, kRibbonTabHeight);
+QSize RibbonTabBar::tabSizeHint(int index) const {
+    // Measured in the current tab's heavier font, so selecting a tab never
+    // moves its neighbours.
+    int width = QFontMetrics(currentTabFont(font())).horizontalAdvance(tabText(index)) +
+                2 * kRibbonTabPadding;
+    if (tabData(index).toBool()) {
+        width += kCloseButtonSize + kSpaceXs;
+    }
+    return QSize(qBound(kRibbonTabMinWidth, width, kRibbonTabMaxWidth), kRibbonTabHeight);
 }
 
-namespace {
-// Small enough to sit comfortably inside the trapezoid's narrow top edge
-// (see closeButtonRect()) without touching the slanted sides.
-constexpr int kCloseButtonSize = 12;
-constexpr int kCloseButtonMargin = 5;
-}  // namespace
+QSize RibbonTabBar::minimumTabSizeHint(int index) const {
+    return tabSizeHint(index);
+}
 
 void RibbonTabBar::setTabClosable(int index, bool closable) {
     setTabData(index, closable);
+    // The "x" makes the tab wider; an icon change is what re-measures it.
+    setTabIcon(index, QIcon());
 }
 
 QRect RibbonTabBar::closeButtonRect(int index) const {
     if (!tabData(index).toBool()) {
         return QRect();
     }
-    const QRect r = tabRect(index).adjusted(0, 0, -2, 0);
-    return QRect(r.right() - kRibbonTabSlant - kCloseButtonMargin - kCloseButtonSize,
-                 r.top() + kCloseButtonMargin, kCloseButtonSize, kCloseButtonSize);
+    const QRect r = tabRect(index);
+    return QRect(r.right() - kSpaceS - kCloseButtonSize, r.center().y() - kCloseButtonSize / 2 + 1,
+                 kCloseButtonSize, kCloseButtonSize);
 }
 
 void RibbonTabBar::paintEvent(QPaintEvent*) {
@@ -47,72 +69,53 @@ void RibbonTabBar::paintEvent(QPaintEvent*) {
     painter.setRenderHint(QPainter::Antialiasing);
 
     const ThemePalette& palette = ThemeManager::instance().currentTheme();
-    // Use the window-background token (not surface/surfaceAlt) so the strip
-    // behind the trapezoids reads as a third, contrasting tone against both
-    // the selected and unselected tab fills below.
-    painter.fillRect(rect(), palette.background);
+    painter.fillRect(rect(), palette.surfaceAlt);
 
     for (int i = 0; i < count(); ++i) {
-        // QTabBar::setTabVisible() excludes a hidden tab from the native
-        // layout/hit-testing, but doesn't stop our own paintEvent from
-        // drawing it -- since this class paints entirely by hand (see class
-        // comment), that check has to happen here too.
+        // A hidden tab is out of QTabBar's layout and hit-testing, but this
+        // class paints by hand.
         if (!isTabVisible(i)) {
             continue;
         }
-        // Shrink 2px off the right edge so adjacent trapezoids read as
-        // separate file tabs rather than one fused strip.
-        const QRectF r = QRectF(tabRect(i)).adjusted(0, 0, -2, 0);
+        const QRect r = tabRect(i);
         const bool selected = i == currentIndex();
         const bool enabled = isTabEnabled(i);
 
-        QPainterPath path;
-        path.moveTo(r.left() + kRibbonTabSlant, r.top());
-        path.lineTo(r.right() - kRibbonTabSlant, r.top());
-        path.lineTo(r.right(), r.bottom());
-        path.lineTo(r.left(), r.bottom());
-        path.closeSubpath();
-
-        QColor fill = selected ? palette.surfaceAlt : palette.surface;
         if (!selected && enabled && i == m_hoverIndex) {
-            fill = palette.surfaceAlt.lighter(112);
+            painter.fillRect(r, mixColors(palette.textPrimary, palette.surfaceAlt, kHoverWash));
         }
-
-        painter.setPen(QPen(palette.border, 1));
-        painter.setBrush(fill);
-        painter.drawPath(path);
-
         if (selected) {
-            // Erase the base edge so the selected tab visually merges into
-            // the active page painted directly below it (same fill color).
-            painter.setPen(QPen(fill, 1));
-            painter.drawLine(QPointF(r.left() + 1, r.bottom()), QPointF(r.right() - 1, r.bottom()));
+            painter.fillRect(QRect(r.left(), r.bottom() - kAccentLineHeight + 1, r.width(),
+                                   kAccentLineHeight),
+                             palette.accent);
         }
 
         const QRect closeRect = closeButtonRect(i);
-
+        painter.setFont(selected ? currentTabFont(font()) : font());
         painter.setPen(enabled ? (selected ? palette.textPrimary : palette.textSecondary)
                                : palette.textDisabled);
-        const int textMargin = kRibbonTabSlant + 4;
-        // Closable tabs give up their right edge to the close button --
-        // centering the title on the full trapezoid width (like a plain
-        // tab) would run it straight underneath the "x" instead of leaving
-        // that corner clear.
-        QRectF textRect = r;
+        QRect textRect = r.adjusted(kSpaceS, 0, -kSpaceS, 0);
         if (!closeRect.isEmpty()) {
-            textRect.setRight(closeRect.left() - 3);
+            textRect.setRight(closeRect.left() - kSpaceXs);
         }
-        const QString text =
-            fontMetrics().elidedText(tabText(i), Qt::ElideRight,
-                                     qMax(0, static_cast<int>(textRect.width()) - 2 * textMargin));
-        painter.drawText(textRect, Qt::AlignCenter, text);
+        painter.drawText(
+            textRect, Qt::AlignCenter,
+            painter.fontMetrics().elidedText(tabText(i), Qt::ElideRight, textRect.width()));
+
+        if (hasFocus() && selected && m_keyboardFocus) {
+            painter.setPen(QPen(palette.accent, 1));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawRoundedRect(QRectF(r).adjusted(2.5, 2.5, -2.5, -4.5), kRadiusControl,
+                                    kRadiusControl);
+        }
 
         if (!closeRect.isEmpty()) {
             const bool hoverClose = i == m_hoverCloseIndex;
             if (hoverClose) {
                 painter.setPen(Qt::NoPen);
-                painter.setBrush(palette.danger.lighter(160));
-                painter.drawRoundedRect(closeRect.adjusted(-2, -2, 2, 2), 3, 3);
+                painter.setBrush(mixColors(palette.danger, palette.surfaceAlt, 0.2));
+                painter.drawRoundedRect(closeRect.adjusted(-2, -2, 2, 2), kRadiusControl,
+                                        kRadiusControl);
             }
             QPen xPen(hoverClose ? palette.danger
                                  : (enabled ? palette.textSecondary : palette.textDisabled));
@@ -123,6 +126,14 @@ void RibbonTabBar::paintEvent(QPaintEvent*) {
             painter.drawLine(xr.topRight(), xr.bottomLeft());
         }
     }
+}
+
+void RibbonTabBar::focusInEvent(QFocusEvent* event) {
+    // Outlined only when reached with the keyboard, not after a click.
+    m_keyboardFocus =
+        event->reason() == Qt::TabFocusReason || event->reason() == Qt::BacktabFocusReason;
+    update();
+    QTabBar::focusInEvent(event);
 }
 
 void RibbonTabBar::mouseMoveEvent(QMouseEvent* event) {

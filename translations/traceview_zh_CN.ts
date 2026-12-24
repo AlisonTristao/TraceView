@@ -2101,7 +2101,7 @@ Allow it to connect devices and send them commands until AI assistant access is 
 <context>
     <name>traceview::ChartConfigEditor</name>
     <message>
-        <location filename="../lib/dashboard/widgets/chartconfigeditor.cpp" line="+186"/>
+        <location filename="../lib/dashboard/widgets/chartconfigeditor.cpp" line="+187"/>
         <source>0x0101</source>
         <translation>0x0101</translation>
     </message>
@@ -3883,7 +3883,7 @@ Allowed: %1</source>
 <context>
     <name>traceview::HomePage</name>
     <message>
-        <location filename="../lib/core/homepage.cpp" line="+293"/>
+        <location filename="../lib/core/homepage.cpp" line="+300"/>
         <source>The deep scan found nothing new.</source>
         <translation>深度扫描未发现新设备。</translation>
     </message>
@@ -3895,7 +3895,7 @@ Allowed: %1</source>
         </translation>
     </message>
     <message>
-        <location line="+221"/>
+        <location line="+217"/>
         <source>Welcome to TraceView</source>
         <translation>欢迎使用 TraceView</translation>
     </message>
@@ -3976,7 +3976,7 @@ Allowed: %1</source>
         <translation>扫描蓝牙</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+109"/>
         <source>Untitled project</source>
         <translation>未命名项目</translation>
     </message>
@@ -3989,19 +3989,19 @@ Allowed: %1</source>
     </message>
     <message numerus="yes">
         <location line="+18"/>
-        <location line="+114"/>
+        <location line="+116"/>
         <source>%n widget(s)</source>
         <translation>
             <numerusform>%n 个小部件</numerusform>
         </translation>
     </message>
     <message>
-        <location line="-60"/>
+        <location line="-62"/>
         <source>No recent projects yet.</source>
         <translation>暂无最近的项目。</translation>
     </message>
     <message numerus="yes">
-        <location line="+21"/>
+        <location line="+23"/>
         <source>%n dashboard(s)</source>
         <translation>
             <numerusform>%n 个仪表盘</numerusform>
@@ -4025,7 +4025,7 @@ Allowed: %1</source>
         <translation>默认</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Change icon…</source>
         <translation>更改图标…</translation>
     </message>
@@ -7113,7 +7113,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::RobotLogWidget</name>
     <message>
-        <location filename="../lib/dashboard/widgets/robotlogwidget.cpp" line="+181"/>
+        <location filename="../lib/dashboard/widgets/robotlogwidget.cpp" line="+186"/>
         <source>(no device)</source>
         <translation>(无设备)</translation>
     </message>
@@ -7266,7 +7266,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::SettingsPage</name>
     <message>
-        <location filename="../lib/core/settingspage.cpp" line="+167"/>
+        <location filename="../lib/core/settingspage.cpp" line="+192"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
@@ -7302,19 +7302,19 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
     </message>
     <message>
         <location line="-217"/>
-        <location line="+390"/>
+        <location line="+385"/>
         <source>Diagnostics</source>
         <translation>诊断</translation>
     </message>
     <message>
-        <location line="-389"/>
-        <location line="+484"/>
+        <location line="-384"/>
+        <location line="+479"/>
         <location line="+5"/>
         <source>Updates</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location line="-464"/>
+        <location line="-459"/>
         <source>Project and startup preferences shared by the application.</source>
         <translation>应用程序共享的项目和启动偏好设置。</translation>
     </message>
@@ -7617,7 +7617,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>助手将可以连接设备、向其发送命令、刷写固件、删除内容和覆盖文件，而无需每次确认。仅适用于你信任的助手。</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+47"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
@@ -7808,7 +7808,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
         <translation>立即检查</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <source>Close app</source>
         <translation>关闭应用</translation>
     </message>
@@ -8618,7 +8618,7 @@ Choose Later to keep working -- the changes will apply the next time you open Tr
 <context>
     <name>traceview::WorkspaceStrip</name>
     <message>
-        <location filename="../lib/core/workspacestrip.cpp" line="+205"/>
+        <location filename="../lib/core/workspacestrip.cpp" line="+211"/>
         <source>New Workspace…</source>
         <translation>新建工作区…</translation>
     </message>

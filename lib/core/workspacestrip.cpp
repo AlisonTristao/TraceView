@@ -23,8 +23,8 @@ constexpr int kStripHeight = 40;
 constexpr int kChipHeight = 30;
 constexpr int kChipIconSize = 16;
 constexpr int kChipMaxTextWidth = 160;
-constexpr int kStripMargin = 8;
-constexpr int kChipSpacing = 6;
+constexpr int kStripMargin = kSpaceS;
+constexpr int kChipSpacing = kSpaceS;
 constexpr int kLongPressMs = 500;
 // A press that drifts further than this is a scroll drag, not a long press.
 constexpr int kLongPressSlopPx = 10;
@@ -165,9 +165,15 @@ void WorkspaceStrip::rebuild() {
         chip->setToolButtonStyle(text.isEmpty() ? Qt::ToolButtonIconOnly
                                                 : Qt::ToolButtonTextBesideIcon);
         chip->setFixedHeight(kChipHeight);
-        chip->setIconSize(QSize(kChipIconSize, kChipIconSize));
-        chip->setIcon(IconLibrary::instance().icon(iconId, m_iconColor, m_checkedIconColor,
-                                                   kChipIconSize));
+        if (text.isEmpty()) {
+            chip->setIconSize(QSize(kChipIconSize, kChipIconSize));
+            chip->setIcon(IconLibrary::instance().icon(iconId, m_iconColor, m_checkedIconColor,
+                                                       kChipIconSize));
+        } else {
+            chip->setIconSize(DialogChrome::textIconSize(kChipIconSize));
+            chip->setIcon(DialogChrome::textIcon(iconId, m_iconColor, m_checkedIconColor,
+                                                 kChipIconSize));
+        }
         chip->setText(
             QFontMetrics(chip->font()).elidedText(text, Qt::ElideRight, kChipMaxTextWidth));
         chip->setToolTip(DialogChrome::plainToolTip(toolTip));

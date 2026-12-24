@@ -112,6 +112,8 @@ private:
     void buildUi();
     void retranslate();
     void refreshStats();
+    // Same size and weight for the three header numbers.
+    void applyStatFonts();
     void refreshProjectCard();
     void refreshProjectIcon();
     void refreshProjectsCard();
