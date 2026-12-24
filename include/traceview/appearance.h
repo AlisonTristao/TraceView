@@ -120,4 +120,17 @@ bool isCustomPaletteId(const QString& id);
 // warns below 4.5 (normal text).
 double contrastRatio(const QColor& a, const QColor& b);
 
+// `amount` (0..1) of `top` over an opaque `base`.
+QColor mixColors(const QColor& top, const QColor& base, double amount);
+
+// `color`, darkened or lightened just enough to reach `minimum` contrast on
+// every one of `backgrounds` -- status colors are picked as fills and are too
+// pale to be text on their own tint.
+QColor readableOn(const QColor& color, const QVector<QColor>& backgrounds, double minimum = 4.5);
+
+// The text color for a label on a solid `fill` (a primary button): the
+// palette's own background when it can be read there, else its text color,
+// else whichever of black and white can.
+QColor textOnFill(const QColor& fill, const ThemePalette& palette);
+
 }  // namespace traceview

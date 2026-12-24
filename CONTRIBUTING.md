@@ -377,7 +377,11 @@ like one app. The parts live in
 are the reference implementations. All colours and shapes come from the app
 stylesheet (`lib/theme/stylesheet.cpp`, "Dialog chrome"). That way every
 dialog follows the palette and the frame style: Square and Chamfered make
-them square too.
+them square too. Spacing and corner sizes are the constants in
+[`lib/theme/metrics.h`](lib/theme/metrics.h), never loose numbers. The full
+visual standard (scale, contrast, mouse states, how to take pictures of the
+app) is the skill
+[`ui-design`](.claude/skills/ui-design/SKILL.md).
 
 ### Skeleton
 
@@ -490,6 +494,9 @@ Rules for UI text:
   display names (`ThemeManager`, `FontManager`, ...) before
   `LanguageManager::applyCurrentLanguage()` runs in `main.cpp`. Both run
   before the translator is installed and stay in English.
+- Text with a count uses `tr("%n device(s)", nullptr, n)`. The English
+  singular and plural live in `translations/traceview_en.ts`, which holds
+  only those entries (the second `lupdate` below adds yours).
 - Leave pure formatting out of `tr()` (`"%1%2"`, `"--"`, `"0x0003"`).
   Protocol identifiers (`HELLO`, `SUBSCRIBE`, `source_id`, ...) stay in
   English inside translated sentences.
@@ -498,7 +505,10 @@ After adding or changing UI text, refresh the catalogs from the repository
 root and translate every new entry in all eight languages:
 
 ```sh
-lupdate -no-obsolete -locations relative src lib include -ts translations/*.ts
+lupdate -no-obsolete -locations relative src lib include \
+    -ts $(ls translations/*.ts | grep -v traceview_en.ts)
+lupdate -no-obsolete -pluralonly -locations relative src lib include \
+    -ts translations/traceview_en.ts
 ```
 
 Use the Qt install's own `lupdate` (for example

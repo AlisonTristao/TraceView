@@ -23,9 +23,11 @@
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPixmap>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -71,8 +73,8 @@ constexpr int kFullPageMarginH = 8;
 constexpr int kFullPageMarginV = 4;
 constexpr int kCompactPageMarginH = 4;
 constexpr int kCompactPageMarginV = 4;
-// Every combo/spin box shares one fixed width, taken from the Appearance
-// page's combos (clamped to this range) so fields don't vary page to page.
+// Every combo/spin box shares one fixed width, taken from the widest combo
+// (clamped to this range): fields don't vary page to page and no option is cut.
 constexpr int kMinFieldWidth = 180;
 constexpr int kMaxFieldWidth = 260;
 // Group box frame + inner margins + a vertical scrollbar's width -- the
@@ -92,8 +94,8 @@ QWidget* createCategoryPage(QWidget* parent, const QString& title, const QString
 QGroupBox* addSection(QWidget* page, const QString& title) {
     auto* section = new QGroupBox(title, page);
     auto* form = new QFormLayout(section);
-    form->setHorizontalSpacing(18);
-    form->setVerticalSpacing(12);
+    form->setHorizontalSpacing(kSpaceL);
+    form->setVerticalSpacing(kSpaceM);
     qobject_cast<QVBoxLayout*>(page->layout())->addWidget(section);
     return section;
 }
@@ -126,11 +128,34 @@ private:
     QCheckBox* m_target;
 };
 
+// A button on a row of its own: at its natural size, on the form's left edge.
+void addButtonRow(QFormLayout* form, QPushButton* button) {
+    auto* row = new QHBoxLayout();
+    row->addWidget(button);
+    row->addStretch();
+    form->addRow(row);
+}
+
+// Text to copy into a terminal or a file: its own lines, scrolled sideways
+// when long -- a path has nowhere to wrap and would widen the whole page.
+QPlainTextEdit* codeBox(const QString& text, QWidget* parent) {
+    auto* box = new QPlainTextEdit(text, parent);
+    box->setReadOnly(true);
+    box->setLineWrapMode(QPlainTextEdit::NoWrap);
+    box->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    box->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    const int lines = int(text.count(QLatin1Char('\n'))) + 1;
+    box->setFixedHeight(lines * QFontMetrics(box->font()).lineSpacing() +
+                        2 * qRound(box->document()->documentMargin()) + 2 * box->frameWidth() +
+                        box->horizontalScrollBar()->sizeHint().height());
+    return box;
+}
+
 void addCheckBoxRow(QFormLayout* form, QCheckBox* checkBox) {
     auto* row = new QWidget(checkBox->parentWidget());
     auto* layout = new QHBoxLayout(row);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(8);
+    layout->setSpacing(kSpaceS);
     auto* label = new CheckBoxLabel(checkBox->text(), checkBox, row);
     checkBox->setText(QString());
     checkBox->setParent(row);
@@ -212,7 +237,7 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
     recentLimit->setSuffix(tr(" projects"));
     formFor(recentSection)->addRow(tr("Remember"), recentLimit);
     auto* clearRecentButton = new QPushButton(tr("Clear recent projects"), recentSection);
-    formFor(recentSection)->addRow(QString(), clearRecentButton);
+    addButtonRow(formFor(recentSection), clearRecentButton);
     connect(recentLimit, qOverload<int>(&QSpinBox::valueChanged), &settings,
             &AppSettings::setRecentProjectsLimit);
     connect(clearRecentButton, &QPushButton::clicked, this,
@@ -440,7 +465,7 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
         clearManifests->setEnabled(stored > 0);
     };
     refreshClearManifests();
-    formFor(manifestSection)->addRow(QString(), clearManifests);
+    addButtonRow(formFor(manifestSection), clearManifests);
     connect(manifestCache, &QCheckBox::toggled, &settings, &AppSettings::setManifestCacheEnabled);
     connect(manifestCache, &QCheckBox::toggled, skipOnHello, &QCheckBox::setEnabled);
     connect(manifestCache, &QCheckBox::toggled, skipOnHelloNote, &QLabel::setEnabled);
@@ -516,14 +541,9 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
         auto* titleLabel = new QLabel(title, agentSection);
         titleLabel->setWordWrap(true);
         formFor(agentSection)->addRow(titleLabel);
-        auto* textLabel = new QLabel(text, agentSection);
-        textLabel->setTextFormat(Qt::PlainText);
-        textLabel->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-        textLabel->setWordWrap(true);
-        textLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        formFor(agentSection)->addRow(textLabel);
+        formFor(agentSection)->addRow(codeBox(text, agentSection));
         auto* copy = new QPushButton(tr("Copy"), agentSection);
-        formFor(agentSection)->addRow(QString(), copy);
+        addButtonRow(formFor(agentSection), copy);
         auto* noteLabel = new QLabel(note, agentSection);
         noteLabel->setWordWrap(true);
         formFor(agentSection)->addRow(noteLabel);
@@ -654,7 +674,7 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
     connect(verboseSerialLog, &QCheckBox::toggled, &settings,
             &AppSettings::setVerboseSerialLogging);
     auto* openLogFolderButton = new QPushButton(tr("Open log folder"), logFileSection);
-    formFor(logFileSection)->addRow(QString(), openLogFolderButton);
+    addButtonRow(formFor(logFileSection), openLogFolderButton);
     connect(openLogFolderButton, &QPushButton::clicked, this,
             [] { QDesktopServices::openUrl(QUrl::fromLocalFile(AppLog::logDirectory())); });
 
@@ -687,7 +707,7 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
                                  QLocale::ShortFormat)
             : tr("Never"));
     auto* checkNowButton = new QPushButton(tr("Check now"), updatesSection);
-    formFor(updatesSection)->addRow(QString(), checkNowButton);
+    addButtonRow(formFor(updatesSection), checkNowButton);
     connect(checkNowButton, &QPushButton::clicked, this,
             &SettingsPage::checkForUpdatesRequested);
 #endif
@@ -701,12 +721,11 @@ SettingsPage::SettingsPage(QWidget* parent) : QWidget(parent) {
     // sites above. Used by applyCompactLayout()/resizeEvent() below.
     m_formLayouts = pages->findChildren<QFormLayout*>();
 
-    // One fixed size for every combo/spin box, matching the Appearance
-    // page's combos -- see kMinFieldWidth. Fixed, so they neither stretch
+    // One fixed size for every combo/spin box -- see kMinFieldWidth. Fixed, so they neither stretch
     // across a wide row nor get squeezed by the layout on a narrow one;
     // applyFieldWidth() only caps it when the screen is genuinely narrower.
     int fieldWidth = kMinFieldWidth;
-    for (const QComboBox* combo : appearanceSection->findChildren<QComboBox*>()) {
+    for (const QComboBox* combo : pages->findChildren<QComboBox*>()) {
         fieldWidth = qMax(fieldWidth, combo->sizeHint().width());
     }
     m_fieldWidth = qMin(fieldWidth, kMaxFieldWidth);
@@ -788,8 +807,8 @@ void SettingsPage::applyCompactLayout(bool compact) {
         compact ? QFormLayout::WrapAllRows : QFormLayout::DontWrapRows;
     for (QFormLayout* form : std::as_const(m_formLayouts)) {
         form->setRowWrapPolicy(policy);
-        form->setHorizontalSpacing(compact ? 8 : 18);
-        form->setVerticalSpacing(compact ? 8 : 12);
+        form->setHorizontalSpacing(compact ? kSpaceS : kSpaceL);
+        form->setVerticalSpacing(compact ? kSpaceS : kSpaceM);
     }
 
     if (m_rootLayout != nullptr) {
@@ -805,7 +824,7 @@ void SettingsPage::applyCompactLayout(bool compact) {
     for (QVBoxLayout* pageLayout : std::as_const(m_pageLayouts)) {
         if (pageLayout != nullptr) {
             pageLayout->setContentsMargins(pageMarginH, pageMarginV, pageMarginH, pageMarginV);
-            pageLayout->setSpacing(compact ? 8 : DialogChrome::kSectionSpacing);
+            pageLayout->setSpacing(compact ? kSpaceS : DialogChrome::kSectionSpacing);
         }
     }
     applyFieldWidth();

@@ -3,7 +3,10 @@
 #include <QAbstractButton>
 #include <QDialogButtonBox>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QPainter>
+#include <QPixmap>
 #include <QStyle>
 #include <QTextDocument>
 #include <QVBoxLayout>
@@ -70,6 +73,36 @@ QString DialogChrome::plainToolTip(const QString& text) {
     return Qt::mightBeRichText(text) ? Qt::convertFromPlainText(text) : text;
 }
 
+QSize DialogChrome::textIconSize(int size) {
+    return QSize(size + kSpaceXs, size);
+}
+
+QIcon DialogChrome::textIcon(const QString& iconId, const QColor& color, int size) {
+    return textIcon(iconId, color, color, size);
+}
+
+QIcon DialogChrome::textIcon(const QString& iconId, const QColor& color,
+                             const QColor& checkedColor, int size) {
+    const QIcon source = IconLibrary::instance().icon(iconId, color, checkedColor, size);
+    QIcon padded;
+    for (const QIcon::State state : {QIcon::Off, QIcon::On}) {
+        // Twice the size as well, for a high-density screen.
+        for (const qreal ratio : {1.0, 2.0}) {
+            QPixmap pixmap(textIconSize(size) * ratio);
+            pixmap.setDevicePixelRatio(ratio);
+            pixmap.fill(Qt::transparent);
+            QPainter painter(&pixmap);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            const bool mirrored = QGuiApplication::isRightToLeft();
+            painter.drawPixmap(QRect(mirrored ? kSpaceXs : 0, 0, size, size),
+                               source.pixmap(QSize(size, size), ratio, QIcon::Normal, state));
+            painter.end();
+            padded.addPixmap(pixmap, QIcon::Normal, state);
+        }
+    }
+    return padded;
+}
+
 void DialogChrome::setButtonVariant(QAbstractButton* button, const char* variant) {
     if (button == nullptr) return;
     button->setProperty("variant", QString::fromLatin1(variant));
@@ -79,6 +112,7 @@ void DialogChrome::setButtonVariant(QAbstractButton* button, const char* variant
 QHBoxLayout* DialogChrome::footer(QDialogButtonBox* buttons, std::initializer_list<QWidget*> leading) {
     auto* row = new QHBoxLayout();
     row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(kSpaceS);
     for (QWidget* widget : leading) row->addWidget(widget);
     row->addStretch(1);
     if (buttons != nullptr) row->addWidget(buttons);
@@ -120,12 +154,12 @@ DialogHeader::DialogHeader(const QString& title, const QString& subtitle, QWidge
 
     auto* titles = new QVBoxLayout();
     titles->setContentsMargins(0, 0, 0, 0);
-    titles->setSpacing(2);
+    titles->setSpacing(kSpaceLine);
     titles->addWidget(m_title);
     titles->addWidget(m_subtitle);
 
     m_layout = new QHBoxLayout(this);
-    m_layout->setContentsMargins(0, 0, 0, 4);
+    m_layout->setContentsMargins(0, 0, 0, kSpaceXs);
     m_layout->setSpacing(DialogChrome::kSpacing);
     m_layout->addLayout(titles, 1);
     refreshFonts();
@@ -236,8 +270,8 @@ DialogCard::DialogCard(const QString& title, QWidget* parent) : QFrame(parent) {
     m_titleRow->addWidget(m_title, 1);
 
     m_body = new QVBoxLayout(this);
-    m_body->setContentsMargins(16, 14, 16, 14);
-    m_body->setSpacing(10);
+    m_body->setContentsMargins(kSpaceL, kSpaceL, kSpaceL, kSpaceL);
+    m_body->setSpacing(kSpaceM);
     m_body->addLayout(m_titleRow);
     m_title->setVisible(!title.isEmpty());
 }

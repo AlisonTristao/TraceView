@@ -224,6 +224,7 @@ endif()
 
 qt_add_translations(TraceView
     TS_FILES
+        translations/traceview_en.ts
         translations/traceview_pt_BR.ts
         translations/traceview_es.ts
         translations/traceview_fr.ts

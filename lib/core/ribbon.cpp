@@ -93,6 +93,10 @@ void Ribbon::setTabBarVisible(bool visible) {
     m_tabRow->setVisible(visible);
 }
 
+void Ribbon::setPageRowVisible(bool visible) {
+    m_stack->setVisible(visible);
+}
+
 void Ribbon::setTabVisible(int index, bool visible) {
     m_tabBar->setTabVisible(index, visible);
 }

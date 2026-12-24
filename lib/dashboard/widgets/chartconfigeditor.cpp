@@ -20,6 +20,7 @@
 #include <QVBoxLayout>
 #include <QtMath>
 
+#include "theme/metrics.h"
 #include "traceview/thememanager.h"
 
 namespace traceview {
@@ -282,8 +283,8 @@ ChartConfigEditor::ChartConfigEditor(QWidget* parent) : WidgetConfigEditor(paren
 
     m_formLayout = new QFormLayout();
     m_formLayout->setContentsMargins(0, 0, 0, 0);
-    m_formLayout->setHorizontalSpacing(6);
-    m_formLayout->setVerticalSpacing(6);
+    m_formLayout->setHorizontalSpacing(kSpaceS);
+    m_formLayout->setVerticalSpacing(kSpaceS);
     // Without this, a field row holding a single widget (Y Axis, Unit) only
     // grows to fill the column on styles whose default policy already says
     // so — Fusion does, some platform styles don't. Forcing it here makes

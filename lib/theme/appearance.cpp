@@ -368,4 +368,37 @@ double contrastRatio(const QColor& a, const QColor& b) {
     return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
 }
 
+QColor mixColors(const QColor& top, const QColor& base, double amount) {
+    const auto channel = [amount](int t, int b) { return qRound(t * amount + b * (1.0 - amount)); };
+    return QColor(channel(top.red(), base.red()), channel(top.green(), base.green()),
+                  channel(top.blue(), base.blue()));
+}
+
+QColor readableOn(const QColor& color, const QVector<QColor>& backgrounds, double minimum) {
+    const auto worst = [&backgrounds](const QColor& candidate) {
+        double ratio = 21.0;
+        for (const QColor& background : backgrounds) {
+            ratio = qMin(ratio, contrastRatio(candidate, background));
+        }
+        return ratio;
+    };
+    const QColor end = worst(Qt::black) >= worst(Qt::white) ? QColor(Qt::black) : QColor(Qt::white);
+    QColor result = color;
+    for (int step = 1; step <= 20 && worst(result) < minimum; ++step) {
+        result = mixColors(end, color, step / 20.0);
+    }
+    return result;
+}
+
+QColor textOnFill(const QColor& fill, const ThemePalette& palette) {
+    constexpr double kNormalText = 4.5;
+    for (const QColor& candidate : {palette.background, palette.textPrimary}) {
+        if (contrastRatio(candidate, fill) >= kNormalText) {
+            return candidate;
+        }
+    }
+    return contrastRatio(Qt::black, fill) >= contrastRatio(Qt::white, fill) ? QColor(Qt::black)
+                                                                            : QColor(Qt::white);
+}
+
 }  // namespace traceview
