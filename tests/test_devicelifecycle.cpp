@@ -265,8 +265,10 @@ void TestDeviceLifecycle::anotherRobotAtTheSameHostIsReportedOnce() {
     QTRY_COMPARE_WITH_TIMEOUT(device("robot").btpId, QString("0X0B0B0B0B"), 10000);
     QCOMPARE(notificationsContaining("different robot"), 1);
 
+    // Counted, not seen, as above.
+    const int acceptedBefore = second.accepted;
     second.dropClient();
-    QTRY_VERIFY(!device("robot").connected);
+    QTRY_VERIFY_WITH_TIMEOUT(second.accepted > acceptedBefore, 10000);
     QTRY_VERIFY_WITH_TIMEOUT(identified("robot"), 10000);
     QCOMPARE(notificationsContaining("different robot"), 1);
 }

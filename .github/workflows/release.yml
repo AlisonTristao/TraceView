@@ -299,7 +299,17 @@ jobs:
           ANDROID_NDK_ROOT: ${{ github.workspace }}/android-sdk/ndk/${{ env.ANDROID_NDK_VERSION }}
           QT_ANDROID_ROOT_DIR: ${{ env.QT_INSTALL_DIR }}/${{ env.QT_VERSION }}/android_arm64_v8a
           QT_ROOT_DIR: ${{ env.QT_INSTALL_DIR }}/${{ env.QT_VERSION }}/gcc_64
-        run: cmake --build --preset android-arm64-release
+        # Retried: Gradle downloads what it needs while packaging, and that
+        # fails now and then on the runner (androiddeployqt exits with 14).
+        # Compile errors have another exit code and stop at once.
+        run: |
+          for attempt in 1 2 3; do
+            code=0
+            cmake --build --preset android-arm64-release || code=$?
+            [ "$code" = 14 ] || exit "$code"
+            echo "Gradle packaging failed (attempt $attempt)"; sleep 15
+          done
+          exit 14
 
       # Secrets: ANDROID_KEYSTORE_BASE64 (the .jks, base64-encoded) and
       # ANDROID_KEYSTORE_PASSWORD (PKCS12 keystores use one password for both
