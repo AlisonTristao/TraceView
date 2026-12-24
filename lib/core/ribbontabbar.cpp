@@ -2,6 +2,7 @@
 
 #include <QFocusEvent>
 #include <QFontMetrics>
+#include <QIcon>
 #include <QMouseEvent>
 #include <QPainter>
 

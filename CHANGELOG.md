@@ -7,6 +7,14 @@ release flow.
 
 ## [Unreleased]
 
+## [5.4.1] - 2026-12-24
+
+First published 5.4 version: 5.4.0 was tagged but its AppImage did not build.
+
+### Fixed
+
+- The AppImage package builds again.
+
 ## [5.4.0] - 2026-12-24
 
 ### Changed

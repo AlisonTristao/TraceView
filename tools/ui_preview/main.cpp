@@ -11,11 +11,14 @@
 #include <QDialog>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
 #include <QFontDatabase>
 #include <QListWidget>
 #include <QMenu>
+#include <QPixmap>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStyleFactory>
