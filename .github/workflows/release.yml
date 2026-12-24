@@ -565,7 +565,10 @@ jobs:
         run: sudo ln -sf /usr/lib/qt6/libexec/lupdate-pro /usr/lib/qt6/libexec/lprodump
 
       - name: Configure (Release)
-        run: cmake --preset linux-ninja-release -DTRACEVIEW_SPLIT_DEBUG=ON
+        # Tests and dev tools are not packaged; build.yml builds and runs them.
+        run: >-
+          cmake --preset linux-ninja-release -DTRACEVIEW_SPLIT_DEBUG=ON
+          -DTRACEVIEW_BUILD_TESTS=OFF -DTRACEVIEW_BUILD_TOOLS=OFF
 
       - name: Build (Release)
         run: cmake --build --preset linux-ninja-release
